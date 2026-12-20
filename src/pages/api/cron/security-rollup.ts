@@ -13,7 +13,11 @@ import {
   currentTopPaths,
   knownTopPaths,
   floorHour,
+  estadoBloqueos,
+  lineaDeBloqueos,
+  type EstadoBloqueos,
 } from '../../../lib/security/rollup'
+import { CATEGORIAS_DE_ATAQUE } from '../../../lib/security/bloqueo-ataque'
 import { detectSpikes, detectNewPatterns, detectGeoAnomalies, type Anomaly } from '../../../lib/security/anomaly'
 import { persistAnomalies } from '../../../lib/security/anomaly-store'
 import { isAllowedLogin } from '../../../lib/auth'
@@ -33,7 +37,11 @@ const SITE_URL = siteUrl()
 const EVENT_RETENTION_DAYS = 90
 
 /** Detecta anomalías de la hora cerrada cruzando su agregado con la baseline. */
-async function detectAnomalies(now: number, hourAggs: { category: string; count: number }[]): Promise<Anomaly[]> {
+async function detectAnomalies(
+  now: number,
+  hourAggs: { category: string; count: number }[],
+  estado: EstadoBloqueos | null
+): Promise<Anomaly[]> {
   const hourOfDay = new Date(floorHour(now) - 3_600_000).getUTCHours()
   const [baselines, countriesKnown, geoTop, curPaths, pathsKnown] = await Promise.all([
     hourlyBaselines(hourOfDay, now),
@@ -43,18 +51,24 @@ async function detectAnomalies(now: number, hourAggs: { category: string; count:
     knownTopPaths(now),
   ])
 
+  // Los hits de IPs ya bloqueadas no son un ataque nuevo: son la defensa
+  // funcionando. Alertar por su pico era ruido.
   const spikes = detectSpikes(
-    hourAggs.map((a) => ({ category: a.category, observed: a.count, baseline: baselines.get(a.category) ?? [] }))
+    hourAggs
+      .filter((a) => a.category !== 'blocklist')
+      .map((a) => ({ category: a.category, observed: a.count, baseline: baselines.get(a.category) ?? [] }))
   )
   const geo = detectGeoAnomalies(geoTop, countriesKnown)
-  const patterns = detectNewPatterns(curPaths, pathsKnown)
+  const patterns = detectNewPatterns(curPaths, pathsKnown, 10, estado?.porRuta)
   return [...spikes, ...geo, ...patterns]
 }
 
 async function runRollup() {
   const now = new Date()
 
-  // 1) Auto-block de IPs hostiles (honeypots + ráfagas de alta severidad).
+  // 1) Auto-block de respaldo (honeypots + ráfagas de alta severidad). El
+  //    bloqueo principal ya ocurre en el middleware, en el mismo request
+  //    (RF-612); esto recoge lo que se le haya escapado por un fallo de escritura.
   const auto = await runAutoBlock(now)
 
   // 2) Purga de bloqueos vencidos (TTL cumplido) y buckets de rate limit viejos.
@@ -67,8 +81,12 @@ async function runRollup() {
 
   // 4) Detección de anomalías + persistencia con anti-fatiga.
   let freshAnomalies: Anomaly[] = []
+  const estado = await estadoBloqueos(now.getTime(), CATEGORIAS_DE_ATAQUE).catch((e) => {
+    console.error('[security-rollup] estado de bloqueos', e)
+    return null
+  })
   try {
-    const found = await detectAnomalies(now.getTime(), hourAggs)
+    const found = await detectAnomalies(now.getTime(), hourAggs, estado)
     freshAnomalies = await persistAnomalies(found, now)
   } catch (e) {
     // Fail-soft: un fallo del detector no debe abortar la purga ni el auto-block.
@@ -105,6 +123,9 @@ async function runRollup() {
   }
   if (freshAnomalies.length > 0) {
     const lines = freshAnomalies.map((a) => `• ${a.detail}`)
+    // Cada alerta dice si hubo respuesta: sin esta línea, "ruta sondeada N
+    // veces" se leía como un ataque que nadie frenó.
+    if (estado) lines.push(lineaDeBloqueos(estado))
     const subject = `Anomalía de seguridad detectada (${freshAnomalies.length})`
     await Promise.all([
       sendPush(subject, lines.join('\n'), {

@@ -12,11 +12,15 @@ import { accesoCotizaVigente } from './lib/cotiza/pin-db'
 import { maybeChaos } from './lib/chaos'
 import { clientIp, resolveDeviceSessionId } from './lib/device-info'
 import { recordSession } from './lib/device-sessions'
-import { HONEYPOT_NAVEGADOR, observeRequest, recordEnforcementEvent } from './lib/security/sensor'
+import { observeRequest, recordEnforcementEvent } from './lib/security/sensor'
 import { esIpPropia } from './lib/security/autoblock'
 import { agenteDeUserAgent } from './lib/aeo/agentes'
 import { contarSinEsperar, esRutaLlms } from './lib/aeo/conteo'
-import { isBlocked, blockIpEscalated } from './lib/security/blocklist'
+import { bloqueoVigente, unblockIp } from './lib/security/blocklist'
+import { resolverAcceso, respuestaDeBloqueo } from './lib/security/bloqueo-politica'
+import { bloquearPorAtaque } from './lib/security/bloqueo-ataque'
+import { verificarBuscador } from './lib/security/buscadores'
+import { cronSecretOk } from './lib/cron-auth'
 import { enforceLimit } from './lib/security/ratelimit-durable'
 import {
   isAsesorPath,
@@ -51,6 +55,25 @@ import { aplicarHeadersBase, aplicarHeadersPrivados, CSP_REPORTING, endurecerPri
 
 // Cookies del JWT de Auth.js a borrar cuando se revoca una sesión (dev y prod).
 const AUTH_COOKIES = ['authjs.session-token', '__Secure-authjs.session-token']
+
+/**
+ * ¿Trae este request una sesión admin válida? Lo pregunta el bloqueo por
+ * ataque antes de bloquear una IP, para que nunca me bloquee a mí mismo desde
+ * una red nueva. Solo se llama con un ataque o una IP bloqueada delante, y sin
+ * la cookie de Auth.js ni siquiera se decodifica nada. El JWT va firmado, así
+ * que un atacante no puede fabricarla.
+ */
+async function tieneSesionAdmin(request: Request): Promise<boolean> {
+  const cookies = request.headers.get('cookie') ?? ''
+  // Sin `=`: Auth.js parte las cookies grandes en `<nombre>.0`, `<nombre>.1`...
+  if (!AUTH_COOKIES.some((n) => cookies.includes(n))) return false
+  try {
+    const session = await getSession(request)
+    return isAllowedLogin((session?.user as { login?: string } | undefined)?.login)
+  } catch {
+    return false
+  }
+}
 
 const demoDenied = (motivo: string) =>
   new Response(JSON.stringify({ error: motivo, demo: true }), {
@@ -168,8 +191,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const chaosResponse = await maybeChaos(canonicalPath)
   if (chaosResponse) return chaosResponse
 
-  // Sensor de seguridad (micro-SIEM). FASE 0: solo observa y registra requests
-  // hostiles según el clasificador de firmas; no bloquea. Síncrono y no-op para
+  // Sensor de seguridad (micro-SIEM): clasifica y registra requests hostiles
+  // según el clasificador de firmas; quien bloquea es el paso 1) de abajo
+  // con la clasificación que devuelve. Síncrono y no-op para
   // el 99% del tráfico (regex/lookup en memoria); la escritura es fire-and-forget.
   // Ver docs/plan-security-observability.md.
   const method = context.request.method
@@ -190,39 +214,59 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // fallo deja pasar el request (nunca tumbamos el sitio por el enforcement).
   const ip = clientIp(reqHeaders)
 
-  // 1) Blocklist: una IP bloqueada (manual o auto) recibe 403 seco, sin pistas.
-  //    La lectura está cacheada 30s en memoria (isBlocked); la allowlist protege
-  //    al admin. Lista vacía hasta que la Fase 2 o el panel añadan bloqueos.
-  if (await isBlocked(ip)) {
-    recordEnforcementEvent({
-      category: 'blocklist',
-      severity: 'high',
-      ruleId: 'blocklist.hit',
-      action: 'blocked',
-      statusCode: 403,
-      method,
-      path: pathname,
-      query,
+  // 1) Bloqueo inmediato por ataque + blocklist (RF-612). Un request que el
+  //    clasificador marca, o que llega desde una IP bloqueada, pasa por
+  //    `resolverAcceso`: la primera ruta de ataque bloquea la IP 24 h, una
+  //    segunda ruta distinta la bloquea 7 días, y el atacante ve una página que
+  //    se lo dice desde el primer intento. Lo que puede ser yo (sesión admin,
+  //    IPs desde las que usé el panel en 30 días, tareas con CRON_SECRET), mi
+  //    propio sitio u otra web (Sec-Fetch-Site), o un buscador verificado por
+  //    DNS, no se bloquea nunca. Todo es fail-open salvo la protección de mis
+  //    IPs, que falla hacia "es mía" (ver autoblock.ts).
+  //    Para el 99 % del tráfico el coste es la lectura cacheada de la blocklist.
+  const vigente = await bloqueoVigente(ip)
+  if (threat || vigente) {
+    const acceso = await resolverAcceso({
+      ip,
+      canonicalPath,
+      amenaza: !!threat,
+      vigente,
       headers: reqHeaders,
+      maquinaAutenticada: () => cronSecretOk(reqHeaders.get('authorization')),
+      sesionAdmin: () => tieneSesionAdmin(context.request),
+      ipPropia: () => esIpPropia(ip!),
+      buscador: () => verificarBuscador(ip!),
+      bloquear: async () =>
+        (await bloquearPorAtaque({ ip: ip!, ruta: pathname, ruleId: threat!.ruleId }))?.hasta ?? null,
     })
-    return new Response('Forbidden', { status: 403 })
-  }
 
-  // 1.b) Honeypot inline. Tocar una ruta señuelo es intención inequívoca (cero
-  //      falsos positivos: nadie legítimo pide /wp-login.php). Bloqueamos la IP
-  //      aquí mismo en vez de esperar al cron de auto-block, que puede tardar
-  //      o no estar corriendo - así la defensa no depende de un disparador
-  //      externo. Este request SÍ sigue su curso y recibe el señuelo (tarpit +
-  //      HTML falso): no delatamos la trampa en el primer contacto; a partir de
-  //      la siguiente petición la IP cae en la blocklist (403 seco) para todo.
-  //      Fail-open: si el escalado/insert falla, el request continúa igual.
-  //      Dos excepciones: lo que pidió un navegador (otra web puede hacérselo
-  //      pedir, ver `vieneDeNavegador`) y las IPs de mis sesiones admin, que
-  //      ya me dejaron fuera una vez (incidente del 10 sep 2026).
-  if (threat?.category === 'honeypot' && threat.ruleId !== HONEYPOT_NAVEGADOR && ip && !(await esIpPropia(ip))) {
-    await blockIpEscalated(
-      { ip, reason: 'honeypot tocado', ruleId: 'honeypot.inline', source: 'auto' }
-    ).catch(() => {})
+    if (acceso.accion === 'pasar' && acceso.desbloquear && ip) {
+      // Soy yo detrás de una IP bloqueada (sesión o IP propia): se levanta el
+      // bloqueo en vez de esperar a que venza.
+      await unblockIp(ip).catch(() => {})
+    }
+    if (acceso.accion === 'bloqueada' || acceso.accion === 'rechazar') {
+      // El ataque ya quedó registrado por el sensor con su categoría; el
+      // evento sintético solo se anota para lo que NO es ataque (una IP
+      // bloqueada que sigue navegando), para no contar dos veces lo mismo.
+      if (!threat) {
+        recordEnforcementEvent({
+          category: 'blocklist',
+          severity: 'high',
+          ruleId: 'blocklist.hit',
+          action: 'blocked',
+          statusCode: 403,
+          method,
+          path: pathname,
+          query,
+          headers: reqHeaders,
+        })
+      }
+      return respuestaDeBloqueo({
+        hasta: acceso.accion === 'bloqueada' ? acceso.hasta : null,
+        accept: reqHeaders.get('accept'),
+      })
+    }
   }
 
   // 2) Rate limit de dos capas (memoria → durable). Solo consulta Turso cuando

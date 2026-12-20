@@ -2,9 +2,9 @@
 // alimentan los dashboards (sin escanear millones de filas crudas) y son la
 // baseline para la detección de anomalías. Ver docs/plan-security-observability.
 
-import { and, gte, lt, notInArray, sql } from 'drizzle-orm'
+import { and, gte, inArray, lt, notInArray, sql } from 'drizzle-orm'
 import { db } from '../../db'
-import { securityEvents, securityRollups } from '../../db/schema'
+import { blockedIps, securityEvents, securityRollups } from '../../db/schema'
 import { AUDIT_CATEGORIES, isAuditCategory } from './audit'
 
 export type RawEvent = {
@@ -185,8 +185,11 @@ export async function currentTopPaths(now = Date.now(), limit = 20): Promise<{ p
         lt(securityEvents.at, new Date(hourStart + HOUR_MS)),
         // Mismo criterio que aggregateByCategory: la baseline de rutas sale de
         // los rollups, que ya excluyen la auditoría, así que sin esto cada
-        // acción del panel aparecería como "patrón nuevo".
-        notInArray(securityEvents.category, AUDIT_CATEGORIES)
+        // acción del panel aparecería como "patrón nuevo". Tampoco cuentan los
+        // hits de IPs YA bloqueadas (category='blocklist'): un escáner que
+        // sigue barriendo tras su 403 generaba avisos de "ruta nueva" que
+        // parecían ataques sin respuesta, cuando ya estaba fuera.
+        notInArray(securityEvents.category, [...AUDIT_CATEGORIES, 'blocklist'])
       )
     )
     .groupBy(securityEvents.path)
@@ -217,6 +220,7 @@ export async function currentGeoTop(now = Date.now()): Promise<{ country: string
         gte(securityEvents.at, new Date(hourStart)),
         lt(securityEvents.at, new Date(hourStart + HOUR_MS)),
         sql`${securityEvents.severity} in ('high','critical')`,
+        sql`${securityEvents.category} <> 'blocklist'`,
         sql`${securityEvents.country} is not null`
       )
     )
@@ -225,4 +229,86 @@ export async function currentGeoTop(now = Date.now()): Promise<{ country: string
   return rows
     .filter((r): r is { country: string; count: number } => !!r.country)
     .map((r) => ({ country: r.country, count: Number(r.count) }))
+}
+
+export type EstadoRuta = { ips: number; bloqueadas: number }
+
+export type EstadoBloqueos = {
+  /** Por ruta de la hora cerrada: orígenes distintos y cuántos tienen bloqueo vigente. */
+  porRuta: Map<string, EstadoRuta>
+  /** IPs que atacaron en la hora cerrada (sin contar lo pedido por otra página). */
+  atacantes: number
+  /** De ellas, cuántas NO tienen bloqueo vigente ahora (mías, buscadores, fallos). */
+  sinBloqueo: number
+  /** Bloqueos automáticos por ataque creados en la última hora, por duración. */
+  nuevos24h: number
+  nuevos7d: number
+}
+
+/**
+ * Qué pasó con los atacantes de la hora cerrada: cuántos quedaron bloqueados y
+ * por cuánto. Alimenta las alertas del cron, que antes decían "ruta sondeada N
+ * veces" sin aclarar si hubo respuesta, y eso se leía como un ataque libre.
+ */
+export async function estadoBloqueos(now = Date.now(), categorias: string[]): Promise<EstadoBloqueos> {
+  const hourStart = floorHour(now) - HOUR_MS
+  const ahora = Math.floor(now / 1000)
+  const enHora = and(
+    gte(securityEvents.at, new Date(hourStart)),
+    lt(securityEvents.at, new Date(hourStart + HOUR_MS)),
+    inArray(securityEvents.category, categorias)
+  )
+  const bloqueada = sql`${securityEvents.ip} in (select ip from blocked_ips where expires_at > ${ahora})`
+
+  const [rutas, [totales], [nuevos]] = await Promise.all([
+    db
+      .select({
+        path: securityEvents.path,
+        ips: sql<number>`count(distinct ${securityEvents.ip})`,
+        bloqueadas: sql<number>`count(distinct case when ${bloqueada} then ${securityEvents.ip} end)`,
+      })
+      .from(securityEvents)
+      .where(enHora)
+      .groupBy(securityEvents.path),
+    db
+      .select({
+        atacantes: sql<number>`count(distinct ${securityEvents.ip})`,
+        sinBloqueo: sql<number>`count(distinct case when not (${bloqueada}) then ${securityEvents.ip} end)`,
+      })
+      .from(securityEvents)
+      .where(and(enHora, sql`${securityEvents.severity} <> 'low'`, sql`coalesce(${securityEvents.ruleId}, '') <> 'honeypot.navegador'`)),
+    db
+      .select({
+        d1: sql<number>`coalesce(sum(case when ${blockedIps.expiresAt} - ${blockedIps.createdAt} <= 172800 then 1 else 0 end), 0)`,
+        d7: sql<number>`coalesce(sum(case when ${blockedIps.expiresAt} - ${blockedIps.createdAt} > 172800 then 1 else 0 end), 0)`,
+      })
+      .from(blockedIps)
+      .where(and(gte(blockedIps.createdAt, new Date(now - HOUR_MS)), sql`${blockedIps.ruleId} like 'ataque.%'`)),
+  ])
+
+  return {
+    porRuta: new Map(rutas.map((r) => [r.path, { ips: Number(r.ips), bloqueadas: Number(r.bloqueadas) }])),
+    atacantes: Number(totales?.atacantes ?? 0),
+    sinBloqueo: Number(totales?.sinBloqueo ?? 0),
+    nuevos24h: Number(nuevos?.d1 ?? 0),
+    nuevos7d: Number(nuevos?.d7 ?? 0),
+  }
+}
+
+/** Línea de resumen de bloqueos para las alertas (pura). */
+export function lineaDeBloqueos(e: Pick<EstadoBloqueos, 'atacantes' | 'sinBloqueo' | 'nuevos24h' | 'nuevos7d'>): string {
+  const nuevos = e.nuevos24h + e.nuevos7d
+  const partes = [
+    nuevos === 0
+      ? 'Sin bloqueos nuevos en la última hora.'
+      : `Bloqueos nuevos en la última hora: ${nuevos} IP${nuevos === 1 ? '' : 's'} (${e.nuevos24h} por 24 h, ${e.nuevos7d} por 7 días).`,
+  ]
+  if (e.atacantes > 0) {
+    partes.push(
+      e.sinBloqueo === 0
+        ? `Las ${e.atacantes} IPs que atacaron en la hora quedaron bloqueadas.`
+        : `${e.sinBloqueo} de ${e.atacantes} IPs que atacaron NO están bloqueadas (tuyas, buscadores verificados o un fallo al escribir el bloqueo).`
+    )
+  }
+  return partes.join(' ')
 }

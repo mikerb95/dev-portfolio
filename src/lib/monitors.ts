@@ -4,6 +4,23 @@
 
 import tls from 'node:tls'
 import { agentePublico, assertPublicHost, lookupPublico } from './ssrf-guard'
+import { serverEnv } from './env'
+import { SITE_HOST } from './site'
+
+/**
+ * Cabeceras de un sondeo. Si el destino es ESTE sitio, el monitor se
+ * identifica con CRON_SECRET: sale de una IP compartida de Vercel, y si un
+ * escáner usó antes esa misma dirección, la blocklist le respondería 403 y el
+ * panel daría el sitio por caído (RF-612). Se decide en cada salto: el
+ * secreto nunca viaja a otro dominio, ni siquiera tras una redirección.
+ */
+export function cabecerasDeSondeo(hostname: string): Record<string, string> {
+  const h: Record<string, string> = { 'User-Agent': 'codebymike-monitor/1.0 (+https://codebymike.net)' }
+  const propio = hostname.toLowerCase() === SITE_HOST || hostname.toLowerCase() === `www.${SITE_HOST}`
+  const secreto = serverEnv('CRON_SECRET')
+  if (propio && secreto) h.Authorization = `Bearer ${secreto}`
+  return h
+}
 
 export type MonitorState = 'up' | 'degraded' | 'down' | 'unknown'
 
@@ -53,7 +70,7 @@ export async function probe(m: MonitorInput): Promise<CheckOutcome> {
       await assertPublicHost(destino.hostname)
       res = await fetch(url, {
         method: metodo,
-        headers: { 'User-Agent': 'codebymike-monitor/1.0 (+https://codebymike.net)' },
+        headers: cabecerasDeSondeo(destino.hostname),
         signal: controller.signal,
         redirect: 'manual',
         // Fija la IP validada: sin esto, un DNS que cambia entre la validación

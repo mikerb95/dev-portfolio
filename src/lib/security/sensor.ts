@@ -10,6 +10,7 @@ import { clientIp } from '../device-info'
 import { classify, type Classification, type Severity } from './classify'
 import { recordSecurityEvent } from './events'
 import { waitUntil as vercelWaitUntil } from '@vercel/functions'
+import { pedidaPorOtraPagina } from './bloqueo-politica'
 
 type WaitUntil = (p: Promise<unknown>) => void
 
@@ -28,22 +29,25 @@ function keepAlive(promise: Promise<unknown>, waitUntil: WaitUntil = vercelWaitU
 }
 
 /**
- * Regla con la que se registra un honeypot pedido por un NAVEGADOR. Se anota
- * igual (sigue siendo un sondeo, o alguien curioso), pero nunca bloquea.
+ * Regla con la que se registra un honeypot pedido por OTRA PÁGINA (ver
+ * `vieneDeNavegador`). Se anota igual, pero nunca bloquea la IP.
  */
 export const HONEYPOT_NAVEGADOR = 'honeypot.navegador'
 
 /**
- * ¿Lo pidió un navegador? Los modernos mandan `Sec-Fetch-Mode` en TODA petición
- * y los escáneres no se molestan. Importa porque un navegador pide lo que otra
- * página le dice: un `<img src="https://codebymike.net/wp-login.php">` en
- * cualquier web hacía que quien la abriera (un cliente, yo mismo, o un salón
- * entero tras el mismo wifi) quedara bloqueado en todo el sitio. Un escáner que
- * finja la cabecera esquiva el bloqueo por honeypot, no el registro ni el
- * bloqueo por severidad alta del cron.
+ * ¿Lo pidió una página (otra web, o la mía) y no una persona o un escáner?
+ * Un navegador pide lo que una página le dice: un `<img
+ * src="https://codebymike.net/wp-login.php">` en cualquier web hacía que quien
+ * la abriera (un cliente, yo mismo, o un salón entero tras el mismo wifi)
+ * quedara bloqueado en todo el sitio.
+ *
+ * Hasta dic 2026 bastaba con traer `Sec-Fetch-Mode`, y eso dejaba fuera del
+ * bloqueo a cualquier escáner que imitara a Chrome (cientos de IPs al mes). La
+ * pregunta correcta es QUIÉN originó la petición, y eso lo dice
+ * `Sec-Fetch-Site`: ver `pedidaPorOtraPagina` en bloqueo-politica.ts.
  */
 export function vieneDeNavegador(headers: Headers): boolean {
-  return headers.has('sec-fetch-mode')
+  return pedidaPorOtraPagina(headers)
 }
 
 export type ObserveInput = {
@@ -78,8 +82,14 @@ export function observeRequest(
       userAgent: input.headers.get('user-agent'),
     })
     if (!classification) return null
-    if (classification.category === 'honeypot' && vieneDeNavegador(input.headers)) {
-      classification = { ...classification, severity: 'medium', ruleId: HONEYPOT_NAVEGADOR }
+    // Lo que pidió otra página se registra con menos severidad: así no cuenta
+    // para la ráfaga de alta severidad del cron, ni como ruta previa al decidir
+    // un bloqueo de 7 días (ver bloqueo-ataque.ts).
+    if (vieneDeNavegador(input.headers)) {
+      classification =
+        classification.category === 'honeypot'
+          ? { ...classification, severity: 'medium', ruleId: HONEYPOT_NAVEGADOR }
+          : { ...classification, severity: 'low' }
     }
 
     const promise = recordSecurityEvent({

@@ -42,22 +42,37 @@ export function isAllowlisted(ip: string | null | undefined): boolean {
   return allowlist().has(ip)
 }
 
-// Cache por instancia del conjunto de IPs bloqueadas vigentes.
-let cache: { ips: Set<string>; fetchedAt: number } = { ips: new Set(), fetchedAt: 0 }
+// Cache por instancia de los bloqueos vigentes: IP → vencimiento (ms).
+let cache: { ips: Map<string, number>; fetchedAt: number } = { ips: new Map(), fetchedAt: 0 }
 
 /** Fuerza relectura en la próxima consulta (la usa el panel al bloquear/desbloquear). */
 export function invalidateBlocklistCache(): void {
-  cache = { ips: new Set(), fetchedAt: 0 }
+  cache = { ips: new Map(), fetchedAt: 0 }
 }
 
-async function activeBlockedSet(now = Date.now()): Promise<Set<string>> {
+async function activeBlocks(now = Date.now()): Promise<Map<string, number>> {
   if (now - cache.fetchedAt < CACHE_TTL_MS) return cache.ips
   const rows = await db
-    .select({ ip: blockedIps.ip })
+    .select({ ip: blockedIps.ip, expiresAt: blockedIps.expiresAt })
     .from(blockedIps)
     .where(gt(blockedIps.expiresAt, new Date(now)))
-  cache = { ips: new Set(rows.map((r) => r.ip)), fetchedAt: now }
+  cache = { ips: new Map(rows.map((r) => [r.ip, r.expiresAt.getTime()])), fetchedAt: now }
   return cache.ips
+}
+
+/**
+ * Hasta cuándo está bloqueada la IP, o null si no lo está. Fail-open (null)
+ * ante cualquier error, y la allowlist nunca cuenta como bloqueada. La página
+ * de bloqueo enseña esta fecha al atacante.
+ */
+export async function bloqueoVigente(ip: string | null | undefined, now = Date.now()): Promise<Date | null> {
+  if (!ip || isAllowlisted(ip)) return null
+  try {
+    const hasta = (await activeBlocks(now)).get(ip)
+    return hasta && hasta > now ? new Date(hasta) : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -65,12 +80,7 @@ async function activeBlockedSet(now = Date.now()): Promise<Set<string>> {
  * las IPs de la allowlist nunca cuentan como bloqueadas.
  */
 export async function isBlocked(ip: string | null | undefined): Promise<boolean> {
-  if (!ip || isAllowlisted(ip)) return false
-  try {
-    return (await activeBlockedSet()).has(ip)
-  } catch {
-    return false
-  }
+  return (await bloqueoVigente(ip)) !== null
 }
 
 export type BlockInput = {

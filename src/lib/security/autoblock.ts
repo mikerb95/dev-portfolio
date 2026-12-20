@@ -13,6 +13,7 @@ import { db } from '../../db'
 import { securityEvents, blockedIps, adminSessions } from '../../db/schema'
 import { AUDIT_CATEGORIES } from './audit'
 import { blockIp, blockIpEscalated, isAllowlisted } from './blocklist'
+import { mismaRed } from './bloqueo-politica'
 
 export type AutoBlockOptions = {
   /** Ventana (min) para contar honeypots. Un solo hit basta para bloquear. */
@@ -98,10 +99,14 @@ export async function runAutoBlock(now = new Date(), options?: AutoBlockOptions)
     .where(sql`${blockedIps.expiresAt} > ${Math.floor(now.getTime() / 1000)}`)
   const alreadyBlocked = new Set(active.map((a) => a.ip))
 
+  // Las IPs propias quedan fuera también aquí: un navegador mío que una web
+  // ajena hace pedir rutas de ataque acumula eventos, y la ráfaga de severidad
+  // alta las contaba igual.
+  const propias = [...(await ownIps())]
   const decisions = selectIpsToBlock(candidates, {
     highThreshold: o.highThreshold,
     alreadyBlocked,
-    allowlisted: isAllowlisted,
+    allowlisted: (ip) => isAllowlisted(ip) || propias.some((p) => mismaRed(ip, p)),
   })
 
   const capacity = Math.max(0, o.maxActiveBlocks - active.length)
@@ -124,6 +129,14 @@ export type BulkBlockResult = {
   overflow: number
   /** IPs descartadas por ser del operador o de una sesión admin (ver `protectedIps`). */
   spared: number
+}
+
+/** De `ips`, las que caen en la red de alguna IP propia (más las propias). */
+async function protegidasPorRed(ips: string[], selfIp?: string | null): Promise<Set<string>> {
+  const propias = await ownIps(selfIp)
+  const out = new Set(propias)
+  for (const ip of ips) if ([...propias].some((p) => mismaRed(ip, p))) out.add(ip)
+  return out
 }
 
 /** Ventana por defecto del bloqueo masivo: 7 días. */
@@ -227,7 +240,7 @@ export async function blockAllAttackerIps(
     alreadyBlocked,
     capacity: maxActiveBlocks - active.length,
     allowlisted: isAllowlisted,
-    protectedIps: await ownIps(options?.selfIp),
+    protectedIps: await protegidasPorRed(ips, options?.selfIp),
   })
 
   let blocked = 0
@@ -242,32 +255,62 @@ export async function blockAllAttackerIps(
   return { candidates, blocked, skipped, overflow, spared }
 }
 
-/**
- * IPs que son del propio operador y por tanto nunca se bloquean en masa: la del
- * request que dispara el botón más las de las sesiones admin no revocadas (las
- * de `admin_sessions`, que solo se crean tras GitHub OAuth + allowlist de
- * logins, así que una IP ahí es por definición mía y no de un atacante).
- *
- * Fail-safe al contrario que el resto del módulo: si la consulta falla, se
- * devuelve al menos `selfIp`. Aquí el fallo peligroso no es dejar pasar a un
- * atacante, es quedarme fuera de mi propio panel.
- */
-/** ¿Es esta IP de una sesión admin viva? Lo pregunta el bloqueo inline por honeypot. */
-export async function esIpPropia(ip: string): Promise<boolean> {
-  return (await ownIps()).has(ip)
+/** Cuánto tiempo una IP desde la que usé el panel sigue contando como mía. */
+export const DIAS_IP_PROPIA = 30
+const OWN_IPS_CACHE_MS = 60_000
+let ownIpsCache: { ips: string[]; at: number } | null = null
+
+/** Solo para tests y para el login: obliga a releer las IPs propias. */
+export function invalidarIpsPropias(): void {
+  ownIpsCache = null
 }
 
-async function ownIps(selfIp?: string | null): Promise<Set<string>> {
+/**
+ * IPs que son del propio operador y por tanto nunca se bloquean: la del
+ * request que dispara el botón más las de las sesiones admin usadas en los
+ * últimos 30 días (`admin_sessions` solo tiene filas tras GitHub OAuth o llave +
+ * allowlist de logins, así que una IP ahí es mía y no de un atacante).
+ *
+ * Antes contaban solo las sesiones no revocadas, y el barrido revoca la sesión
+ * tras 24 h sin uso: bastaba un día sin abrir el panel para que mi IP dejara de
+ * estar protegida. Ahora cuenta el último uso, revocada o no.
+ *
+ * Fail-safe al contrario que el resto del módulo: si la consulta falla, se
+ * devuelve al menos `selfIp` (y lo último que se leyó bien). Aquí el fallo
+ * peligroso no es dejar pasar a un atacante, es quedarme fuera de mi panel.
+ */
+async function ownIps(selfIp?: string | null, now = Date.now()): Promise<Set<string>> {
   const out = new Set<string>()
   if (selfIp) out.add(selfIp)
+  if (ownIpsCache && now - ownIpsCache.at < OWN_IPS_CACHE_MS) {
+    for (const ip of ownIpsCache.ips) out.add(ip)
+    return out
+  }
   try {
+    const desde = Math.floor((now - DIAS_IP_PROPIA * 86_400_000) / 1000)
     const rows = await db
       .select({ ip: adminSessions.ip })
       .from(adminSessions)
-      .where(sql`${adminSessions.ip} is not null and ${adminSessions.revokedAt} is null`)
-    for (const r of rows) if (r.ip) out.add(r.ip)
+      .where(
+        sql`${adminSessions.ip} is not null and (${adminSessions.revokedAt} is null or ${adminSessions.lastSeen} >= ${desde})`
+      )
+    const ips = [...new Set(rows.map((r) => r.ip).filter((ip): ip is string => !!ip))]
+    ownIpsCache = { ips, at: now }
+    for (const ip of ips) out.add(ip)
   } catch {
-    // Se queda con selfIp: mejor proteger una sola IP que ninguna.
+    // Se queda con selfIp y con la última lectura buena, si la hubo.
+    for (const ip of ownIpsCache?.ips ?? []) out.add(ip)
   }
   return out
+}
+
+/**
+ * ¿Es esta IP mía? Lo preguntan el bloqueo inmediato del middleware y el cron.
+ * Compara por red (`mismaRed`): en IPv6 basta el mismo /64, porque el equipo
+ * estrena dirección dentro de él cada pocas horas. La allowlist también cuenta.
+ */
+export async function esIpPropia(ip: string): Promise<boolean> {
+  if (isAllowlisted(ip)) return true
+  for (const propia of await ownIps()) if (mismaRed(ip, propia)) return true
+  return false
 }

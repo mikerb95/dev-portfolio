@@ -81,7 +81,9 @@ export type PatternInput = { path: string; count: number }
 export function detectNewPatterns(
   current: PatternInput[],
   knownPaths: Set<string>,
-  minCount = 10
+  minCount = 10,
+  /** Por ruta: orígenes y cuántos quedaron bloqueados, para decirlo en la alerta. */
+  estado?: Map<string, { ips: number; bloqueadas: number }>
 ): Anomaly[] {
   const out: Anomaly[] = []
   for (const c of current) {
@@ -92,11 +94,17 @@ export function detectNewPatterns(
         zScore: null,
         baseline: 0,
         observed: c.count,
-        detail: `ruta nueva '${c.path}' sondeada ${c.count} veces (no vista antes)`,
+        detail: `ruta nueva '${c.path}' sondeada ${c.count} veces (no vista antes)${sufijoBloqueo(estado?.get(c.path))}`,
       })
     }
   }
   return out
+}
+
+function sufijoBloqueo(e: { ips: number; bloqueadas: number } | undefined): string {
+  if (!e || e.ips === 0) return ''
+  if (e.bloqueadas === e.ips) return ` · ${e.ips === 1 ? 'su origen quedó bloqueado' : `sus ${e.ips} orígenes quedaron bloqueados`}`
+  return ` · ${e.bloqueadas} de ${e.ips} orígenes bloqueados`
 }
 
 export type GeoInput = { country: string; count: number }
