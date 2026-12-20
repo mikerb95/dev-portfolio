@@ -486,6 +486,54 @@ wifi). `SECURITY_IP_ALLOWLIST` no lo cubría porque no está en producción.
   pero no el registro ni el bloqueo del cron por severidad alta.
 - Tests: `tests/security-honeypot-navegador.test.ts` (4 casos).
 
+### Bloqueo inmediato por ataque (RF-614) ✅ IMPLEMENTADO (2026-12-20)
+
+Pedido de Mike: que todo intento de ataque bloquee la IP en el acto, sin
+esperar reincidencias, una semana a la segunda ruta, que el atacante lo vea, y
+que nunca lo bloquee a él por un error de la página.
+
+Diagnóstico con 30 días de datos de producción antes de tocar nada:
+
+- Las alertas de "ruta nueva sondeada" que parecían ataques sin respuesta venían
+  casi todas de IPs **ya bloqueadas** que seguían barriendo tras su 403: el
+  detector contaba los hits `blocklist` como tráfico hostil.
+- Hueco real: unas 500 IPs tocaron rutas de ataque y solo ~50 dispararon el
+  bloqueo inmediato. El inline solo cubría señuelos, y ~350 IPs mandaban
+  `Sec-Fetch-Mode` (imitando a Chrome), lo que las eximía como "navegador".
+- La semana casi nunca llegaba: el cron purga la fila de `blocked_ips` al vencer
+  el bloqueo, y con ella el contador de reincidencias.
+- El escáner diario sin User-Agent sale de nubes compartidas (Azure, AWS) donde
+  también corren GitHub Actions y los sondeos de Vercel: un bloqueo de 7 días
+  podía caer sobre una IP que luego usara el health check del rollback de CI.
+
+Decisiones:
+
+- Primera ruta 24 h, segunda ruta distinta 7 días. Historial de rutas desde
+  `security_events` (90 días) más la comparación atómica dentro del upsert de
+  `blocked_ips`, sin migración.
+- "Lo pidió una página" pasa a decidirse por `Sec-Fetch-Site`
+  (`cross-site`/`same-site`/`same-origin`); `none` o ausente es deliberado. Esos
+  eventos bajan a severidad baja para no contar en la ráfaga del cron ni como
+  ruta previa.
+- IPs propias: sesiones admin usadas en 30 días (revocadas o no), por red /64 en
+  IPv6, con caché de 60 s que ante un fallo conserva la última lectura buena.
+  Una sesión admin válida desbloquea su IP. `/login`, `/entrar` y `/api/auth`
+  quedan abiertos para poder demostrarlo.
+- Pasan la blocklist: `CRON_SECRET` (el monitor de uptime lo manda solo cuando
+  sondea este sitio) y los endpoints de máquina que se autentican solos.
+- Buscadores: Google y Bing verificados por DNS inverso y directo; DNS caído =
+  se rechaza sin bloquear.
+- Alertas con estado de bloqueo; los hits `blocklist` no alimentan picos,
+  rutas nuevas ni países.
+
+Límites aceptados: un escáner que finja `Sec-Fetch-Site: cross-site` esquiva el
+bloqueo de IP (su request se rechaza igual); las páginas prerenderizadas las
+sirve el CDN sin pasar por el middleware.
+
+Tests: `security-bloqueo-politica`, `security-bloqueo-ataque-db`,
+`security-rutas-propias`, `security-buscadores`, `security-alertas-bloqueo` y
+`e2e/bloqueo.spec.ts`.
+
 ## Métricas y SLOs del módulo (los que se publican)
 
 | Métrica | Objetivo | Medición |

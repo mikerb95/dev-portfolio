@@ -21,8 +21,8 @@ Cotiza.
 Vercel (DDoS automático + WAF con 3 reglas propias, gestionadas con `vercel firewall rules`)
   └─ middleware
        1. Sensor ─ clasificador puro de firmas (OWASP) sobre método, ruta, query y headers
-       2. Blocklist ─ 403 seco a IPs bloqueadas (caché en memoria 30 s)
-       3. Honeypots ─ rutas señuelo con tarpit y HTML falso; la IP se bloquea en el mismo request
+       2. Bloqueo por ataque ─ la IP se bloquea en el mismo request (24 h; 7 días a la segunda ruta)
+       3. Blocklist ─ página 403 con la fecha de fin a IPs bloqueadas (caché en memoria 30 s)
        4. Rate limit de dos capas ─ memoria → Turso solo en zona de peligro
   └─ cron cada ~15 min ─ rollups, anomalías por z-score, auto-block
   └─ panel /admin/security + analista de IA con aprobación humana
@@ -37,29 +37,44 @@ Vercel (DDoS automático + WAF con 3 reglas propias, gestionadas con `vercel fir
 - Las IP se guardan también como **hash con sal** (`SECURITY_IP_SALT`) para lo
   que se publica (RNF-05).
 
-### 2. Blocklist (`security/blocklist.ts`)
+### 2. Bloqueo inmediato por ataque (RF-614)
 
-- Tabla `blocked_ips`, TTL **obligatorio** (RNF-04: sin bloqueos eternos).
-- Escalado por reincidencia: **1 h → 1 día → 7 días**.
-- `SECURITY_IP_ALLOWLIST` y las IP de las sesiones admin (`esIpPropia`) nunca se
-  bloquean por honeypot. Esto existe por el **autobloqueo del 10 sep 2026**,
-  cuando Mike se dejó fuera a sí mismo. Recuperación: borrar su fila en
-  `blocked_ips`. Desde el 20 oct el bloqueo inline del middleware también
-  consulta `esIpPropia`.
-- Un honeypot pedido por un **navegador** (`vieneDeNavegador` en
-  `security/sensor.ts`: trae `Sec-Fetch-Mode`, que los escáneres no mandan) se
-  registra con su propia regla y menor severidad, pero **no bloquea**, ni inline
-  ni en el cron. Antes, una imagen apuntando a una ruta señuelo en cualquier web
-  dejaba bloqueado a quien la abriera. Un escáner que finja la cabecera esquiva
-  ese bloqueo, no el registro ni el bloqueo por severidad alta (RF-607).
+`security/bloqueo-politica.ts` (decisión, puro), `bloqueo-ataque.ts`
+(escritura), `buscadores.ts` (DNS). Desde el 20 dic 2026.
 
-### 3. Honeypots (`security/honeypot.ts`)
+- **Primera ruta de ataque → 24 h. Segunda ruta distinta → 7 días**, aunque la
+  IP ya estuviera bloqueada. Cuenta cualquier categoría del clasificador, no
+  solo los señuelos. Las rutas previas salen de `security_events` (90 días de
+  retención, sobreviven a la purga de `blocked_ips`) y, para dos rutas en el
+  mismo segundo, de la propia fila de `blocked_ips` comparada dentro del upsert.
+  Nunca acorta un bloqueo más largo.
+- El atacante ve **desde el primer intento** una página 403 que dice que su IP
+  quedó bloqueada y hasta cuándo (sin decir qué regla ni qué ruta es trampa).
+- **Nunca me bloquea a mí** (todo derivado de dato vivo, no de configuración):
+  con sesión admin válida no se bloquea y, si la IP estaba bloqueada, se
+  desbloquea; las IPs desde las que usé el panel en los últimos **30 días** están
+  protegidas (en IPv6, toda la red /64); `/login`, `/entrar` y `/api/auth`
+  siguen abiertos para una IP bloqueada; lo que trae `CRON_SECRET` (crons y el
+  monitor de uptime cuando sondea este sitio) y los endpoints de máquina pasan.
+- **No bloquea la IP**: lo que pidió otra web o el propio sitio
+  (`Sec-Fetch-Site`: `cross-site`, `same-site`, `same-origin`), que se rechaza
+  sin bloquear; ni los rastreadores de Google y Bing verificados por DNS inverso
+  y directo (si el DNS no responde, se rechaza sin bloquear).
+- `tests/security-rutas-propias.test.ts` recorre todas las páginas, endpoints,
+  archivos de `public/` y notas, y falla si alguna se clasifica como ataque.
+- Límite: las páginas prerenderizadas las sirve el CDN sin pasar por el
+  middleware; una IP bloqueada todavía puede leerlas (son contenido público).
 
-- Rutas que ningún usuario legítimo pide. Tocarlas es intención inequívoca: el
-  middleware bloquea la IP **en ese mismo request** (sin esperar al cron), pero
-  sirve igual el señuelo para no delatar la trampa en el primer contacto.
-- Excepción: si la petición la hizo un **navegador** (otra web puede inducirla),
-  no se bloquea (hallazgo de la auditoría de oct 2026).
+### 3. Blocklist y honeypots (`security/blocklist.ts`, `honeypot.ts`)
+
+- Tabla `blocked_ips`, TTL **obligatorio** (RNF-04: sin bloqueos eternos). El
+  cron (`autoblock.ts`) queda de respaldo con el escalado 1 h → 1 día → 7 días
+  para ráfagas de severidad alta, y también excluye las IPs propias.
+- Esto existe por el **autobloqueo del 10 sep 2026**, cuando Mike se dejó fuera
+  a sí mismo. Recuperación manual si hiciera falta: borrar su fila en
+  `blocked_ips` (o entrar por `/login`: la sesión desbloquea la IP sola).
+- Rutas señuelo con tarpit y HTML falso: ahora solo lo ve el tráfico exento; el
+  resto recibe la página de bloqueo.
 - Las rutas concretas **no se documentan** fuera del código (OPSEC).
 
 ### 4. Rate limiting
@@ -86,7 +101,11 @@ peligro" (`deferUntil`). Sobrevive a redeploys (RNF-10).
 - Cron `security-rollup` (~15 min, cron-job.org): agrega a `security_rollups`,
   detecta anomalías (`security/anomaly.ts`: picos por **z-score** con umbral 3,
   patrones nuevos, anomalías geográficas) con anti-fatiga por tipo, y aplica
-  **auto-block** (`autoblock.ts`).
+  **auto-block** de respaldo (`autoblock.ts`).
+- Las alertas dicen si hubo respuesta: cada ruta nueva indica cuántos de sus
+  orígenes quedaron bloqueados, y un resumen cuenta los bloqueos de la hora por
+  duración y las IPs que atacaron sin quedar bloqueadas. Los hits de IPs ya
+  bloqueadas (`blocklist`) no disparan alertas de picos, rutas ni países.
 - **Bloqueo masivo** desde el panel con protección del operador (nunca incluye
   IPs propias).
 - **Purga de retención** de eventos y checks crudos (RNF-16).

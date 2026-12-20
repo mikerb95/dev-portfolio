@@ -1,4 +1,4 @@
-// Política de bloqueo inmediato por ataque (RF-612). Módulo puro: decide, sin
+// Política de bloqueo inmediato por ataque (RF-614). Módulo puro: decide, sin
 // tocar la base ni la red, qué se hace con un request que el clasificador marcó
 // como hostil o que llega desde una IP ya bloqueada. Las consultas (sesión,
 // IPs propias, DNS de buscadores, inserción en blocked_ips) llegan inyectadas

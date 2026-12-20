@@ -1,4 +1,4 @@
-// Bloqueo inmediato de una IP que toca una ruta de ataque (RF-612). Lo llama el
+// Bloqueo inmediato de una IP que toca una ruta de ataque (RF-614). Lo llama el
 // middleware en el mismo request; la decisión de si toca bloquear vive en
 // bloqueo-politica.ts (puro). Aquí solo está la escritura.
 

@@ -20,7 +20,7 @@ vi.mock('../src/lib/security/events', () => ({ recordSecurityEvent: record }))
 vi.mock('@vercel/functions', () => ({ waitUntil: vi.fn() }))
 
 const { observeRequest, HONEYPOT_NAVEGADOR } = await import('../src/lib/security/sensor')
-const { runAutoBlock, esIpPropia } = await import('../src/lib/security/autoblock')
+const { runAutoBlock, esIpPropia, invalidarIpsPropias } = await import('../src/lib/security/autoblock')
 const { invalidateBlocklistCache } = await import('../src/lib/security/blocklist')
 
 let client: { execute: (sql: string | { sql: string; args: unknown[] }) => Promise<{ rows: unknown[] }> }
@@ -44,6 +44,7 @@ beforeEach(async () => {
   record.mockClear()
   for (const t of ['security_events', 'blocked_ips', 'admin_sessions']) await client.execute(`DELETE FROM ${t}`)
   invalidateBlocklistCache()
+  invalidarIpsPropias()
 })
 
 const pedir = (extra: Record<string, string> = {}) =>

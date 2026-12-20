@@ -192,6 +192,7 @@ Para regenerar esta tabla, ver el script descrito en
 | RF-611 | Blocklist compartida entre proyectos vigilados | planeado | media | docs/plan-siem-multiproyecto.md (secciones 6 y 7, Fase 7) |
 | RF-612 | Rastro de auditoría del panel, separado de las amenazas | implementado | alta | src/lib/security/audit.ts (AUDIT_CATEGORIES), src/lib/security/events.ts (recordAdminEvent), src/pages/admin/security.astro, src/pages/security.astro, src/lib/p |
 | RF-613 | Analista de IA del micro-SIEM con aprobación humana | implementado | media | src/lib/analista/ (bucle.ts: bucle propio con pausa ante bloquear_origen |
+| RF-614 | Bloqueo inmediato por ataque: 24 h a la primera ruta, 7 días a la segunda | implementado | alta | src/lib/security/bloqueo-politica.ts, src/lib/security/bloqueo-ataque.ts, src/lib/security/buscadores.ts, src/middleware.ts |
 
 ### Sistema
 

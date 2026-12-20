@@ -68,7 +68,7 @@ async function runRollup() {
 
   // 1) Auto-block de respaldo (honeypots + ráfagas de alta severidad). El
   //    bloqueo principal ya ocurre en el middleware, en el mismo request
-  //    (RF-612); esto recoge lo que se le haya escapado por un fallo de escritura.
+  //    (RF-614); esto recoge lo que se le haya escapado por un fallo de escritura.
   const auto = await runAutoBlock(now)
 
   // 2) Purga de bloqueos vencidos (TTL cumplido) y buckets de rate limit viejos.

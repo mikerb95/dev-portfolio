@@ -214,7 +214,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // fallo deja pasar el request (nunca tumbamos el sitio por el enforcement).
   const ip = clientIp(reqHeaders)
 
-  // 1) Bloqueo inmediato por ataque + blocklist (RF-612). Un request que el
+  // 1) Bloqueo inmediato por ataque + blocklist (RF-614). Un request que el
   //    clasificador marca, o que llega desde una IP bloqueada, pasa por
   //    `resolverAcceso`: la primera ruta de ataque bloquea la IP 24 h, una
   //    segunda ruta distinta la bloquea 7 días, y el atacante ve una página que

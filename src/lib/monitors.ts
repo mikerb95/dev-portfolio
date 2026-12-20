@@ -11,7 +11,7 @@ import { SITE_HOST } from './site'
  * Cabeceras de un sondeo. Si el destino es ESTE sitio, el monitor se
  * identifica con CRON_SECRET: sale de una IP compartida de Vercel, y si un
  * escáner usó antes esa misma dirección, la blocklist le respondería 403 y el
- * panel daría el sitio por caído (RF-612). Se decide en cada salto: el
+ * panel daría el sitio por caído (RF-614). Se decide en cada salto: el
  * secreto nunca viaja a otro dominio, ni siquiera tras una redirección.
  */
 export function cabecerasDeSondeo(hostname: string): Record<string, string> {
