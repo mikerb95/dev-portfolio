@@ -1,0 +1,232 @@
+---
+// Dibujo animado de una ficha de la propuesta: muestra ocurriendo lo que dice su
+// texto. Solo en pantalla; en el PDF no sale, porque quieto no agrega nada.
+//
+// Todo el movimiento es CSS y corre solo cuando el script de la página marca la
+// escena con `.viva` (está a la vista). Sin esa clase, el dibujo es su estado
+// final completo. Cada pieza lleva su turno en `--d`, en segundos.
+import type { Color, Dibujo } from '../../data/propuesta-capacitacion'
+
+interface Props {
+  dibujo: Dibujo
+  color?: Color
+}
+
+const { dibujo, color = 'cyan' } = Astro.props
+const d = (s: number) => `--d:${s}s`
+---
+
+<svg class="mini solo-pantalla" data-mini viewBox="0 0 200 88" style={`--tono:var(--background-color-${color})`} aria-hidden="true">
+  {dibujo === 'procesos' && (
+    <Fragment>
+      <path class="gris" d="M52 44h92" stroke-dasharray="3 5" />
+      {[0, 1, 2].map((i) => <rect class="lamina" x={12 + i * 5} y={18 + i * 5} width="32" height="42" rx="4" />)}
+      {[0, 1, 2].map((i) => (
+        <g class="viaja" style={d(i * 0.9)}>
+          <rect class="lamina" x={12 + i * 5} y={18 + i * 5} width="32" height="42" rx="4" />
+          <path class="gris" d={`M${19 + i * 5} ${29 + i * 5}h18M${19 + i * 5} ${37 + i * 5}h18M${19 + i * 5} ${45 + i * 5}h11`} />
+        </g>
+      ))}
+      <rect class="lamina" x="132" y="16" width="54" height="56" rx="7" />
+      {[0, 1, 2].map((i) => (
+        <g class="sale" style={d(1.1 + i * 0.9)}>
+          <rect class="neon" x="140" y={24 + i * 15} width="10" height="10" rx="3" />
+          <path class="tinta" d={`M155 ${29 + i * 15}h22`} />
+        </g>
+      ))}
+    </Fragment>
+  )}
+
+  {dibujo === 'tareas' && (
+    <Fragment>
+      <rect class="lamina" x="14" y="10" width="172" height="68" rx="8" />
+      <path class="gris" d="M14 27h172M48.4 27v51M82.8 27v51M117.2 27v51M151.6 27v51" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g>
+          <path class="tinta" d={`M${27 + i * 34.4} 19h9`} />
+          <g class="sale" style={d(0.3 + i * 0.5)}>
+            <rect class="neon" x={18.5 + i * 34.4} y={i % 2 ? 50 : 34} width="25.4" height="18" rx="4" />
+            <path class="trazo" pathLength="1" style={d(0.6 + i * 0.5)} d={`M${26 + i * 34.4} ${i % 2 ? 59 : 43}l4 4 7-8`} />
+          </g>
+        </g>
+      ))}
+    </Fragment>
+  )}
+
+  {dibujo === 'nivel' && (
+    <Fragment>
+      {[0, 1, 2].map((i) => (
+        <Fragment>
+          <rect style={d(0.2 + i * 0.35)} class:list={['crece', 'neon']} x={22 + i * 54} y={62 - i * 16} width="48" height={18 + i * 16} rx="5" />
+          <g class="sube" style={d(1.3 + i * 0.35)}>
+            <circle class="cabeza" cx={46 + i * 54} cy={38 - i * 16} r="5.5" />
+            <path class="cuerpo" d={`M${36 + i * 54} ${59 - i * 16}a10 11 0 0 1 20 0z`} />
+          </g>
+        </Fragment>
+      ))}
+    </Fragment>
+  )}
+
+  {dibujo === 'pedir' && (
+    <Fragment>
+      <g class="sale" style={d(0.2)}>
+        <path class="lamina" d="M80 8h100a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8H80a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" />
+        <path class="trazo gris" pathLength="1" style={d(0.5)} d="M84 19h84" />
+        <path class="trazo gris" pathLength="1" style={d(1)} d="M84 28h52" />
+      </g>
+      <g class="sale" style={d(2)}>
+        <rect class="neon" x="12" y="46" width="118" height="36" rx="8" />
+        <path class="trazo" pathLength="1" style={d(2.4)} d="M24 57h92" />
+        <path class="trazo" pathLength="1" style={d(2.8)} d="M24 65h78" />
+        <path class="trazo" pathLength="1" style={d(3.2)} d="M24 73h50" />
+      </g>
+      <g class="sale" style={d(3.9)}>
+        <circle class="fondo-visto" cx="150" cy="64" r="12" />
+        <path class="visto" d="M144 64.500l4.5 4.5 8-9" />
+      </g>
+    </Fragment>
+  )}
+
+  {dibujo === 'repetir' && (
+    <Fragment>
+      <g class="gira">
+        <path class="arco" d="M32.3 23.200a26 26 0 0 1 43.9 13.200M67.7 64.800a26 26 0 0 1-43.9-13.2" />
+        <path class="arco" d="M77.5 27.500l-1 9.5-9-2.500M22.5 60.500l1-9.5 9 2.5" />
+      </g>
+      <rect class="lamina" x="40" y="32" width="20" height="25" rx="3" />
+      <path class="gris" d="M45 40h10M45 46h10M45 52h6" />
+      {[0, 1, 2, 3].map((i) => (
+        <g>
+          <rect class="lamina" x={102 + (i % 2) * 42} y={8 + Math.floor(i / 2) * 38} width="36" height="33" rx="6" />
+          <path class="gris" d={`M${108 + (i % 2) * 42} ${16 + Math.floor(i / 2) * 38}h24`} />
+          <g class="sale" style={d(0.6 + i * 0.8)}>
+            <rect class="neon" x={108 + (i % 2) * 42} y={21 + Math.floor(i / 2) * 38} width="24" height="15" rx="3.5" />
+            <path class="trazo" pathLength="1" style={d(0.8 + i * 0.8)} d={`M${115 + (i % 2) * 42} ${28.5 + Math.floor(i / 2) * 38}l3.5 3.5 6.5-7`} />
+          </g>
+        </g>
+      ))}
+    </Fragment>
+  )}
+
+  {dibujo === 'terminar' && (
+    <Fragment>
+      <rect class="lamina" x="52" y="4" width="78" height="80" rx="6" />
+      <path class="trazo" pathLength="1" style={d(0.2)} d="M62 15h40" />
+      <path class="trazo gris" pathLength="1" style={d(0.7)} d="M62 25h58" />
+      <path class="trazo gris" pathLength="1" style={d(1)} d="M62 32h50" />
+      {[14, 24, 18, 32].map((h, i) => (
+        <rect class:list={['crece', 'neon']} style={d(1.4 + i * 0.25)} x={63 + i * 15} y={74 - h} width="10" height={h} rx="2" />
+      ))}
+      <g class="sale" style={d(2.9)}>
+        <circle class="fondo-visto" cx="130" cy="66" r="13" />
+        <path class="visto" d="M123.5 66.500l5 5 8.5-10" />
+      </g>
+    </Fragment>
+  )}
+
+  {dibujo === 'ventas' && (
+    <Fragment>
+      <g class="sale" style={d(0.1)}>
+        <rect class="lamina" x="12" y="16" width="56" height="56" rx="5" />
+        <path class="trazo gris" pathLength="1" style={d(0.4)} d="M21 30q5-6 9 0t9 0 9 0 9 0M21 43q5-6 9 0t9 0 9 0M21 56q5-6 9 0t9 0 9 0 9 0" />
+      </g>
+      <path class="trazo" pathLength="1" style={d(1.8)} d="M80 44h30M102 36l8 8-8 8" />
+      <g class="sale" style={d(2.3)}>
+        <rect class="lamina" x="124" y="6" width="62" height="76" rx="6" />
+        <rect class="neon" x="124" y="6" width="62" height="17" rx="6" />
+        <path class="trazo gris" pathLength="1" style={d(2.7)} d="M133 34h44M133 43h34M133 52h40" />
+        <path class="trazo" pathLength="1" style={d(3.3)} d="M133 69h22" />
+        <rect class="sale neon" style={d(3.6)} x="161" y="63" width="17" height="11" rx="3" />
+      </g>
+    </Fragment>
+  )}
+
+  {dibujo === 'finanzas' && (
+    <Fragment>
+      <path class="gris" d="M16 78h168" />
+      {[[26, 34], [38, 40], [30, 58], [44, 36]].map(([a, b], i) => (
+        <Fragment>
+          <rect class:list={['crece', 'apagada']} style={d(0.2 + i * 0.25)} x={24 + i * 40} y={78 - a} width="13" height={a} rx="2.5" />
+          <rect class:list={['crece', i === 2 ? 'neon' : 'media']} style={d(0.4 + i * 0.25)} x={39 + i * 40} y={78 - b} width="13" height={b} rx="2.5" />
+        </Fragment>
+      ))}
+      <g class="sale" style={d(2.2)}>
+        <path class="tinta" d="M104 45v-28M99 40l5 5 5-5M99 22l5-5 5 5" />
+        <circle class="aro" cx="125.5" cy="20" r="14" />
+      </g>
+    </Fragment>
+  )}
+
+  {dibujo === 'operaciones' && (
+    <Fragment>
+      <rect class="lamina" x="14" y="4" width="58" height="80" rx="6" />
+      <path class="gris" d="M23 16h40M23 24h34M23 40h40M23 48h28M23 64h40M23 72h30" />
+      {[0, 1, 2].map((i) => (
+        <Fragment>
+          <rect class="salta neon" style={d(0.4 + i * 0.8)} x="21" y={27.5 + i * 24 - (i === 2 ? 24 : 0)} width="44" height="9" rx="3" />
+          <g class="sale" style={d(1.2 + i * 0.8)}>
+            <rect class="lamina" x="102" y={10 + i * 25} width="84" height="19" rx="5" />
+            <rect class="neon" x="107" y={14 + i * 25} width="11" height="11" rx="3" />
+            <path class="trazo" pathLength="1" style={d(1.5 + i * 0.8)} d={`M109.5 ${19.5 + i * 25}l2.5 2.5 4-4.5`} />
+            <path class="gris" d={`M125 ${19.5 + i * 25}h28`} />
+            <path class="tinta" d={`M164 ${19.5 + i * 25}h14`} />
+          </g>
+        </Fragment>
+      ))}
+    </Fragment>
+  )}
+
+  {dibujo === 'gerencia' && (
+    <Fragment>
+      <rect class="lamina" x="22" y="8" width="156" height="72" rx="7" />
+      <rect class="elige neon" x="126" y="8" width="52" height="72" rx="7" />
+      <path class="gris" d="M22 26h156M22 44h156M22 62h156M74 8v72M126 8v72" />
+      {[0, 1, 2, 3].map((f) => [0, 1, 2].map((c) => (
+        <path class="trazo" pathLength="1" style={d(0.2 + (f + c) * 0.22)} d={`M${34 + c * 52} ${17 + f * 18}h${[28, 20, 24, 16][(f + c) % 4]}`} />
+      )))}
+    </Fragment>
+  )}
+</svg>
+
+<style>
+  .mini { display: block; width: 100%; height: 5.75rem; margin-bottom: .9rem; overflow: visible; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .mini :global(*) { transform-box: fill-box; transform-origin: center; }
+  .lamina { fill: var(--color-ink-950); stroke: var(--color-ink-400); stroke-width: 1.75; }
+  .gris { stroke: var(--color-ink-400); }
+  .tinta,
+  .trazo { stroke: var(--color-white); }
+  .trazo.gris { stroke: var(--color-ink-400); }
+  .neon { fill: var(--tono); }
+  .apagada { fill: var(--color-ink-600); }
+  .media { fill: var(--color-ink-400); }
+  .cabeza,
+  .cuerpo,
+  .fondo-visto { fill: var(--color-white); }
+  .visto { stroke: var(--background-color-cyan); stroke-width: 3; }
+  .arco { stroke: var(--color-cyan); stroke-width: 3; }
+  .aro { stroke: var(--color-white); stroke-width: 1.75; stroke-dasharray: 3 4; }
+  .salta { opacity: .45; }
+
+  /* Un mismo ciclo largo para todas las piezas: entran por turnos, se quedan
+     quietas la mayor parte del tiempo y se van para volver a empezar. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .viva { --ciclo: 9s; }
+    .viva :is(.sale, .crece, .trazo, .sube, .viaja, .salta, .elige) { animation: sale var(--ciclo) var(--d, 0s) cubic-bezier(.2, .8, .2, 1) infinite backwards; }
+    .viva .crece { transform-origin: bottom; animation-name: crece; }
+    .viva .trazo { stroke-dasharray: 1; animation-name: trazo; animation-timing-function: ease-out; }
+    .viva .sube { animation-name: sube; }
+    .viva .viaja { animation-name: viaja; animation-timing-function: ease-in-out; }
+    .viva .salta { animation-name: salta; }
+    .viva .elige { animation-name: elige; animation-timing-function: ease-in-out; }
+    .viva .gira { animation: gira 6s linear infinite; }
+  }
+  @keyframes sale { 0% { opacity: 0; transform: scale(.7); } 6%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+  @keyframes crece { 0% { transform: scaleY(0); } 9%, 90% { transform: none; } 96%, 100% { transform: scaleY(0); } }
+  @keyframes trazo { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 8%, 90% { stroke-dashoffset: 0; opacity: 1; } 95%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes sube { 0% { opacity: 0; transform: translateY(16px); } 5% { opacity: 1; transform: translateY(-5px); } 8%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+  @keyframes viaja { 0% { opacity: 1; transform: none; } 11% { opacity: 1; transform: translateX(96px) scale(.7); } 12%, 88% { opacity: 0; transform: translateX(112px) scale(.5); } 89% { opacity: 0; transform: none; } 96%, 100% { opacity: 1; transform: none; } }
+  @keyframes salta { 0% { opacity: 0; transform: scaleX(0); } 6% { opacity: .9; transform: none; } 10%, 90% { opacity: .45; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+  @keyframes elige { 0%, 16% { opacity: 0; transform: translateX(-104px); } 20%, 26% { opacity: .5; transform: translateX(-104px); } 32%, 38% { opacity: .5; transform: translateX(-52px); } 44%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media print { .mini { display: none; } }
+</style>

@@ -20,7 +20,9 @@ const destino = process.argv[2] ? resolve(process.argv[2]) : publicado
 // píxeles enteros y el PDF sale con espacios disparejos entre palabras.
 const navegador = await chromium.launch({ args: ['--font-render-hinting=none'] })
 try {
-  const pagina = await navegador.newPage({ viewport: { width: 816, height: 1056 } })
+  // Con movimiento reducido la página no monta animaciones: se imprime el estado
+  // final y no un cuadro a medio camino.
+  const pagina = await navegador.newPage({ viewport: { width: 816, height: 1056 }, reducedMotion: 'reduce' })
   const respuesta = await pagina.goto(`${BASE}/propuesta/capacitacion-ia`, { waitUntil: 'load' })
   if (!respuesta?.ok()) throw new Error(`La página respondió ${respuesta?.status()}`)
 
@@ -31,8 +33,15 @@ try {
   await pagina.evaluate(() => document.fonts.ready)
 
   // Con más texto una hoja se desborda sin avisar: el PDF sale igual, con un
-  // renglón suelto en una página de más.
-  const sobras = await pagina.$$eval('.hoja', (hojas) => hojas.map((h) => h.scrollHeight - h.clientHeight))
+  // renglón suelto en una página de más. El límite es el margen de abajo y no el
+  // borde de la hoja: antes de salirse, la última tarjeta ya tapa el pie.
+  const sobras = await pagina.$$eval('.hoja', (hojas) =>
+    hojas.map((h) => {
+      const limite = h.getBoundingClientRect().bottom - parseFloat(getComputedStyle(h).paddingBottom)
+      const fondos = [...h.children].filter((e) => !e.matches('.pie')).map((e) => e.getBoundingClientRect().bottom)
+      return Math.round(Math.max(...fondos) - limite)
+    }),
+  )
   if (!sobras.length) throw new Error('La página no tiene hojas: ¿es la propuesta?')
   sobras.forEach((sobra, i) => {
     if (sobra > 0) throw new Error(`El contenido se pasa de la hoja ${i + 1} por ${sobra}px: hay que acortar textos.`)

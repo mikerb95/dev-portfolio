@@ -1,0 +1,189 @@
+---
+// Portada animada de la propuesta: una sesión ocurriendo. La pantalla del grupo
+// al centro y cuatro celulares alrededor. El guion corre en tres momentos: se
+// explica un tema, cada quien responde desde su celular y se ve el resultado.
+//
+// El servidor pinta el último momento (75 % y 25 %): sin JavaScript, o con
+// movimiento reducido, se ve eso y quieto. Lo mueve src/lib/motion/propuesta.ts.
+import Barras from './Barras.astro'
+import Celular from './Celular.astro'
+import Pantalla from './Pantalla.astro'
+import { SALA } from '../../data/propuesta-capacitacion'
+import { conteos } from '../../lib/motion/propuesta-guion'
+
+const final = conteos(SALA.map((s) => s.voto)).at(-1)!
+const FASES = ['Se explica un tema', 'Cada quien responde', 'Se ve el resultado']
+---
+
+<div
+  class="sala"
+  role="img"
+  aria-label="Ejemplo de una sesión: la pantalla explica un tema, cuatro personas de distintas áreas responden desde su celular y la pantalla muestra el resultado del grupo."
+>
+  <div class="escenario" aria-hidden="true">
+    {
+      SALA.map((s, i) => (
+        <div class={`puesto p${i}`} data-puesto data-voto={s.voto} style={`--tono:var(--background-color-${s.persona.color})`}>
+          <Celular persona={s.persona}>
+            <div class="capas">
+              <div class="capa capa-espera">
+                <p class="rotulo-capa">En la pantalla:</p>
+                <p>La IA resume documentos largos</p>
+              </div>
+              <div class="capa capa-tema">
+                <p class="rotulo-capa">Le pide a la IA:</p>
+                <p class="globo" data-globo>{s.pregunta}</p>
+              </div>
+              <div class="capa capa-voto">
+                <p class="rotulo-capa">¿Qué hace?</p>
+                <p class:list={['opcion', { elegida: s.voto === 'uso' }]} data-opcion="uso">La uso así</p>
+                <p class:list={['opcion', { elegida: s.voto === 'reviso' }]} data-opcion="reviso">La reviso</p>
+              </div>
+            </div>
+          </Celular>
+          <i class="toque" data-toque />
+          <i class="senal" data-senal />
+        </div>
+      ))
+    }
+
+    <div class="centro">
+      <Pantalla>
+        <div class="tomas">
+          <div class="toma toma-tema" data-toma="tema">
+            <p class="titulo-toma">La IA resume documentos largos</p>
+            <svg viewBox="0 0 480 190">
+              <g class="monton">
+                {[3, 2, 1, 0].map((i) => <rect class="papel" data-papel x={28 + i * 9} y={26 - i * 7} width="122" height="152" rx="7" />)}
+              </g>
+              {[42, 56, 70, 84, 98, 112, 126, 140, 154].map((y, i) => (
+                <path class:list={['linea', { clave: [1, 4, 7].includes(i) }]} data-linea d={`M44 ${y}h${[88, 74, 90, 62, 82, 90, 70, 86, 48][i]}`} />
+              ))}
+              <g data-lector>
+                <rect class="haz" x="20" y="26" width="138" height="26" />
+                <path class="filo" d="M16 52h146" />
+              </g>
+              <path class="riel" d="M176 95h92" />
+              {[0, 1, 2, 3, 4].map(() => <circle class="grano" data-grano cx="176" cy="95" r="5" />)}
+              {[0, 1, 2].map((i) => (
+                <g data-idea>
+                  <rect class="tarjeta-idea" x="288" y={14 + i * 58} width="176" height="46" rx="9" />
+                  <circle class="punto-idea" cx="310" cy={37 + i * 58} r="8" />
+                  <path class="texto-idea" d={`M330 ${31 + i * 58}h${[112, 96, 116][i]}M330 ${44 + i * 58}h${[70, 84, 58][i]}`} />
+                </g>
+              ))}
+            </svg>
+            <div class="pies"><span>20&nbsp;páginas</span><span>3&nbsp;ideas</span></div>
+          </div>
+          <div class="toma toma-voto" data-toma="voto">
+            <p class="titulo-toma">La IA le da una cifra. ¿Qué hace?</p>
+            <Barras
+              datos={[
+                { texto: 'La uso así', valor: final.uso },
+                { texto: 'La reviso', valor: final.reviso, destacada: true, correcta: true },
+              ]}
+            />
+            <div class="cierre-toma">
+              <p><b data-respondieron>{final.respondieron}</b> de {SALA.length} respondieron</p>
+              <p class="porque" data-porque>La IA a veces inventa datos.</p>
+            </div>
+          </div>
+        </div>
+      </Pantalla>
+      <ol class="fases">
+        {FASES.map((f, i) => (
+          <li data-fase class:list={[{ activa: i === 2 }]}>
+            <i><b data-avance /></i>
+            <span>{f}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</div>
+
+<style>
+  .escenario { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem .75rem; }
+  .centro { grid-column: 1 / -1; order: -1; display: grid; gap: 1rem; min-width: 0; }
+  .puesto { position: relative; min-width: 0; display: grid; }
+  .puesto :global(.marco) { box-shadow: 0 1.1rem 2.2rem -1.2rem color-mix(in srgb, var(--color-white) 35%, transparent); }
+  .centro :global(.pantalla .marco) { padding: clamp(1.1rem, 3vw, 1.9rem) clamp(1.1rem, 3vw, 2.1rem); box-shadow: 0 1.8rem 3rem -1.8rem color-mix(in srgb, var(--color-white) 55%, transparent); }
+
+  /* Las capas de cada aparato comparten celda: mide lo de la más alta y nada
+     salta al pasar de una a otra. */
+  .tomas,
+  .capas { display: grid; }
+  .tomas { height: 100%; }
+  .toma,
+  .capa { grid-area: 1 / 1; min-width: 0; }
+  .capa { display: grid; align-content: start; gap: .4rem; }
+  .capa-espera,
+  .capa-tema,
+  .toma-tema { visibility: hidden; }
+  .toma { display: grid; align-content: space-between; gap: 1rem; }
+
+  .titulo-toma { font-size: clamp(1.25rem, 3.2vw, 1.75rem); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+  .capa-espera { line-height: 1.3; }
+  .rotulo-capa { line-height: 1.25; }
+  .globo { padding: .5rem .65rem .6rem; border-radius: .2rem .8rem .8rem; background: color-mix(in srgb, var(--tono) 30%, var(--color-ink-950)); color: var(--color-white); font-weight: 600; line-height: 1.25; }
+  .opcion { padding: .35rem .65rem; border: 1px solid var(--color-ink-400); border-radius: .7rem; white-space: nowrap; transition: background-color .18s, color .18s, border-color .18s; }
+  .opcion.elegida { border-color: var(--color-white); background: var(--color-white); color: var(--color-ink-950); font-weight: 600; }
+
+  .toque,
+  .senal { position: absolute; top: 0; left: 0; border-radius: 999px; opacity: 0; pointer-events: none; }
+  .toque { z-index: 2; width: 2.5rem; height: 2.5rem; margin: -1.25rem 0 0 -1.25rem; border: 2px solid var(--color-white); background: color-mix(in srgb, var(--tono) 60%, transparent); }
+  .senal { z-index: 3; width: 1.125rem; height: 1.125rem; margin: -.5625rem 0 0 -.5625rem; border: 2px solid var(--color-ink-950); background: var(--tono); }
+
+  .toma svg { display: block; width: 100%; fill: none; stroke-linecap: round; stroke-width: 4; }
+  .papel { fill: var(--color-ink-950); stroke: var(--color-white); stroke-width: 2; }
+  .linea { stroke: var(--color-ink-500); }
+  .linea.clave { stroke: var(--color-cyan); }
+  .haz { fill: var(--background-color-cyan); opacity: .28; }
+  .filo { stroke: var(--background-color-cyan); }
+  .riel { stroke: color-mix(in srgb, var(--color-ink-950) 28%, var(--color-white)); stroke-width: 2; stroke-dasharray: 2 9; }
+  .grano { fill: var(--background-color-cyan); opacity: 0; }
+  .tarjeta-idea { fill: color-mix(in srgb, var(--color-ink-950) 13%, var(--color-white)); }
+  .punto-idea { fill: var(--background-color-cyan); }
+  .texto-idea { stroke: var(--color-ink-950); }
+  .pies { display: flex; justify-content: space-between; padding-inline: 8% 22%; font-weight: 600; }
+
+  .cierre-toma { display: grid; gap: .5rem; }
+  .cierre-toma b { font-variant-numeric: tabular-nums; }
+  .porque { justify-self: start; padding: .4rem .8rem; border-radius: .7rem; background: var(--background-color-lime); color: var(--sobre-acento); font-weight: 600; }
+  .toma-voto :global(.barras) { gap: 1rem; }
+  .toma-voto :global(.barras li) { font-size: clamp(1rem, 2.2vw, 1.1875rem); }
+  .toma-voto :global(.barras i) { height: .85rem; }
+
+  .fases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; font-size: 1rem; line-height: 1.25; }
+  .fases li { color: var(--color-ink-200); transition: color .3s; }
+  .fases li.activa { color: var(--color-white); font-weight: 600; }
+  .fases i { display: block; height: .3rem; margin-bottom: .5rem; border-radius: 999px; background: color-mix(in srgb, var(--color-white) 14%, transparent); overflow: hidden; }
+  .fases b { display: block; height: 100%; border-radius: inherit; background: var(--color-white); }
+
+  /* Dos celulares por fila en un teléfono: "Operaciones" necesita el espacio. */
+  @media (max-width: 639px) {
+    .escenario { column-gap: .6rem; }
+    .puesto :global(.marco) { padding-inline: .6rem; }
+    .puesto :global(.persona) { gap: .4rem; }
+  }
+  /* Donde ni así cabe junto a la inicial, el nombre pasa debajo. */
+  @media (max-width: 409px), (min-width: 640px) and (max-width: 819px) {
+    .puesto :global(.marco) { padding-inline: .6rem; }
+    .puesto :global(.persona) { flex-direction: column; align-items: flex-start; gap: .3rem; }
+    .opcion,
+    .globo { padding-inline: .4rem; }
+  }
+  @media (min-width: 640px) {
+    .escenario { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 960px) {
+    /* Dos a cada lado: la pantalla queda en medio del grupo. */
+    .escenario { grid-template: 1fr 1fr / 11rem minmax(0, 1fr) 11rem; gap: 1rem 2.25rem; }
+    .centro { grid-area: 1 / 2 / 3 / 3; grid-template-rows: 1fr auto; order: 0; }
+    .p0 { grid-area: 1 / 1; }
+    .p1 { grid-area: 2 / 1; }
+    .p2 { grid-area: 1 / 3; }
+    .p3 { grid-area: 2 / 3; }
+  }
+  @media print { .sala { display: none; } }
+</style>

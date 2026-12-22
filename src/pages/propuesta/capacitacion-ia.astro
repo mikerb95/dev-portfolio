@@ -9,6 +9,11 @@
 // en la pantalla y en el celular. Los dibujos copian lo que hace el módulo real;
 // si el módulo cambia, hay que volver a mirarlo antes de tocar estos textos.
 //
+// En pantalla la página se mueve (portada, dibujos de las fichas y cada paso de la
+// sesión) y en papel no: lo que solo existe para el movimiento lleva
+// `solo-pantalla`. El servidor pinta siempre el estado final, que es el que se
+// imprime y el que queda sin JavaScript o con movimiento reducido.
+//
 // Documento propio y no BaseLayout: el layout trae la burbuja del asesor, que
 // cotiza el precio público de la sesión de 8 horas y contradiría estos valores.
 // Tampoco lleva TemaScript: la propuesta va siempre en claro, como el PDF.
@@ -18,7 +23,9 @@ import Qr from '../../components/present/Qr.astro'
 import Barras from '../../components/propuesta/Barras.astro'
 import Celular from '../../components/propuesta/Celular.astro'
 import Flecha from '../../components/propuesta/Flecha.astro'
+import MiniEscena from '../../components/propuesta/MiniEscena.astro'
 import Pantalla from '../../components/propuesta/Pantalla.astro'
+import SalaViva from '../../components/propuesta/SalaViva.astro'
 import {
   AREAS,
   CONSERVA,
@@ -95,9 +102,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               <li>Virtual o presencial</li>
             </ul>
           </div>
-          {/* Adelanto de la hoja 2. Se oculta a los lectores de pantalla: lo que
+          {/* Adelanto de la hoja 2, para el PDF. En la página ese lugar es de la
+              sala en movimiento. Se oculta a los lectores de pantalla: lo que
               muestra está explicado allá. */}
-          <div class="muestra" aria-hidden="true">
+          <div class="muestra solo-papel" aria-hidden="true">
             <div class="detras">
               <Pantalla>
                 <p class="dicho">¿Ya ha usado la IA en su trabajo?</p>
@@ -118,12 +126,14 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               </Celular>
             </div>
           </div>
+          <div class="en-vivo solo-pantalla"><SalaViva /></div>
         </section>
 
         <section class="tarjeta" aria-labelledby="ajuste">
-          <h2 id="ajuste">Se ajusta a su empresa</h2>
-          <div class="fichas de-tres">
+          <h2 id="ajuste" data-titular>Se ajusta a su empresa</h2>
+          <div class="fichas de-tres" data-entrada>
             <div class="ficha">
+              <MiniEscena dibujo="procesos" />
               <h3>A sus procesos</h3>
               <p>Los ejercicios se hacen con documentos de su empresa:</p>
               <ul class="ejemplos">
@@ -133,6 +143,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               </ul>
             </div>
             <div class="ficha">
+              <MiniEscena dibujo="tareas" />
               <h3>A sus tareas</h3>
               <p>Cada persona practica con lo que hace en su semana:</p>
               <ul class="ejemplos">
@@ -141,6 +152,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               </ul>
             </div>
             <div class="ficha">
+              <MiniEscena dibujo="nivel" />
               <h3>A su nivel de inicio</h3>
               <p>Se empieza según cuánto haya usado la IA cada persona:</p>
               <ul class="ejemplos">
@@ -153,8 +165,8 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
         </section>
 
         <section class="tarjeta" aria-labelledby="etapas">
-          <h2 id="etapas">El proceso, de principio a fin</h2>
-          <ol class="etapas">
+          <h2 id="etapas" data-titular>El proceso, de principio a fin</h2>
+          <ol class="etapas" data-etapas>
             {
               ETAPAS.map((e, i) => (
                 <li>
@@ -174,7 +186,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
       <div class="hoja">
         <section class="tarjeta paso definicion" aria-labelledby="sesion">
           <div>
-            <h2 id="sesion">Así funciona una sesión</h2>
+            <h2 id="sesion" data-titular>Así funciona una sesión</h2>
             <p>
               Para la capacitación se crea una plataforma propia: una página web con el logo de su empresa. Tiene dos
               partes que funcionan al mismo tiempo.
@@ -182,7 +194,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
           </div>
           {/* La definición va escrita dentro de cada aparato: lo que sigue usa los
               mismos dos dibujos. */}
-          <div class="escena partes">
+          <div class="escena partes" data-escena="partes">
             <Pantalla>
               <span class="logo">Su logo</span>
               <h3>La pantalla</h3>
@@ -190,10 +202,12 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 Es la presentación que ve todo el grupo, en el proyector o en la videollamada. La maneja quien dicta la
                 capacitación.
               </p>
+              <p class="diapositivas solo-pantalla" data-mini aria-hidden="true"><i /><i /><i /><i /></p>
             </Pantalla>
             <Celular>
               <h3>El celular de cada persona</h3>
               <p>Cambia solo, al ritmo de la presentación. Desde ahí ve ejemplos de su trabajo, responde, practica y pregunta.</p>
+              <p class="diapositivas solo-pantalla" data-mini aria-hidden="true"><i /><i /><i /><i /></p>
             </Celular>
           </div>
           <p class="ejemplo">
@@ -214,7 +228,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 nada ni crea una contraseña. Su asistencia queda registrada.
               </p>
             </div>
-            <div class="escena">
+            <div class="escena" data-escena="entrada">
               <Pantalla rotulo="La pantalla">
                 <div class="bienvenida">
                   <div>
@@ -222,7 +236,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                     <p class="dicho">Bienvenidos</p>
                     <p>Escanee este código con la cámara de su celular.</p>
                   </div>
-                  <Qr data="https://codebymike.net" size={112} />
+                  <div class="codigo">
+                    <Qr data="https://codebymike.net" size={112} />
+                    <i class="lectura" aria-hidden="true" />
+                  </div>
                 </div>
               </Pantalla>
               <Flecha />
@@ -232,7 +249,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                   <div><dt>Área</dt><dd>Ventas</dd></div>
                   <div><dt>Cargo</dt><dd>Asesora</dd></div>
                 </dl>
-                <p class="boton-dibujo">Entrar</p>
+                <p class="boton-dibujo">Entrar<i class="toque" aria-hidden="true" /></p>
               </Celular>
             </div>
           </li>
@@ -246,7 +263,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 trabajo de esa persona: Laura ve un ejemplo de Ventas y sus compañeros ven uno de su propia área.
               </p>
             </div>
-            <div class="escena">
+            <div class="escena" data-escena="tema">
               <Pantalla rotulo="La pantalla: un tema para todos">
                 <p class="dicho">La IA resume documentos largos</p>
                 <div class="resumir">
@@ -299,12 +316,12 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 nombres, y se explica cuál es la respuesta correcta y por qué.
               </p>
             </div>
-            <div class="escena al-reves">
+            <div class="escena al-reves" data-escena="respuesta">
               <Celular persona={LAURA} rotulo="El celular de Laura">
                 <p>La IA le da una cifra. ¿Qué hace?</p>
                 <ul class="respuestas">
                   <li>La uso así</li>
-                  <li class="elegida">La reviso</li>
+                  <li class="elegida">La reviso<i class="toque" aria-hidden="true" /></li>
                 </ul>
               </Celular>
               <Flecha />
@@ -330,10 +347,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 está bien y qué falta, y le da una versión mejorada para copiar.
               </p>
             </div>
-            <div class="escena correccion">
+            <div class="escena correccion" data-escena="correccion">
               <Celular persona={LAURA} rotulo="Laura escribe">
                 <p class="escrito">Escriba un correo para un cliente.</p>
-                <p class="boton-dibujo">Revisar</p>
+                <p class="boton-dibujo">Revisar<i class="toque" aria-hidden="true" /></p>
               </Celular>
               <Flecha />
               <Celular rotulo="Laura recibe la corrección">
@@ -344,7 +361,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 </ul>
                 <p class="mejorada">
                   <b>Versión mejorada</b>
-                  Escriba un correo corto y amable para un cliente que no ha respondido una cotización.
+                  <span>Escriba un correo corto y amable para un cliente que no ha respondido una cotización.</span>
                 </p>
               </Celular>
             </div>
@@ -359,7 +376,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 así se sabe qué hay que repasar.
               </p>
             </div>
-            <div class="escena sola">
+            <div class="escena sola" data-escena="cierre">
               <Pantalla rotulo="La pantalla">
                 <div class="cierre">
                   <div>
@@ -388,8 +405,8 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
         </ol>
 
         <section class="tarjeta" aria-labelledby="conserva">
-          <h2 id="conserva">Lo que conserva cada persona</h2>
-          <dl class="fichas de-cuatro">
+          <h2 id="conserva" data-titular>Lo que conserva cada persona</h2>
+          <dl class="fichas de-cuatro" data-entrada>
             {
               CONSERVA.map((c) => (
                 <div class="ficha">
@@ -407,12 +424,12 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
       {/* ── Hoja 4: el programa ── */}
       <div class="hoja">
         <section class="tarjeta" aria-labelledby="programa">
-          <h2 id="programa">Qué aprende su equipo</h2>
+          <h2 id="programa" data-titular>Qué aprende su equipo</h2>
           <p class="guia">
             En las sesiones se usa Claude: una herramienta de IA a la que se le escribe lo que se necesita y responde con
             textos, tablas o documentos.
           </p>
-          <ol class="programa">
+          <ol class="programa" data-programa>
             {
               PROGRAMA.map((s, i) => (
                 <li class="ficha">
@@ -426,10 +443,13 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                       ))}
                     </ul>
                   </div>
-                  <p class="resultado">
-                    <b>Al terminar</b>
-                    {s.resultado}
-                  </p>
+                  <div class="resultado">
+                    <MiniEscena dibujo={s.dibujo} />
+                    <p>
+                      <b>Al terminar</b>
+                      {s.resultado}
+                    </p>
+                  </div>
                 </li>
               ))
             }
@@ -437,13 +457,14 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
         </section>
 
         <section class="tarjeta" aria-labelledby="areas">
-          <h2 id="areas">Qué podrá hacer cada área</h2>
+          <h2 id="areas" data-titular>Qué podrá hacer cada área</h2>
           <p class="guia">Son ejemplos: las áreas y las tareas de su empresa salen de la encuesta.</p>
-          <dl class="fichas de-cuatro">
+          <dl class="fichas de-cuatro" data-entrada>
             {
               AREAS.map((a) => (
                 <div class="ficha">
                   <dt>
+                    <MiniEscena dibujo={a.dibujo} color={a.color} />
                     <i class={PUNTO[a.color]} />
                     {a.nombre}
                   </dt>
@@ -460,12 +481,12 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
       {/* ── Hoja 5: opciones, valores y qué sigue ── */}
       <div class="hoja">
         <section class="tarjeta" aria-labelledby="opciones">
-          <h2 id="opciones">Opciones y valores</h2>
+          <h2 id="opciones" data-titular>Opciones y valores</h2>
           <p class="guia">
             Valor total para el equipo, en pesos colombianos. Presencial en Bogotá y alrededores, o virtual desde
             cualquier ciudad.
           </p>
-          <ul class="opciones">
+          <ul class="opciones" data-opciones>
             {
               OPCIONES.map((o) => (
                 <li class:list={['ficha', { oscura: o.principal }]}>
@@ -483,11 +504,11 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                   <dl class="valores">
                     <div>
                       <dt>Presencial</dt>
-                      <dd>{pesos(o.presencial)}</dd>
+                      <dd data-valor>{pesos(o.presencial)}</dd>
                     </div>
                     <div>
                       <dt>Virtual</dt>
-                      <dd>{pesos(o.virtual)}</dd>
+                      <dd data-valor>{pesos(o.virtual)}</dd>
                     </div>
                   </dl>
                 </li>
@@ -514,8 +535,8 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
         </section>
 
         <section class="tarjeta" aria-labelledby="necesitamos">
-          <h2 id="necesitamos">Qué se necesita de su empresa</h2>
-          <dl class="fichas de-cuatro">
+          <h2 id="necesitamos" data-titular>Qué se necesita de su empresa</h2>
+          <dl class="fichas de-cuatro" data-entrada>
             {
               NECESITAMOS.map((n) => (
                 <div class="ficha">
@@ -529,11 +550,11 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
 
         <section class="tarjeta contacto" aria-labelledby="contacto">
           <div>
-            <h2 id="contacto">Acordemos las fechas</h2>
+            <h2 id="contacto" data-titular>Acordemos las fechas</h2>
             <p>Escríbame y le envío la encuesta.</p>
           </div>
           <p class="vias">
-            <a class="boton" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +57 310 464 1228</a>
+            <a class="boton" href={WHATSAPP} target="_blank" rel="noopener" data-magnetico><span data-magnetico-texto>WhatsApp +57 310 464 1228</span></a>
             <a href="mailto:mike@codebymike.net">mike@codebymike.net</a>
           </p>
         </section>
@@ -541,6 +562,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
         <p class="pie"><span>codebymike.net</span><span>Página 5 de {HOJAS}</span></p>
       </div>
     </main>
+    <script>
+      import { montarPropuesta } from '../../lib/motion/propuesta'
+      montarPropuesta()
+    </script>
   </body>
 </html>
 
@@ -663,9 +688,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     color: var(--color-white);
     font-weight: 600;
   }
-  /* El borde de la tarjeta corta el celular, como si asomara por debajo. */
-  .muestra { width: 100%; max-width: 22rem; height: 21rem; margin: 2rem auto calc(-1 * var(--relleno)); }
-  .delante { width: 13rem; margin: .5rem auto 0; }
+  .en-vivo { min-width: 0; margin-top: clamp(1.75rem, 4vw, 2.25rem); }
 
   /* ── Dentro de los dibujos ── */
   .dicho { font-size: 1.125rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
@@ -681,6 +704,18 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     border: 1px dashed var(--color-ink-400);
     border-radius: .5rem;
   }
+  .codigo { position: relative; flex: none; }
+  .lectura { position: absolute; inset: 0 .3rem auto; height: 1.6rem; border-bottom: 3px solid var(--background-color-cyan); background: linear-gradient(transparent, color-mix(in srgb, var(--background-color-cyan) 45%, transparent)); opacity: 0; }
+  /* El dedo que toca. Solo lo enciende el script. */
+  .respuestas li,
+  .boton-dibujo { position: relative; }
+  .toque { position: absolute; top: 50%; left: 62%; width: 2.5rem; height: 2.5rem; margin: -1.25rem 0 0 -1.25rem; border: 2px solid var(--color-white); border-radius: 999px; background: color-mix(in srgb, var(--background-color-ember) 65%, transparent); opacity: 0; pointer-events: none; }
+  .respuestas li { transition: background-color .18s, color .18s, border-color .18s; }
+  .respuestas li[data-espera='1'] { border-color: var(--color-ink-400); background: transparent; color: inherit; font-weight: 400; }
+  /* Las mismas cuatro diapositivas en la pantalla y en el celular, al mismo tiempo. */
+  .diapositivas { display: flex; gap: .4rem; margin-top: 1.1rem !important; }
+  .diapositivas i { width: .6rem; height: .6rem; border-radius: 999px; background: var(--color-ink-400); }
+  .diapositivas i:first-child { width: 1.8rem; background: var(--background-color-cyan); }
   .partes :global(.pantalla) h3 { color: inherit; }
   .partes :global(.celular) p { margin: 0; }
   .bienvenida { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 100%; }
@@ -757,6 +792,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   .puntos li::before { content: ''; position: absolute; left: 0; top: .58em; width: 6px; height: 6px; border-radius: 999px; background: var(--color-cyan); }
   .resultado { margin-top: 1rem; padding: .85rem 1rem .95rem; border-radius: .8rem; background: color-mix(in srgb, var(--background-color-cyan) 20%, var(--color-ink-950)); }
   .resultado b { display: block; margin-bottom: .15rem; }
+  .resultado :global(.mini) { height: 6.5rem; margin-bottom: .7rem; }
   dt i { display: inline-block; width: .625rem; height: .625rem; margin-right: .5rem; border-radius: 999px; }
 
   /* ── Opciones ── */
@@ -773,6 +809,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   .valores div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding-top: .5rem; border-top: 1px solid var(--linea); }
   .valores dt { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: inherit; }
   .valores dd { margin: 0; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--color-white); white-space: nowrap; }
+  /* Cada dígito es una columna de números que rueda: necesita partir renglón. */
+  .valores dd { line-height: 1.2; }
+  .valores :global(.odo-col) { height: 1.2em; }
+  .valores :global(.odo-tira) { line-height: 1.2; white-space: normal; }
   .oscura .valores div { border-color: var(--color-ink-200); }
   .oscura .valores dd { color: var(--color-ink-950); }
   .incluye { margin-top: 1.4rem; }
@@ -793,6 +833,34 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   .vias .boton:hover { filter: brightness(1.08); }
   a:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 4px; border-radius: .5rem; }
 
+  @media screen and (prefers-reduced-motion: no-preference) {
+    /* Las piezas que entran de lado esperan su turno por fuera del borde. */
+    main { overflow-x: clip; }
+    /* La entrada de la portada es CSS para que corra desde el primer pintado:
+       esperando al script, el título aparecería quieto y luego saltaría. */
+    .portada h1 span { animation: asoma .95s cubic-bezier(.16, 1, .3, 1) backwards; }
+    .portada h1 .acento { animation-delay: .14s; }
+    .resumen > p { animation: llega .8s .32s cubic-bezier(.16, 1, .3, 1) backwards; }
+    .datos li { animation: llega .8s .46s cubic-bezier(.16, 1, .3, 1) backwards; }
+    .datos li + li { animation-delay: .56s; }
+    .en-vivo { animation: llega 1.1s .4s cubic-bezier(.16, 1, .3, 1) backwards; }
+    .portada,
+    .definicion { background-size: 170% 170%; animation: bano 18s ease-in-out infinite alternate; }
+    .diapositivas:global(.viva) i { animation: turno 6s linear infinite; }
+    .diapositivas:global(.viva) i:nth-child(2) { animation-delay: -4.5s; }
+    .diapositivas:global(.viva) i:nth-child(3) { animation-delay: -3s; }
+    .diapositivas:global(.viva) i:nth-child(4) { animation-delay: -1.5s; }
+    .diapositivas:global(.viva) i { width: .6rem; background: var(--color-ink-400); }
+    .ficha { transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s; }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .ficha:hover { transform: translateY(-4px); box-shadow: 0 1.2rem 2rem -1.3rem color-mix(in srgb, var(--color-white) 45%, transparent); }
+  }
+  @keyframes asoma { from { clip-path: inset(0 -5% 100%); transform: translateY(45%); } to { clip-path: inset(-10% -5% -20%); transform: none; } }
+  @keyframes llega { from { opacity: 0; transform: translateY(1.4rem); } }
+  @keyframes bano { to { background-position: 100% 60%; } }
+  @keyframes turno { 0%, 24% { width: 1.8rem; background: var(--background-color-cyan); } 27%, 97% { width: .6rem; background: var(--color-ink-400); } 100% { width: 1.8rem; background: var(--background-color-cyan); } }
+
   /* Celulares muy angostos. */
   @media (max-width: 359px) {
     .marca img { display: none; }
@@ -804,8 +872,6 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     .etapas,
     .incluye ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fichas.de-tres > :last-child { grid-column: 1 / -1; }
-    .muestra { display: grid; grid-template: 100% / minmax(0, 1fr) 13rem; align-items: center; gap: 1.5rem; max-width: 34rem; height: 14rem; }
-    .delante { align-self: start; margin: 0; }
     .escena :global(.celular) { max-width: none; }
     .escena { grid-template-columns: minmax(0, 1fr) 1.75rem 11rem; }
     .escena.al-reves { grid-template-columns: 11rem 1.75rem minmax(0, 1fr); }
@@ -829,7 +895,9 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     .etapas li { padding: 0; }
     .etapas .numero { position: static; margin-bottom: .7rem; }
     /* La línea que une un número con el siguiente. */
-    .etapas li:not(:last-child)::before { content: ''; position: absolute; top: .95rem; left: 2.6rem; right: -.75rem; height: 2px; background: var(--color-ink-500); }
+    .etapas li:not(:last-child)::before { content: ''; position: absolute; top: .95rem; left: 2.6rem; right: -.75rem; height: 2px; background: var(--color-ink-500); transform: scaleX(var(--trazo, 1)); transform-origin: left; }
+    /* La chispa que recorre la línea mientras se dibuja. */
+    .etapas li:not(:last-child)::after { content: ''; position: absolute; top: calc(.95rem - 4px); left: calc(2.6rem + (100% - 1.85rem) * var(--trazo, 1)); width: 10px; height: 10px; border-radius: 999px; background: var(--background-color-cyan); opacity: var(--chispa, 0); }
     .paso { grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem 2rem; }
     .paso.ancho { grid-template-columns: minmax(0, 1fr); }
     .ancho .escena { grid-template-columns: 18rem minmax(0, 1fr); gap: 1.5rem; }
@@ -840,17 +908,11 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     .resultado { margin: 0; }
     .contacto { grid-template-columns: 1fr auto; align-items: center; }
 
-    /* Portada: el título a la izquierda y los dibujos a la derecha, con el
-       celular de arriba abajo. */
-    .portada { position: relative; padding-block: 2.4rem 2.2rem; }
-    .portada h1 { max-width: calc(100% - 12rem); font-size: clamp(4rem, 7.2vw, 5.25rem); }
-    .resumen { max-width: calc(100% - 27.25rem); margin-top: 2.5rem; }
-    .muestra { position: absolute; right: var(--relleno); bottom: 0; width: 26rem; max-width: none; height: calc(100% - 2.4rem); margin: 0; }
-    /* El celular se monta sobre la pantalla. */
-    .detras { position: absolute; left: 0; bottom: 1.4rem; width: 17rem; }
-    .detras :global(.marco) { padding-right: 2.6rem; }
-    .delante { position: absolute; top: 0; right: 0; width: 11rem; margin: 0; }
-    .delante :global(.marco) { min-height: 34rem; }
+    /* Portada: título a la izquierda, resumen a la derecha y la sala debajo. */
+    .portada { grid-template-columns: minmax(0, 1fr) 19rem; column-gap: 2rem; }
+    .portada h1 { font-size: clamp(2.9rem, 5vw, 4.4rem); }
+    .resumen { align-self: end; margin: 0; }
+    .en-vivo { grid-column: 1 / -1; }
   }
 
   /* ── Hojas carta ── */
@@ -886,9 +948,18 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
       line-height: 1;
       color: var(--color-ink-200);
     }
-    .portada h1 { font-size: 4.35rem; }
-    .resumen { margin-top: 1.5rem; }
-    .solo-pantalla { display: none; }
+    .portada { position: relative; display: block; padding-block: 2.4rem 2.2rem; }
+    .portada h1 { max-width: calc(100% - 12rem); font-size: 4.35rem; }
+    .resumen { max-width: calc(100% - 27.25rem); margin-top: 1.5rem; }
+    /* El celular se monta sobre la pantalla y el borde de la tarjeta lo corta. */
+    .muestra { position: absolute; right: var(--relleno); bottom: 0; width: 26rem; height: calc(100% - 2.4rem); }
+    .detras { position: absolute; left: 0; bottom: 1.4rem; width: 17rem; }
+    .detras :global(.marco) { padding-right: 2.6rem; }
+    .delante { position: absolute; top: 0; right: 0; width: 11rem; }
+    .delante :global(.marco) { min-height: 34rem; }
+    .solo-pantalla,
+    .toque,
+    .lectura { display: none; }
     .solo-papel { display: block; padding-right: .75rem; }
     .vias a:not(.boton) { text-decoration: none; }
     .puntos li::before { width: 5px; height: 5px; }

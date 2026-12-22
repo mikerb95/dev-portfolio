@@ -13,7 +13,15 @@
 // Si algo cambia aquí, el PDF no se entera solo: hay que volver a generarlo con
 // `npm run propuesta:pdf`.
 
+import type { Voto } from '../lib/motion/propuesta-guion'
+
 export const HORAS_SESION = 3
+
+/** Dibujo animado de cada ficha. Solo se ve en la página, no en el PDF. */
+export type Dibujo =
+  | 'procesos' | 'tareas' | 'nivel'
+  | 'pedir' | 'repetir' | 'terminar'
+  | 'ventas' | 'finanzas' | 'operaciones' | 'gerencia'
 
 /** De la encuesta al material, en el orden en que pasa. */
 export const ETAPAS = [
@@ -71,6 +79,18 @@ export const MISMO_TEMA: { persona: Persona; pida: string; saque: string }[] = [
   },
 ]
 
+/**
+ * El grupo de la portada, en el orden en que responde. Son ficticios y la página
+ * lo dice. `pregunta` es lo que cada quien le pide a la IA sobre un mismo
+ * documento.
+ */
+export const SALA: { persona: Persona; pregunta: string; voto: Voto }[] = [
+  { persona: LAURA, pregunta: '¿Qué necesita el cliente?', voto: 'reviso' },
+  { persona: { nombre: 'Andrés', area: 'Finanzas', color: 'violet' }, pregunta: '¿Cuánto se paga y cuándo?', voto: 'reviso' },
+  { persona: { nombre: 'Camila', area: 'Operaciones', color: 'lime' }, pregunta: '¿Qué tareas quedaron?', voto: 'uso' },
+  { persona: { nombre: 'Sofía', area: 'Gerencia', color: 'cyan' }, pregunta: '¿Qué hay que decidir?', voto: 'reviso' },
+]
+
 /** Lo que cada persona se lleva cuando terminan las sesiones. */
 export const CONSERVA = [
   {
@@ -87,7 +107,7 @@ export const CONSERVA = [
   },
   {
     titulo: 'Acceso',
-    texto: 'A la plataforma, hasta 3\u00a0meses después de la última sesión.',
+    texto: '3\u00a0meses más en la plataforma al terminar.',
   },
 ]
 
@@ -98,6 +118,7 @@ export interface Sesion {
   puntos: string[]
   /** Con qué queda cada persona al terminar la sesión. */
   resultado: string
+  dibujo: Dibujo
 }
 
 /** El programa principal, el de 3 sesiones. */
@@ -111,6 +132,7 @@ export const PROGRAMA: Sesion[] = [
       'Qué datos no se deben compartir, según la ley de protección de datos (Ley\u00a01581 de 2012)',
     ],
     resultado: 'Cada persona resuelve con la IA una tarea real de su cargo.',
+    dibujo: 'pedir',
   },
   {
     titulo: 'Dejar Claude listo para el trabajo diario',
@@ -121,6 +143,7 @@ export const PROGRAMA: Sesion[] = [
       'Programar tareas que Claude hace solo cada semana',
     ],
     resultado: 'Cada persona deja guardado un trabajo que repite y lo pide con una frase.',
+    dibujo: 'repetir',
   },
   {
     titulo: 'Terminar trabajos completos',
@@ -130,6 +153,7 @@ export const PROGRAMA: Sesion[] = [
       'Qué es un agente: una IA que hace varios pasos seguidos sin que se los pidan uno por uno (se arma uno en vivo)',
     ],
     resultado: 'Cada persona termina y revisa un documento real de su trabajo.',
+    dibujo: 'terminar',
   },
 ]
 
@@ -138,24 +162,28 @@ export const PROGRAMA: Sesion[] = [
  * casi toda empresa tiene; la página aclara que las definitivas salen de la
  * encuesta.
  */
-export const AREAS: { nombre: string; color: Color; podra: string }[] = [
+export const AREAS: { nombre: string; color: Color; podra: string; dibujo: Dibujo }[] = [
   {
     nombre: 'Ventas',
+    dibujo: 'ventas',
     color: 'ember',
     podra: 'Convertir las notas de una reunión en una propuesta.',
   },
   {
     nombre: 'Finanzas',
+    dibujo: 'finanzas',
     color: 'violet',
     podra: 'Comparar los gastos de dos meses y explicar las diferencias.',
   },
   {
     nombre: 'Operaciones',
+    dibujo: 'operaciones',
     color: 'lime',
     podra: 'Sacar las tareas y las fechas de un documento largo.',
   },
   {
     nombre: 'Gerencia',
+    dibujo: 'gerencia',
     color: 'cyan',
     podra: 'Comparar varios proveedores en una sola tabla antes de decidir.',
   },
@@ -163,16 +191,15 @@ export const AREAS: { nombre: string; color: Color; podra: string }[] = [
 
 // ── Opciones y valores ───────────────────────────────────────────────────────
 
-/** La modalidad virtual cuesta 10 % menos que la presencial. */
-const FACTOR_VIRTUAL = 0.9
-
 interface OpcionBase {
   sesiones: number
   descripcion: string
   /** Lo que cambia frente al programa completo, si algo cambia. */
   detalle?: string
-  /** Valor total para el equipo, en pesos. */
+  /** Valores totales para el equipo, en pesos y en cifras cerradas. */
   presencial: number
+  /** Un poco menos que la presencial. */
+  virtual: number
   principal?: boolean
 }
 
@@ -181,26 +208,28 @@ const OPCIONES_BASE: OpcionBase[] = [
     sesiones: 2,
     descripcion: 'Lo esencial: entender la IA, dejar Claude listo y terminar un documento real.',
     detalle: 'No incluye el uso en páginas web ni los agentes.',
-    presencial: 800_000,
+    presencial: 600_000,
+    virtual: 500_000,
   },
   {
     sesiones: PROGRAMA.length,
     descripcion: 'El programa completo: todo lo que se describe en esta propuesta.',
-    presencial: 1_100_000,
+    presencial: 800_000,
+    virtual: 700_000,
     principal: true,
   },
   {
     sesiones: 4,
     descripcion: 'El programa completo, con más tiempo para practicar cada tema.',
     detalle: 'Además, cada área arma su propio agente.',
-    presencial: 1_400_000,
+    presencial: 1_100_000,
+    virtual: 1_000_000,
   },
 ]
 
 export const OPCIONES = OPCIONES_BASE.map((o) => ({
   ...o,
   horas: o.sesiones * HORAS_SESION,
-  virtual: Math.round(o.presencial * FACTOR_VIRTUAL),
 }))
 
 /** Lo que va en las tres opciones por igual. */

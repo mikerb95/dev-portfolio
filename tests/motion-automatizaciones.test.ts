@@ -41,9 +41,9 @@ describe('partitura: carriles', () => {
     expect(uptime.cadaMin).toBe(10)
     expect(uptime.origenes.sort()).toEqual(['cron-job.org', 'vercel'])
     expect(uptime.horarios).toEqual([7 * 60])
-    expect(carriles[0].job).toBe('uptime-check')
-    // ep-agenda empata con el sondeo (cada 10) y va detrás; luego el rollup de 15.
-    expect(carriles[1].job).toBe('ep-agenda')
+    expect(carriles[0].job).toBe('ep-agenda')
+    // Empatan a 10 min y desempata el nombre; después, el rollup de 15.
+    expect(carriles[1].job).toBe('uptime-check')
     expect(carriles[2].job).toBe('security-rollup')
     // Los frecuentes (sin hora del día: cada 10, 15, 60 min) van primero, del
     // más denso al menos; los diarios después, por hora declarada.
