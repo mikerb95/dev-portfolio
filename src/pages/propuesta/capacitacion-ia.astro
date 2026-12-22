@@ -42,6 +42,9 @@ export const prerender = true
 // encuentra escritas.
 const PUNTO: Record<Color, string> = { ember: 'bg-ember', violet: 'bg-violet', lime: 'bg-lime', cyan: 'bg-cyan' }
 
+// Las cinco preguntas del dibujo final. Promedian el 90 % que dice al lado.
+const POR_PREGUNTA = [100, 100, 95, 60, 95]
+
 const HOJAS = 5
 const MENSAJE = encodeURIComponent('Hola Mike, vi la propuesta de capacitación en IA y quiero más información.')
 const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
@@ -85,7 +88,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
             <p>
               Su equipo aprende a usar la inteligencia artificial (IA) en lo que ya hace todos los días: escribir
               correos, preparar informes y revisar documentos. Cada persona participa desde su celular y practica con
-              tareas de su propio cargo.
+              tareas de su cargo.
             </p>
             <ul class="datos">
               <li>{PROGRAMA.length} sesiones de {HORAS_SESION}&nbsp;horas</li>
@@ -108,6 +111,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                   <li>Sí</li>
                   <li class="elegida">Todavía no</li>
                 </ul>
+                <p class="mejorada">
+                  <b>Para Ventas</b>
+                  Pídale a la IA el resumen de su última reunión con un cliente.
+                </p>
               </Celular>
             </div>
           </div>
@@ -118,7 +125,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
           <div class="fichas de-tres">
             <div class="ficha">
               <h3>A sus procesos</h3>
-              <p>Los ejercicios se hacen con documentos de su empresa, como estos:</p>
+              <p>Los ejercicios se hacen con documentos de su empresa:</p>
               <ul class="ejemplos">
                 <li>Cotización</li>
                 <li>Contrato</li>
@@ -126,20 +133,20 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               </ul>
             </div>
             <div class="ficha">
-              <h3>A las tareas de cada cargo</h3>
-              <p>Cada persona practica con lo que hace en su semana, por ejemplo:</p>
+              <h3>A sus tareas</h3>
+              <p>Cada persona practica con lo que hace en su semana:</p>
               <ul class="ejemplos">
                 <li>Responder a un cliente</li>
                 <li>Revisar una factura</li>
               </ul>
             </div>
             <div class="ficha">
-              <h3>A lo que su equipo ya sabe</h3>
-              <p>Se empieza según lo que cada quien responda a esta pregunta: ¿ha usado la IA?</p>
+              <h3>A su nivel de inicio</h3>
+              <p>Se empieza según cuánto haya usado la IA cada persona:</p>
               <ul class="ejemplos">
-                <li>Nunca</li>
-                <li>A veces</li>
-                <li>A diario</li>
+                <li>Nada</li>
+                <li>Algo</li>
+                <li>Mucho</li>
               </ul>
             </div>
           </div>
@@ -165,12 +172,12 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
 
       {/* ── Hoja 2: qué es la plataforma y los dos primeros pasos ── */}
       <div class="hoja">
-        <section class="tarjeta paso" aria-labelledby="sesion">
+        <section class="tarjeta paso definicion" aria-labelledby="sesion">
           <div>
             <h2 id="sesion">Así funciona una sesión</h2>
             <p>
-              Para la capacitación se crea una página web con el logo de su empresa. Tiene dos partes que funcionan al
-              mismo tiempo, y no hay que instalar nada.
+              Para la capacitación se crea una plataforma propia: una página web con el logo de su empresa. Tiene dos
+              partes que funcionan al mismo tiempo.
             </p>
           </div>
           {/* La definición va escrita dentro de cada aparato: lo que sigue usa los
@@ -189,9 +196,11 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               <p>Cambia solo, al ritmo de la presentación. Desde ahí ve ejemplos de su trabajo, responde, practica y pregunta.</p>
             </Celular>
           </div>
-          <p class="entrada-ejemplo">
-            Estos son los cinco momentos de una sesión, vistos por{' '}
-            <b>Laura, asesora comercial del área de Ventas</b>. Es un ejemplo.
+          <p class="ejemplo">
+            <span class="inicial" aria-hidden="true">L</span>
+            <span>
+              Un ejemplo con <b>Laura, asesora comercial de Ventas</b>: los cinco momentos de su sesión.
+            </span>
           </p>
         </section>
 
@@ -202,14 +211,15 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               <h3>Entra con su celular</h3>
               <p>
                 Escanea con la cámara el código QR de la pantalla y escribe su nombre, su área y su cargo. No instala
-                nada ni crea una contraseña, y su asistencia queda registrada.
+                nada ni crea una contraseña. Su asistencia queda registrada.
               </p>
             </div>
             <div class="escena">
               <Pantalla rotulo="La pantalla">
                 <div class="bienvenida">
                   <div>
-                    <p class="dicho">Bienvenidos a la capacitación</p>
+                    <span class="logo">Su logo</span>
+                    <p class="dicho">Bienvenidos</p>
                     <p>Escanee este código con la cámara de su celular.</p>
                   </div>
                   <Qr data="https://codebymike.net" size={112} />
@@ -303,10 +313,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 <Barras
                   datos={[
                     { texto: 'La uso así', valor: 25 },
-                    { texto: 'La reviso', valor: 75, destacada: true },
+                    { texto: 'La reviso', valor: 75, destacada: true, correcta: true },
                   ]}
                 />
-                <p class="nota-pantalla">Lo correcto es revisarla: la IA a veces inventa datos.</p>
+                <p class="nota-pantalla">La IA a veces inventa datos.</p>
               </Pantalla>
             </div>
           </li>
@@ -314,10 +324,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
           <li class="tarjeta paso">
             <div class="relato">
               <span class="numero">4</span>
-              <h3>Practica con una tarea suya y recibe una corrección</h3>
+              <h3>Practica y recibe una corrección</h3>
               <p>
-                Escribe una instrucción: el texto con el que le pide algo a la IA. La página le dice qué está bien y qué
-                falta, y le da una versión mejorada para copiar.
+                Escribe una instrucción: el texto con el que le pide a la IA una tarea suya. La página le dice qué está
+                bien y qué falta, y le da una versión mejorada para copiar.
               </p>
             </div>
             <div class="escena correccion">
@@ -334,8 +344,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 </ul>
                 <p class="mejorada">
                   <b>Versión mejorada</b>
-                  Escriba un correo corto y amable para un cliente que no ha respondido la cotización de hace dos
-                  semanas.
+                  Escriba un correo corto y amable para un cliente que no ha respondido una cotización.
                 </p>
               </Celular>
             </div>
@@ -352,13 +361,27 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
             </div>
             <div class="escena sola">
               <Pantalla rotulo="La pantalla">
-                <p class="dicho">Respuestas correctas del grupo</p>
-                <Barras
-                  datos={[
-                    { texto: 'Al empezar', valor: 40 },
-                    { texto: 'Al terminar', valor: 90, destacada: true },
-                  ]}
-                />
+                <div class="cierre">
+                  <div>
+                    <p class="dicho">Aciertos del grupo</p>
+                    <dl class="avance">
+                      <div><dd>40&nbsp;%</dd><dt>Al empezar</dt></div>
+                      <Flecha />
+                      <div><dd>90&nbsp;%</dd><dt>Al terminar</dt></div>
+                    </dl>
+                  </div>
+                  <div>
+                    <p class="dicho">Por pregunta</p>
+                    <ol class="por-pregunta">
+                      {POR_PREGUNTA.map((v, i) => (
+                        <li class:list={[{ repasar: v < 70 }]} style={`--valor:${v}%`}>
+                          <span>{i + 1}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p>Hay que repasar la 4.</p>
+                  </div>
+                </div>
               </Pantalla>
             </div>
           </li>
@@ -478,7 +501,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
                 INCLUYE.map((t) => (
                   <li>
                     <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <circle cx="8" cy="8" r="8" />
+                      <circle cx="8" cy="8" r="7.5" />
                       <path d="M4.6 8.3l2.3 2.3 4.5-4.9" />
                     </svg>
                     <span>{t}</span>
@@ -507,7 +530,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
         <section class="tarjeta contacto" aria-labelledby="contacto">
           <div>
             <h2 id="contacto">Acordemos las fechas</h2>
-            <p>Escríbame y le envío la encuesta para su equipo.</p>
+            <p>Escríbame y le envío la encuesta.</p>
           </div>
           <p class="vias">
             <a class="boton" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +57 310 464 1228</a>
@@ -541,8 +564,10 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     font-size: 1.0625rem;
     line-height: 1.5;
   }
-  .hoja { display: grid; gap: var(--entre); min-width: 0; }
-  .hoja > * { min-width: 0; }
+  .hoja { display: grid; gap: var(--entre); }
+  .hojas,
+  .hoja,
+  .pasos { grid-template-columns: minmax(0, 1fr); }
   /* Los pasos se reparten en dos hojas del PDF, pero en pantalla son una sola lista. */
   .hoja.sigue { margin-top: calc(var(--entre) - var(--aire)); }
   .pie,
@@ -569,11 +594,13 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   h1,
   h2,
   .numero,
-  .cuadro b { font-family: var(--font-display); font-stretch: 78%; font-weight: 900; letter-spacing: -.02em; }
-  h1 { font-size: clamp(2.75rem, 9.4vw, 5.25rem); line-height: .96; color: var(--color-white); }
+  .cuadro { font-family: var(--font-display); font-stretch: 78%; font-weight: 900; letter-spacing: -.02em; }
+  /* El primer tope es para celulares angostos: sin él, «en» queda solo en un renglón. */
+  h1 { font-size: min(11.3vw, clamp(2.75rem, 9.4vw, 4.75rem)); line-height: .96; color: var(--color-white); }
   h1 span { display: block; text-wrap: balance; }
   h1 .acento { color: var(--color-cyan); }
-  h2 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1; color: var(--color-white); text-wrap: balance; }
+  h2 { font-size: clamp(1.9rem, 5vw, 2.4rem); line-height: 1; color: var(--color-white); text-wrap: balance; }
+  h2 + p { margin-top: .75rem; }
   h3,
   dt { font-size: 1.1875rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; color: var(--color-white); text-wrap: balance; }
   h3 + p,
@@ -582,9 +609,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   dd,
   li { text-wrap: pretty; }
   p > b { font-weight: 600; color: var(--color-white); }
-  .guia { max-width: 46rem; margin-top: .75rem; }
-  .fichas + .guia { margin-top: 1.25rem; }
-  .numero { font-size: 3rem; line-height: .8; color: var(--color-cyan); }
+  .guia { max-width: 48rem; }
   .rotulo { margin-bottom: .6rem; font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--color-white); }
 
   /* ── Encabezado ── */
@@ -618,174 +643,237 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   /* ── Portada ──
      El baño de color del sitio. Un solo degradado opaco y no halos
      transparentes: así pasa al PDF como un degradado corriente. */
-  .portada {
-    display: grid;
-    gap: 1.75rem;
-    overflow: hidden;
-    padding-block: clamp(1.75rem, 4.4vw, 3rem);
+  .portada,
+  .definicion {
     background: linear-gradient(
       112deg,
-      color-mix(in srgb, var(--background-color-cyan) 34%, var(--color-ink-950)),
+      color-mix(in srgb, var(--background-color-cyan) 36%, var(--color-ink-950)),
       var(--color-ink-950) 46%,
-      color-mix(in srgb, var(--background-color-violet) 26%, var(--color-ink-950))
+      color-mix(in srgb, var(--background-color-violet) 30%, var(--color-ink-950))
     );
   }
-  .entrada { font-size: 1.1875rem; }
+  .portada { display: grid; overflow: hidden; padding-top: clamp(1.75rem, 4.4vw, 2.75rem); }
+  .resumen { max-width: 40rem; margin-top: 1.5rem; }
   .datos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
   .datos li {
-    padding: .4rem .95rem;
+    padding: .35rem .9rem;
     border: 1px solid var(--color-white);
     border-radius: 999px;
     background: var(--color-ink-950);
     color: var(--color-white);
     font-weight: 600;
   }
+  /* El borde de la tarjeta corta el celular, como si asomara por debajo. */
+  .muestra { width: 100%; max-width: 22rem; height: 21rem; margin: 2rem auto calc(-1 * var(--relleno)); }
+  .delante { width: 13rem; margin: .5rem auto 0; }
 
-  /* ── Dibujos ── */
+  /* ── Dentro de los dibujos ── */
   .dicho { font-size: 1.125rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
   .dicho + :global(.barras) { margin-top: .9rem; }
   .respuestas { display: grid; gap: .4rem; }
   .respuestas li { padding: .4rem .7rem; border: 1px solid var(--color-ink-400); border-radius: .7rem; }
   .respuestas .elegida { border-color: var(--color-white); background: var(--color-white); color: var(--color-ink-950); font-weight: 600; }
-  .boton-dibujo { padding: .45rem; border-radius: 999px; background: var(--background-color-cyan); color: var(--sobre-acento); font-weight: 600; text-align: center; }
-
-  .muestra { position: relative; }
-
-  .bienvenida { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .bienvenida p + p { margin-top: .35rem; }
-  .bienvenida :global(.qr) { flex: none; }
+  .boton-dibujo { padding: .4rem; border-radius: 999px; background: var(--background-color-cyan); color: var(--sobre-acento); font-weight: 600; text-align: center; }
   .logo {
     display: inline-block;
-    margin-bottom: .7rem;
-    padding: .15rem .65rem;
+    margin-bottom: .8rem;
+    padding: .1rem .65rem;
     border: 1px dashed var(--color-ink-400);
     border-radius: .5rem;
   }
-  .registro { display: grid; gap: .5rem; }
-  .registro div { padding: .35rem .7rem .4rem; border: 1px solid var(--color-ink-500); border-radius: .7rem; }
+  .partes :global(.pantalla) h3 { color: inherit; }
+  .partes :global(.celular) p { margin: 0; }
+  .bienvenida { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 100%; }
+  .bienvenida p + p { margin-top: .35rem; }
+  .bienvenida :global(.qr) { flex: none; }
+  .registro { display: grid; gap: .4rem; }
+  .registro div { padding: .25rem .7rem .35rem; border: 1px solid var(--color-ink-500); border-radius: .7rem; line-height: 1.25; }
   .registro dt { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--color-ink-200); }
   .registro dd { margin: 0; font-weight: 600; color: var(--color-white); }
 
-  .resumir { display: grid; grid-template-columns: 1fr 1.5rem 1fr; gap: .4rem .5rem; align-items: end; justify-items: center; margin-top: 1rem; text-align: center; }
-  .resumir p:first-of-type { grid-column: 1; }
-  .resumir p:last-of-type { grid-column: 3; }
-  .resumir svg { width: 1.5rem; align-self: center; fill: none; stroke: var(--background-color-cyan); stroke-width: 2; }
-  .hojas-largas { position: relative; display: block; width: 3.4rem; height: 4rem; }
-  .hojas-largas i,
-  .hoja-corta { display: block; border-radius: .3rem; background: var(--color-ink-950); }
-  .hojas-largas i { position: absolute; width: 2.7rem; height: 3.4rem; border: 1px solid var(--color-white); }
-  .hojas-largas i:nth-child(1) { right: 0; top: 0; }
-  .hojas-largas i:nth-child(2) { right: .35rem; top: .3rem; }
-  .hojas-largas i:nth-child(3) { left: 0; bottom: 0; }
-  .hoja-corta { width: 2.7rem; height: 2.4rem; background: var(--background-color-cyan); }
+  .resumir { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .9rem; text-align: center; }
+  .resumir svg { grid-column: 1 / -1; width: 100%; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .resumir p:first-of-type { margin-right: 30%; }
+  .resumir p:last-of-type { margin-left: 24%; }
+  .papel { fill: var(--color-ink-950); stroke: var(--color-white); stroke-width: 1.5; }
+  .renglones { stroke: var(--color-ink-400); }
+  .hacia { stroke: var(--background-color-cyan); stroke-width: 2.5; }
+  .idea { fill: var(--background-color-cyan); }
+  .puntos-idea { stroke: var(--sobre-acento); stroke-width: 4; }
+  .renglones-idea { stroke: var(--sobre-acento); }
 
-  .escrito { padding: .6rem .7rem; border: 1px solid var(--color-ink-500); border-radius: .7rem; color: var(--color-white); }
-  .revision { display: grid; gap: .4rem; }
+  .escrito { padding: .55rem .7rem; border: 1px solid var(--color-ink-500); border-radius: .7rem; color: var(--color-white); }
+  .revision { display: grid; gap: .3rem; }
   .revision li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-  .revision b { flex: none; padding: .1rem .6rem; border-radius: 999px; font-weight: 600; color: var(--sobre-acento); }
+  .revision b { flex: none; min-width: 3.6rem; padding: .05rem .6rem; border-radius: 999px; font-weight: 600; text-align: center; color: var(--sobre-acento); }
   .bien { background: var(--background-color-lime); }
   .falta { background: color-mix(in srgb, var(--background-color-ember) 45%, var(--color-ink-950)); }
-  .mejorada { padding: .6rem .7rem .7rem; border-radius: .7rem; background: color-mix(in srgb, var(--background-color-cyan) 20%, var(--color-ink-950)); }
-  .mejorada b { display: block; margin-bottom: .15rem; }
-  .nota-pantalla { margin-top: .9rem; }
+  .mejorada { padding: .55rem .7rem .65rem; border-radius: .7rem; background: color-mix(in srgb, var(--background-color-cyan) 22%, var(--color-ink-950)); }
+  .mejorada b { display: block; margin-bottom: .1rem; }
+  .nota-pantalla { margin-top: .85rem; }
+  .cierre { display: grid; gap: 1.25rem 2rem; }
+  .por-pregunta { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; height: 3.1rem; margin: .9rem 0 .35rem; }
+  .por-pregunta li { position: relative; display: grid; place-items: end center; border-radius: .3rem; background: color-mix(in srgb, var(--color-ink-950) 18%, var(--color-white)); overflow: hidden; }
+  .por-pregunta li::before { content: ''; position: absolute; inset: auto 0 0; height: var(--valor); background: var(--background-color-cyan); }
+  .por-pregunta span { position: relative; padding-bottom: .15rem; color: var(--sobre-acento); font-size: 1rem; font-weight: 600; line-height: 1.3; }
+  .por-pregunta .repasar::before { background: var(--background-color-ember); }
+  .avance { display: flex; align-items: center; gap: clamp(.5rem, 3vw - .15rem, 1.75rem); margin-top: .9rem; }
+  .avance dd { margin: 0; font-family: var(--font-display); font-stretch: 78%; font-size: clamp(2rem, 11vw, 3rem); font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+  .avance dt { margin-top: .2rem; font-size: 1rem; font-weight: 400; letter-spacing: 0; color: inherit; }
+  .avance div:last-child dd { color: var(--background-color-cyan); }
+  .avance :global(.flecha) { flex: none; width: clamp(1.6rem, 8.5vw, 2.25rem); stroke: var(--background-color-cyan); transform: none; }
 
   /* ── Hoja 1 ── */
-  .papeles,
-  .tareas { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; font-size: 1rem; }
-  .papeles li { padding: .25rem .65rem; border-radius: .5rem; background: var(--color-ink-900); color: var(--color-white); }
-  .tareas li { padding: .25rem .65rem; border-radius: .5rem; background: var(--color-ink-900); color: var(--color-white); }
-  .nivel { margin-top: 1.1rem; font-size: 1rem; }
-  .nivel i { display: block; height: .5rem; border-radius: 999px; background: linear-gradient(90deg, var(--color-ink-700), var(--background-color-cyan)); }
-  .nivel p { display: flex; justify-content: space-between; gap: .75rem; margin-top: .4rem; }
-  .etapas { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
-  .etapas h3 { margin-top: .8rem; }
+  .ejemplos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; font-size: 1rem; line-height: 1.3; }
+  .ejemplos li { padding: .3rem .65rem; border-radius: .5rem; background: color-mix(in srgb, var(--background-color-cyan) 20%, var(--color-ink-950)); color: var(--color-white); }
+  .etapas { display: grid; gap: 1.25rem; margin-top: 1.4rem; }
+  .etapas li { position: relative; padding-left: 2.6rem; }
+  .etapas .numero { position: absolute; top: .1rem; left: 0; }
+  .numero { display: block; font-size: 2.75rem; line-height: .8; color: var(--color-cyan); }
 
   /* ── Pasos de la sesión ── */
   .pasos { display: grid; gap: var(--entre); }
-  .paso { display: grid; gap: 1.5rem; align-items: center; }
-  .relato h3 { margin-top: .9rem; font-size: 1.4375rem; letter-spacing: -.02em; }
-  .escena { display: grid; gap: 1.25rem; }
+  .paso { display: grid; gap: 1.5rem; }
+  .relato { display: grid; grid-template-columns: auto 1fr; gap: .7rem .8rem; align-content: start; align-items: center; }
+  .relato h3 { font-size: 1.375rem; line-height: 1.15; letter-spacing: -.02em; }
+  .relato p { grid-column: 1 / -1; margin: 0; }
+  .escena { display: grid; gap: 1.1rem; }
+  .escena :global(.celular) { width: 100%; max-width: 16rem; margin-inline: auto; }
+  /* Presenta a la persona del ejemplo con la misma inicial de sus dibujos. */
+  .ejemplo { display: flex; align-items: center; gap: .8rem; padding: .7rem 1rem .7rem .7rem; border: 1px solid var(--linea); border-radius: 1.1rem; background: var(--color-ink-950); }
+  .ejemplo b { font-weight: 600; color: var(--color-white); }
+  .inicial { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--background-color-ember); color: var(--sobre-acento); font-weight: 600; }
   .grupo > div { display: grid; gap: .75rem; }
 
   /* ── Programa ── */
   .programa { display: grid; gap: .75rem; margin-top: 1.25rem; }
-  .programa > li { display: grid; gap: 1rem; }
-  .cuadro { display: flex; align-items: baseline; gap: .4rem; font-weight: 600; color: var(--sobre-acento); }
-  .cuadro b { font-size: 3rem; line-height: .8; }
-  .puntos { display: grid; gap: .35rem; margin-top: .6rem; }
+  .programa > li { display: flow-root; }
+  .cuadro { float: left; margin: 0 .9rem .7rem 0; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border-radius: .9rem; background: var(--background-color-cyan); color: var(--sobre-acento); font-size: 2.5rem; line-height: 1; }
+  .cual { font-weight: 600; color: var(--color-cyan); }
+  .programa h3 { display: flow-root; }
+  .puntos { clear: left; display: grid; gap: .3rem; margin-top: .6rem; }
   .puntos li { position: relative; padding-left: 1.1rem; }
   .puntos li::before { content: ''; position: absolute; left: 0; top: .55em; width: .4rem; height: .4rem; border-radius: 999px; background: var(--color-cyan); }
-  .resultado { padding: .9rem 1rem 1rem; border-radius: .8rem; background: color-mix(in srgb, var(--background-color-cyan) 16%, var(--color-ink-950)); }
-  .resultado b { display: block; margin-bottom: .2rem; }
-  dt i { display: inline-block; width: .6rem; height: .6rem; margin-right: .5rem; border-radius: 999px; }
+  .resultado { margin-top: 1rem; padding: .85rem 1rem .95rem; border-radius: .8rem; background: color-mix(in srgb, var(--background-color-cyan) 20%, var(--color-ink-950)); }
+  .resultado b { display: block; margin-bottom: .15rem; }
+  dt i { display: inline-block; width: .65rem; height: .65rem; margin-right: .5rem; border-radius: 999px; }
 
   /* ── Opciones ── */
-  .opciones { display: grid; gap: .75rem; margin-top: 1.25rem; }
-  .bloques { display: flex; gap: .3rem; margin-bottom: 1rem; }
-  .bloques span { flex: 1; max-width: 4.5rem; padding: .3rem 0; border-radius: .5rem; background: var(--background-color-cyan); color: var(--sobre-acento); font-size: 1rem; font-weight: 600; text-align: center; }
-  .opciones h3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; font-size: 1.5rem; }
-  .sello { padding: .15rem .7rem; border-radius: 999px; background: var(--color-ink-950); color: var(--color-white); font-size: 1rem; letter-spacing: 0; }
-  .opciones .horas { margin: 0 0 .6rem; font-weight: 600; }
-  .valores { display: grid; gap: .4rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
-  .valores div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .opciones { display: grid; gap: .75rem; margin-top: 1.5rem; }
+  .opciones > li { position: relative; display: flex; flex-direction: column; padding-top: 1.5rem; }
+  .bloques { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; margin-bottom: 1rem; }
+  .bloques span { padding: .25rem 0; border-radius: .5rem; background: var(--background-color-cyan); color: var(--sobre-acento); font-size: 1rem; font-weight: 600; text-align: center; }
+  .opciones h3 { font-size: 1.5rem; }
+  .opciones > .oscura { margin-top: .9rem; }
+  .opciones .horas { margin: 0 0 .5rem; font-weight: 600; }
+  /* Sobre el borde de arriba: así no empuja nada y las tres tarjetas quedan parejas. */
+  .sello { position: absolute; top: -1.05rem; left: 1.2rem; padding: .1rem .8rem; border: 1px solid var(--color-white); border-radius: 999px; background: var(--color-ink-950); color: var(--color-white); font-size: 1rem; font-weight: 600; }
+  .valores { display: grid; gap: .3rem; margin-top: auto; padding-top: 1rem; }
+  .valores div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding-top: .5rem; border-top: 1px solid var(--linea); }
   .valores dt { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: inherit; }
   .valores dd { margin: 0; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--color-white); white-space: nowrap; }
-  .oscura .valores { border-color: var(--color-ink-200); }
+  .oscura .valores div { border-color: var(--color-ink-200); }
   .oscura .valores dd { color: var(--color-ink-950); }
-  .incluye { margin-top: 1.5rem; }
-  .incluye ul { display: grid; gap: .5rem 1.5rem; margin-top: .75rem; }
+  .incluye { margin-top: 1.4rem; }
+  .incluye ul { display: grid; gap: .4rem 1.5rem; margin-top: .6rem; }
   .incluye li { display: grid; grid-template-columns: 1.15rem 1fr; gap: .6rem; }
   .incluye svg { width: 100%; margin-top: .2rem; fill: var(--color-white); }
   .incluye path { fill: none; stroke: var(--background-color-cyan); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .impuestos { margin-top: 1.25rem; }
+  .impuestos { margin-top: 1.1rem; }
 
   /* ── Contacto ── */
-  .contacto { display: grid; gap: 1.25rem; border-color: var(--color-white); background: var(--color-white); color: var(--color-ink-500); }
+  .contacto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; border-color: var(--color-white); background: var(--color-white); color: var(--color-ink-500); }
   .contacto h2 { color: var(--color-ink-950); }
   .contacto h2 + p { margin-top: .5rem; }
   .vias { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
   .vias a { color: var(--color-ink-950); font-weight: 500; }
   .vias a:not(.boton) { text-decoration: underline; text-underline-offset: .25em; }
-  .vias .boton { padding: .75rem 1.35rem; border-radius: 999px; background: var(--background-color-cyan); color: var(--sobre-acento); white-space: nowrap; }
+  .vias .boton { padding: .65rem clamp(.75rem, 4vw, 1.35rem); font-size: clamp(1rem, 4.6vw, 1.0625rem); border-radius: 999px; background: var(--background-color-cyan); color: var(--sobre-acento); white-space: nowrap; }
   .vias .boton:hover { filter: brightness(1.08); }
   a:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 4px; border-radius: .5rem; }
 
+  /* Celulares muy angostos. */
+  @media (max-width: 359px) {
+    .marca img { display: none; }
+    .bienvenida { flex-wrap: wrap; }
+  }
+
   @media (min-width: 640px), print {
-    .fichas { grid-template-columns: repeat(2, 1fr); }
-    .etapas { grid-template-columns: repeat(2, 1fr); }
-    .incluye ul { grid-template-columns: repeat(2, 1fr); }
-    .escena { grid-template-columns: 1fr 11.5rem; gap: 1.5rem; }
-    .escena.sola { grid-template-columns: 1fr; }
-    .grupo > div { grid-template-columns: repeat(3, 1fr); }
-    .ancho .escena { grid-template-columns: 1fr; }
+    .fichas,
+    .etapas,
+    .incluye ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fichas.de-tres > :last-child { grid-column: 1 / -1; }
+    .muestra { display: grid; grid-template: 100% / minmax(0, 1fr) 13rem; align-items: center; gap: 1.5rem; max-width: 34rem; height: 14rem; }
+    .delante { align-self: start; margin: 0; }
+    .escena :global(.celular) { max-width: none; }
+    .escena { grid-template-columns: minmax(0, 1fr) 1.75rem 11rem; }
+    .escena.al-reves { grid-template-columns: 11rem 1.75rem minmax(0, 1fr); }
+    .escena.correccion { grid-template-columns: 11rem 1.75rem minmax(0, 20rem); }
+    .escena.partes { grid-template-columns: minmax(0, 1fr) 13.5rem; }
+    .escena.sola,
+    .ancho .escena { grid-template-columns: minmax(0, 1fr); }
+    .cierre { grid-template-columns: auto minmax(0, 1fr); }
+    .grupo { display: grid; grid-template-rows: auto 1fr; }
+    .grupo > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
   @media (min-width: 960px), print {
     .fichas.de-tres,
-    .opciones { grid-template-columns: repeat(3, 1fr); }
+    .opciones,
+    .incluye ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .fichas.de-tres > :last-child { grid-column: auto; }
+    .opciones > .oscura { margin-top: 0; }
     .fichas.de-cuatro,
-    .etapas { grid-template-columns: repeat(4, 1fr); }
-    .paso { grid-template-columns: 17rem 1fr; gap: 2rem; }
-    .paso.ancho { grid-template-columns: 1fr; gap: 1.25rem; }
-    .ancho .escena { grid-template-columns: 18.5rem 1fr; }
-    .programa > li { grid-template-columns: 5rem 1fr 13rem; }
+    .etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .etapas li { padding: 0; }
+    .etapas .numero { position: static; margin-bottom: .7rem; }
+    /* La línea que une un número con el siguiente. */
+    .etapas li:not(:last-child)::before { content: ''; position: absolute; top: .95rem; left: 2.6rem; right: -.75rem; height: 2px; background: var(--color-ink-500); }
+    .paso { grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem 2rem; }
+    .paso.ancho { grid-template-columns: minmax(0, 1fr); }
+    .ancho .escena { grid-template-columns: 18rem minmax(0, 1fr); gap: 1.5rem; }
+    .definicion { grid-template-rows: 1fr auto; }
+    .ejemplo { grid-column: 1 / -1; }
+    .programa > li { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) 13.5rem; gap: 1.25rem; }
+    .cuadro,
+    .resultado { margin: 0; }
     .contacto { grid-template-columns: 1fr auto; align-items: center; }
+
+    /* Portada: el título a la izquierda y los dibujos a la derecha, con el
+       celular de arriba abajo. */
+    .portada { position: relative; padding-block: 2.4rem 2.2rem; }
+    .portada h1 { max-width: calc(100% - 12rem); font-size: clamp(4rem, 7.2vw, 5.25rem); }
+    .resumen { max-width: calc(100% - 27.25rem); margin-top: 2.5rem; }
+    .muestra { position: absolute; right: var(--relleno); bottom: 0; width: 26rem; max-width: none; height: calc(100% - 2.4rem); margin: 0; }
+    /* El celular se monta sobre la pantalla. */
+    .detras { position: absolute; left: 0; bottom: 1.4rem; width: 17rem; }
+    .detras :global(.marco) { padding-right: 2.6rem; }
+    .delante { position: absolute; top: 0; right: 0; width: 11rem; margin: 0; }
+    .delante :global(.marco) { min-height: 34rem; }
   }
 
   /* ── Hojas carta ── */
   @page { size: 8.5in 11in; margin: 0; }
   @media print {
     :global(:root) { font-size: 12.8px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    .hojas { --entre: .9rem; --relleno: 1.5rem; display: block; max-width: none; padding: 0; }
+    .hojas { --entre: .9rem; --relleno: 1.45rem; display: block; max-width: none; padding: 0; }
+    /* Lo que sobre de alto se reparte dentro de las tarjetas: así las cinco
+       hojas terminan en la misma línea. */
     .hoja {
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: var(--entre);
       width: 8.5in;
       height: 11in;
-      padding: .5in .5in .55in;
+      padding: .48in .5in .55in;
     }
+    .hoja > .tarjeta,
+    .pasos > .tarjeta { flex: 1 0 auto; }
+    .hoja > .tarjeta:not(.portada, .paso, .contacto) { display: flex; flex-direction: column; }
+    .tarjeta > :is(.fichas, .programa, .opciones) { flex: 1 0 auto; }
+    .pasos { display: flex; flex-direction: column; flex: 1 0 auto; }
+    .hoja > .barra,
+    .hoja > .contacto { flex: none; }
     .hoja + .hoja { break-before: page; }
     .hoja.sigue { margin-top: 0; }
     .pie {
@@ -797,6 +885,8 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
       line-height: 1;
       color: var(--color-ink-200);
     }
+    .portada h1 { font-size: 4.35rem; }
+    .resumen { margin-top: 1.5rem; }
     .solo-pantalla { display: none; }
     .solo-papel { display: block; padding-right: .75rem; }
     .vias a:not(.boton) { text-decoration: none; }

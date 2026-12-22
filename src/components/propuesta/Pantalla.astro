@@ -16,7 +16,9 @@ const { rotulo } = Astro.props
 </figure>
 
 <style>
-  .pantalla { min-width: 0; }
+  /* El marco llena el alto que haya: los dibujos vecinos terminan parejos. */
+  .pantalla { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  .marco:only-child { grid-row: 1 / -1; }
   figcaption { margin-bottom: .6rem; font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--color-white); }
   .marco {
     position: relative;

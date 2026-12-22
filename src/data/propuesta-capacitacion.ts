@@ -19,19 +19,19 @@ export const HORAS_SESION = 3
 export const ETAPAS = [
   {
     titulo: 'Encuesta',
-    texto: 'Cada persona cuenta su área, su cargo, las tareas que repite y si ya usa la IA. Toma 15\u00a0minutos.',
+    texto: 'En 15\u00a0minutos, cada persona cuenta su área, su cargo, sus tareas y si ya usa la IA.',
   },
   {
     titulo: 'Preparación',
-    texto: 'Con esas respuestas y sus documentos se arman los ejercicios de cada área.',
+    texto: 'Con eso y con documentos de su empresa se arman los ejercicios.',
   },
   {
     titulo: 'Sesiones',
-    texto: `Tres sesiones de ${HORAS_SESION}\u00a0horas: se explica, se practica y se termina un trabajo real.`,
+    texto: `Son tres, de ${HORAS_SESION}\u00a0horas. Se explica, se practica y se termina un trabajo real.`,
   },
   {
     titulo: 'Material',
-    texto: 'Cada persona conserva las guías de su área y recibe una constancia de asistencia.',
+    texto: 'Cada persona conserva las guías de su área y recibe una constancia.',
   },
 ]
 
@@ -74,20 +74,20 @@ export const MISMO_TEMA: { persona: Persona; pida: string; saque: string }[] = [
 /** Lo que cada persona se lleva cuando terminan las sesiones. */
 export const CONSERVA = [
   {
-    titulo: 'Guías de su área',
-    texto: 'El paso a paso de lo que se practicó, en páginas cortas.',
+    titulo: 'Guías',
+    texto: 'El paso a paso de lo que se practicó en su área.',
   },
   {
-    titulo: 'Instrucciones para copiar',
-    texto: 'Textos ya probados para pedirle a la IA las tareas de su área.',
+    titulo: 'Instrucciones',
+    texto: 'Textos ya probados para pedirle tareas a la IA.',
   },
   {
-    titulo: 'Constancia de asistencia',
-    texto: 'Con su nombre, su área y las horas de la capacitación.',
+    titulo: 'Constancia',
+    texto: 'De su asistencia, con su nombre, su área y las horas.',
   },
   {
-    titulo: '3\u00a0meses de acceso',
-    texto: 'La página sigue abierta ese tiempo después de la última sesión.',
+    titulo: 'Acceso',
+    texto: 'A la página, hasta 3\u00a0meses después de la última sesión.',
   },
 ]
 
@@ -108,25 +108,25 @@ export const PROGRAMA: Sesion[] = [
       'Qué es la IA, en qué ayuda y en qué se equivoca',
       'Cómo pedirle algo para que la respuesta sirva',
       'Cómo revisar lo que responde antes de usarlo',
-      'Qué datos no se deben compartir (Ley\u00a01581 de 2012)',
+      'Qué datos no se deben compartir, según la ley de protección de datos (Ley\u00a01581 de 2012)',
     ],
     resultado: 'Cada persona resuelve con la IA una tarea real de su cargo.',
   },
   {
     titulo: 'Dejar Claude listo para el trabajo diario',
     puntos: [
-      'Guardar la información del cargo una sola vez',
-      'Guardar los pasos de un trabajo que se repite',
+      'Dejarle explicado su cargo, para no repetirlo cada vez',
+      'Enseñarle los pasos de un trabajo que se repite',
       'Conectarlo con el correo y los archivos',
-      'Programar trabajos que se hacen solos, cada semana',
+      'Programar tareas que hace solo, cada semana',
     ],
     resultado: 'Cada persona deja guardado un trabajo que repite y lo pide con una frase.',
   },
   {
     titulo: 'Terminar trabajos completos',
     puntos: [
-      'Pasar de un encargo a un informe o una presentación',
-      'Usar Claude para consultar páginas y llenar formularios',
+      'Convertir un encargo en un informe o una presentación',
+      'Usarlo para consultar páginas web y llenar formularios',
       'Qué es un agente: una IA que hace varios pasos seguidos sin que se los pidan uno por uno. Se arma uno en vivo',
     ],
     resultado: 'Cada persona termina y revisa un documento real de su trabajo.',
@@ -142,22 +142,22 @@ export const AREAS: { nombre: string; color: Color; podra: string }[] = [
   {
     nombre: 'Ventas',
     color: 'ember',
-    podra: 'Preparar una propuesta con las notas de una reunión y escribir los correos de seguimiento.',
+    podra: 'Convertir las notas de una reunión en una propuesta.',
   },
   {
     nombre: 'Finanzas',
     color: 'violet',
-    podra: 'Comparar los gastos de dos meses, explicar las diferencias y armar el informe.',
+    podra: 'Comparar los gastos de dos meses y explicar las diferencias.',
   },
   {
     nombre: 'Operaciones',
     color: 'lime',
-    podra: 'Sacar de un documento largo las tareas, los responsables y las fechas de entrega.',
+    podra: 'Sacar las tareas y las fechas de un documento largo.',
   },
   {
     nombre: 'Gerencia',
     color: 'cyan',
-    podra: 'Comparar proveedores en una sola tabla y definir cómo se usa la IA en la empresa.',
+    podra: 'Comparar varios proveedores en una sola tabla antes de decidir.',
   },
 ]
 
@@ -180,7 +180,7 @@ const OPCIONES_BASE: OpcionBase[] = [
   {
     sesiones: 2,
     descripcion: 'Lo esencial: entender la IA, dejar Claude listo y terminar un documento real.',
-    detalle: 'No incluye el uso en el navegador ni los agentes.',
+    detalle: 'No incluye el uso en páginas web ni los agentes.',
     presencial: 800_000,
   },
   {
@@ -205,31 +205,31 @@ export const OPCIONES = OPCIONES_BASE.map((o) => ({
 
 /** Lo que va en las tres opciones por igual. */
 export const INCLUYE = [
-  'Encuesta antes de empezar',
-  'Página web con el logo de su empresa',
-  'Ejercicios con sus documentos',
-  'Guías e instrucciones para cada área',
+  'Encuesta a cada persona',
+  'Página web con su logo',
+  'Ejercicios a su medida',
+  'Guías e instrucciones',
   'Constancia de asistencia',
-  '3\u00a0meses más de acceso a la página',
+  '3\u00a0meses más de acceso',
 ]
 
 /** Lo que pone la empresa. */
 export const NECESITAMOS = [
   {
     titulo: 'Documentos',
-    texto: 'Tres o cuatro documentos de trabajo, una semana antes de la primera sesión.',
+    texto: 'Tres o cuatro documentos de trabajo, una semana antes de empezar.',
   },
   {
-    titulo: 'Equipos',
-    texto: 'Un computador con internet para cada persona. El celular puede ser el suyo.',
+    titulo: 'Computadores',
+    texto: 'Uno con internet para cada persona. El celular puede ser el suyo.',
   },
   {
     titulo: 'Salón',
-    texto: 'Solo si es presencial: un espacio con proyector o televisor e internet.',
+    texto: 'Si es presencial, con proyector o televisor e internet.',
   },
   {
-    titulo: 'Cuentas de Claude',
-    texto: 'Un plan de pago por persona (Pro o Team). Lo contrata la empresa, aparte de estos valores.',
+    titulo: 'Claude',
+    texto: 'Una cuenta de pago por persona (Pro o Team). Su empresa la paga aparte.',
   },
 ]
 

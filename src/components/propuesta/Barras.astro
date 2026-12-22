@@ -2,7 +2,8 @@
 // Barras con el resultado del grupo, dentro del dibujo de la pantalla. El valor
 // va escrito: la barra sola no dice cuánto.
 interface Props {
-  datos: { texto: string; valor: number; destacada?: boolean }[]
+  /** `correcta` pone el visto que aparece cuando se revela la respuesta. */
+  datos: { texto: string; valor: number; destacada?: boolean; correcta?: boolean }[]
 }
 
 const { datos } = Astro.props
@@ -10,9 +11,17 @@ const { datos } = Astro.props
 
 <ul class="barras">
   {
-    datos.map(({ texto, valor, destacada }) => (
+    datos.map(({ texto, valor, destacada, correcta }) => (
       <li class:list={[{ destacada }]}>
-        <span>{texto}</span>
+        <span>
+          {texto}
+          {correcta && (
+            <svg viewBox="0 0 16 16" role="img" aria-label="(respuesta correcta)">
+              <circle cx="8" cy="8" r="7.5" />
+              <path d="M4.6 8.3l2.3 2.3 4.5-4.9" />
+            </svg>
+          )}
+        </span>
         <span>{valor}&nbsp;%</span>
         <i style={`--valor:${valor}%`} />
       </li>
@@ -39,6 +48,8 @@ const { datos } = Astro.props
     border-radius: inherit;
     background: color-mix(in srgb, var(--color-ink-950) 62%, var(--color-white));
   }
+  svg { display: inline-block; width: 1.1em; margin-left: .35em; vertical-align: -.18em; fill: var(--background-color-lime); }
+  path { fill: none; stroke: var(--sobre-acento); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .destacada { font-weight: 600; }
   .destacada i::before { background: var(--background-color-cyan); }
 </style>

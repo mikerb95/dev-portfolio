@@ -1,5 +1,5 @@
-// Guarda /propuesta/capacitacion-ia como PDF de dos hojas carta, el que descarga
-// la propia página. Volver a correrlo cada vez que cambie la propuesta
+// Guarda /propuesta/capacitacion-ia como PDF en hojas carta, el que descarga la
+// propia página. Volver a correrlo cada vez que cambie la propuesta
 // (src/data/propuesta-capacitacion.ts): el PDF es una copia y no se actualiza solo.
 //
 // Uso, con el servidor de desarrollo corriendo:
