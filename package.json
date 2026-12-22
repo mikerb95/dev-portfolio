@@ -38,6 +38,7 @@
     "sustentacion:precalentar": "node scripts/precalentar-sustentacion.mjs",
     "bpmn:export": "node scripts/export-bpmn.mjs",
     "planteamiento:export": "node --experimental-strip-types scripts/export-planteamiento.mjs",
+    "propuesta:pdf": "node scripts/propuesta-capacitacion-pdf.mjs",
     "guion:sync": "node scripts/sync-guion.mjs",
     "guion:check": "node scripts/sync-guion.mjs --check"
   },

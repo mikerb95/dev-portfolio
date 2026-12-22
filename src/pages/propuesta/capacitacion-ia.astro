@@ -1,0 +1,458 @@
+---
+// Propuesta genérica de capacitación en IA, para enviar a cualquier empresa.
+// La misma página es el PDF: con @media print queda en una hoja carta, y
+// `npm run propuesta:pdf` la guarda en public/propuesta/capacitacion-ia.pdf.
+//
+// Documento propio y no BaseLayout: el layout trae la burbuja del asesor, que
+// cotiza el precio público de la sesión de 8 horas y contradiría esta tabla.
+// Tampoco lleva TemaScript: la propuesta va siempre en claro, como el PDF.
+import '../../styles/global.css'
+import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import { NOMBRE_TEMA, OPCIONES, PROGRAMA, pesos, type Tema } from '../../data/propuesta-capacitacion'
+
+// No consulta nada, así que se sirve como archivo. Gana a [token].astro porque
+// una ruta estática va antes que una dinámica.
+export const prerender = true
+
+// Un color por tema en toda la página. Clases completas y no armadas por
+// partes: Tailwind solo genera las que encuentra escritas.
+const RELLENO: Record<Tema, string> = {
+  fundamentos: 'bg-cyan',
+  herramientas: 'bg-lime',
+  entregables: 'bg-violet',
+  agentes: 'bg-ember',
+}
+const TRAZO: Record<Tema, string> = {
+  fundamentos: 'text-cyan',
+  herramientas: 'text-lime',
+  entregables: 'text-violet',
+  agentes: 'text-ember',
+}
+
+const MENSAJE = encodeURIComponent('Hola Mike, vi la propuesta de capacitación en IA y quiero más información.')
+const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
+---
+
+<!doctype html>
+<html lang="es" data-tema="claro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light" />
+    <title>Propuesta de capacitación en inteligencia artificial | CodeByMike</title>
+    <meta name="description" content="Programa, opciones y valores de la capacitación en inteligencia artificial para empresas." />
+    <meta property="og:title" content="Propuesta de capacitación en inteligencia artificial" />
+    <meta property="og:description" content="Programa, opciones y valores." />
+    <link rel="preload" href={interLatinUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <main class="hoja">
+      <header class="barra">
+        <a class="marca" href="https://codebymike.net">
+          <img src="/assets/avatar-mike.webp" alt="" width="32" height="32" />
+          <span>Code<b>By</b>Mike</span>
+        </a>
+        <p>Propuesta de capacitación</p>
+      </header>
+
+      <section class="inicio">
+        <h1>
+          <span>Capacitación en IA</span>
+          <span class="acento">ajustada a su empresa.</span>
+        </h1>
+        <p class="entrada">
+          Tres sesiones prácticas de 3&nbsp;horas, presenciales o virtuales, para que su equipo use la inteligencia
+          artificial en su trabajo diario. Se trabaja con Claude, la IA de Anthropic.
+        </p>
+      </section>
+
+      <dl class="ajuste">
+        <div>
+          <dt>A sus procesos</dt>
+          <dd>Antes de empezar revisamos cómo trabaja cada área.</dd>
+        </div>
+        <div>
+          <dt>A sus tareas</dt>
+          <dd>Los ejercicios salen del trabajo real de cada cargo.</dd>
+        </div>
+        <div>
+          <dt>A su nivel de inicio</dt>
+          <dd>El ritmo parte de lo que cada empleado ya sabe de IA.</dd>
+        </div>
+      </dl>
+
+      <section class="programa" aria-labelledby="programa">
+        <h2 id="programa">El programa en {PROGRAMA.length} sesiones</h2>
+        <ol>
+          {
+            PROGRAMA.map((sesion, i) => (
+              <li class="sesion">
+                <h3>Sesión {i + 1}</h3>
+                <p class="franja">
+                  {sesion.bloques.map(({ tema }) => (
+                    <span class:list={[RELLENO[tema], 'text-ink-950']}>{NOMBRE_TEMA[tema]}</span>
+                  ))}
+                </p>
+                <ul>
+                  {sesion.bloques.flatMap(({ tema, puntos }) =>
+                    puntos.map((punto) => (
+                      <li class={TRAZO[tema]}>
+                        <span>{punto}</span>
+                      </li>
+                    )),
+                  )}
+                </ul>
+                <p class="cierre">{sesion.cierre}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="opciones" aria-labelledby="opciones">
+        {/* Los role repiten lo que ya dice cada etiqueta: al pasar las filas a
+            grid, algunos navegadores dejan de anunciarlas como tabla. */}
+        <table role="table">
+          <caption>
+            <h2 id="opciones">Opciones y valores</h2>
+            <p>Valor total para el equipo, en pesos colombianos.</p>
+            <p>Presencial en Bogotá y alrededores, o virtual desde cualquier ciudad.</p>
+          </caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col" class="sr-only">Opción</th>
+              <th role="columnheader" scope="col" class="sr-only">Qué incluye</th>
+              <th role="columnheader" scope="col">Presencial</th>
+              <th role="columnheader" scope="col">Virtual</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {
+              OPCIONES.map((o) => (
+                <tr role="row" class:list={[{ principal: o.principal }]}>
+                  <th role="rowheader" scope="row">
+                    <span class="sesiones">{o.sesiones.length} sesiones</span>
+                    <span class="horas">{o.horas} horas</span>
+                    <span class="sr-only">
+                      . Temas: {[...new Set(o.sesiones.flat())].map((t) => NOMBRE_TEMA[t].toLowerCase()).join(', ')}.
+                    </span>
+                    <span class="tira" aria-hidden="true">
+                      {o.sesiones.map((temas) => (
+                        <span>
+                          {temas.map((t) => (
+                            <i class={RELLENO[t]} />
+                          ))}
+                        </span>
+                      ))}
+                    </span>
+                  </th>
+                  <td role="cell" class="descripcion">{o.descripcion}</td>
+                  <td role="cell" class="valor" data-modalidad="Presencial">{pesos(o.presencial)}</td>
+                  <td role="cell" class="valor" data-modalidad="Virtual">{pesos(o.virtual)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <dl class="condiciones">
+        <div>
+          <dt>Cuentas de Claude</dt>
+          <dd>Cada participante usa un plan Pro o Team. Lo paga la empresa, aparte de estos valores.</dd>
+        </div>
+        <div>
+          <dt>Impuestos</dt>
+          <dd>El costo de los servicios no incluye descuentos ni retenciones. No soy responsable de IVA.</dd>
+        </div>
+        <div>
+          <dt>Para acordar las fechas</dt>
+          <dd class="contacto">
+            <a class="boton" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +57 310 464 1228</a>
+            <a href="mailto:mike@codebymike.net">mike@codebymike.net</a>
+            <a class="solo-pantalla" href="/propuesta/capacitacion-ia.pdf" download="propuesta-capacitacion-ia.pdf">Descargar en PDF</a>
+            <a class="solo-papel" href="https://codebymike.net">codebymike.net</a>
+          </dd>
+        </div>
+      </dl>
+    </main>
+  </body>
+</html>
+
+<style>
+  /* Los mismos halos del sitio, quietos. Van de un tono opaco a papel y se
+     mezclan en multiplicar, en vez de usar transparencia o blur: así pasan al
+     PDF como degradados corrientes. Con transparencia, Chromium los exporta de
+     una forma que algunos visores no dibujan. */
+  body::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 46rem;
+    z-index: -1;
+    pointer-events: none;
+    --papel: var(--color-ink-950);
+    background:
+      radial-gradient(48% 62% at 2% 0%, color-mix(in srgb, var(--background-color-cyan) 28%, var(--papel)), var(--papel)),
+      radial-gradient(40% 58% at 100% 12%, color-mix(in srgb, var(--background-color-violet) 20%, var(--papel)), var(--papel)),
+      radial-gradient(34% 30% at 46% 0%, color-mix(in srgb, var(--background-color-lime) 16%, var(--papel)), var(--papel));
+    background-blend-mode: multiply;
+  }
+
+  .hoja {
+    --margen: clamp(1.25rem, 5vw, 3rem);
+    --aire: clamp(3rem, 6vw, 4.75rem);
+    --calle: 2rem; /* aire a la derecha de cada columna */
+    --h1: clamp(2.9rem, 9vw, 6.1rem);
+    --h2: clamp(1.6rem, 3.2vw, 2.1rem);
+    --h3: 1.125rem;
+    --cuerpo: 1.0625rem;
+    --renglon: 1.55;
+
+    max-width: calc(66rem + 2 * var(--margen));
+    margin-inline: auto;
+    padding: clamp(1rem, 2.5vw, 1.75rem) var(--margen) clamp(3rem, 6vw, 5rem);
+    color: var(--color-ink-100);
+    font-size: var(--cuerpo);
+    line-height: var(--renglon);
+  }
+  .hoja > * + * { margin-top: var(--aire); }
+
+  /* ── Encabezado ── */
+  .barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    font-size: clamp(.8125rem, 3.7vw, .9375rem);
+    white-space: nowrap;
+    color: var(--color-ink-200);
+  }
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    font-family: var(--font-mono);
+    font-size: clamp(.6875rem, 3.2vw, .8125rem);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--color-ink-50);
+  }
+  .marca img { border-radius: 999px; }
+  .marca b { font-weight: inherit; color: var(--color-cyan); }
+
+  .hoja > .inicio { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
+  h1 {
+    font-family: var(--font-display);
+    font-size: var(--h1);
+    font-stretch: 78%;
+    font-weight: 900;
+    line-height: .94;
+    letter-spacing: -.025em;
+    color: var(--color-white);
+  }
+  h1 span { display: block; text-wrap: balance; }
+  h1 .acento { color: var(--color-cyan); }
+  .entrada {
+    max-width: 44rem;
+    margin-top: 1.5rem;
+    font-size: 1.2em;
+    text-wrap: pretty;
+  }
+
+  h2 {
+    font-size: var(--h2);
+    font-weight: 600;
+    letter-spacing: -.025em;
+    line-height: 1.15;
+    color: var(--color-white);
+  }
+
+  /* ── A qué se ajusta, y las condiciones del final ── */
+  .ajuste,
+  .condiciones { display: grid; gap: 1.5rem; }
+  .hoja > .ajuste { margin-top: clamp(2rem, 4vw, 3rem); }
+  dt { font-weight: 600; color: var(--color-white); }
+  dd { margin-top: .2rem; text-wrap: pretty; }
+
+  /* ── Programa: una franja continua de tres sesiones ── */
+  .programa ol { display: grid; gap: 2.5rem; margin-top: 1.5rem; }
+  h3 { font-size: var(--h3); font-weight: 600; color: var(--color-white); }
+  .franja {
+    display: flex;
+    margin-top: .5rem;
+    border-radius: .75rem;
+    overflow: hidden;
+    font-weight: 600;
+  }
+  .franja span { flex: 1; padding: .65rem .9rem; }
+  .sesion ul { display: grid; align-content: start; gap: .55rem; margin-top: 1.1rem; }
+  .sesion ul li { display: grid; grid-template-columns: .4rem 1fr; gap: .7rem; }
+  .sesion ul li::before {
+    content: '';
+    width: .4rem;
+    height: .4rem;
+    margin-top: calc((var(--renglon) * 1em - .4rem) / 2);
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .sesion ul span { color: var(--color-ink-100); text-wrap: pretty; }
+  .cierre { margin-top: 1.1rem; font-weight: 600; color: var(--color-white); text-wrap: pretty; }
+
+  /* ── Opciones y valores ── */
+  table,
+  caption,
+  tbody { display: block; }
+  caption { text-align: left; }
+  caption p { text-wrap: pretty; }
+  caption h2 + p { margin-top: .5rem; }
+  tbody { margin-top: .75rem; }
+  tr { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 0; padding: 1.25rem 0; }
+  th { text-align: left; font-weight: inherit; }
+  tbody th,
+  .descripcion { grid-column: 1 / -1; }
+  tbody tr + tr { border-top: 1px solid rgb(var(--rgb-luz) / .1); }
+  /* En pantalla angosta no hay encabezado: cada valor lleva su etiqueta. */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .valor::before {
+    content: attr(data-modalidad);
+    display: block;
+    font-size: .9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--color-ink-200);
+  }
+  .sesiones { font-size: var(--h3); font-weight: 600; color: var(--color-white); }
+  .horas { margin-left: .5rem; color: var(--color-ink-200); }
+  .descripcion { text-wrap: pretty; }
+  .valor {
+    font-size: 1.25em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+    color: var(--color-white);
+    white-space: nowrap;
+  }
+  /* Cuatro espacios fijos: el largo de la tira es el tiempo de cada opción. */
+  .tira {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .25rem;
+    margin-top: .5rem;
+  }
+  .tira > span { display: flex; height: .8rem; border-radius: .25rem; overflow: hidden; }
+  .tira i { flex: 1; }
+  /* Neutro a propósito: en esta página los colores significan temas. */
+  tbody tr.principal {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    border-radius: 1rem;
+    background: var(--color-ink-900);
+  }
+  tbody tr + tr.principal,
+  tbody tr.principal + tr { border-top: 0; }
+
+  /* ── Contacto ── */
+  .contacto { display: grid; justify-items: start; gap: .5rem; margin-top: .6rem; }
+  .contacto a { color: var(--color-white); text-underline-offset: .25em; }
+  .contacto a:not(.boton) { text-decoration: underline; text-decoration-color: rgb(var(--rgb-luz) / .25); }
+  .contacto a:not(.boton):hover { text-decoration-color: currentColor; }
+  .contacto .boton {
+    margin-bottom: .35rem;
+    padding: .7rem 1.25rem;
+    border-radius: 999px;
+    background: var(--background-color-cyan);
+    color: var(--sobre-acento);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: filter .2s;
+  }
+  .contacto .boton:hover { filter: brightness(1.08); }
+  a:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 4px; border-radius: .5rem; }
+  .contacto .boton:focus-visible { border-radius: 999px; }
+  .solo-papel { display: none; }
+
+  /* Tres columnas iguales para todo, tabla incluida: las franjas, los textos y
+     los valores caen sobre las mismas líneas. Por debajo de 960 px los valores
+     de siete cifras quedarían pegados. */
+  @media (min-width: 960px), print {
+    .ajuste,
+    .condiciones { grid-template-columns: repeat(3, 1fr); gap: 0; }
+    .ajuste > div,
+    .condiciones > div:not(:last-child) { padding-right: var(--calle); }
+
+    /* Subgrid: títulos, franjas, listas y cierres quedan a la misma altura en
+       las tres sesiones aunque sus textos no midan igual. */
+    .programa ol { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, auto); gap: 0; }
+    .sesion { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
+    .sesion :is(h3, ul, .cierre) { padding-right: var(--calle); }
+    .sesion:not(:last-child) .franja { margin-right: .3rem; }
+
+    table { display: grid; grid-template-columns: 2fr 1fr; align-items: end; }
+    caption p { padding-right: var(--calle); }
+    thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; }
+    thead tr { padding: 0; }
+    thead th { font-weight: 600; color: var(--color-white); }
+    tbody { grid-column: 1 / -1; }
+    tbody tr { grid-template-columns: repeat(6, 1fr); align-items: center; padding-block: 1.1rem; }
+    tbody th,
+    .descripcion { grid-column: span 2; padding-right: var(--calle); }
+    .valor::before { content: none; }
+  }
+
+  /* ── Hoja carta ── */
+  @page { size: 8.5in 11in; margin: 0; }
+  @media print {
+    :root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    /* Sangra un poco hacia arriba y a la izquierda: justo en el borde, algunos
+       visores dejan una línea blanca de un píxel. */
+    body::before { inset: -4px 0 auto -4px; height: 6in; }
+    .hoja {
+      --margen: .6in;
+      --aire: 0;
+      --calle: 20px;
+      --h1: 57px;
+      --h2: 20px;
+      --h3: 14px;
+      --cuerpo: 13px;
+      --renglon: 1.42;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 8.5in;
+      height: 11in;
+      max-width: none;
+      padding-block: .48in;
+    }
+    .hoja > .inicio,
+    .hoja > .ajuste { margin-top: 0; }
+    .barra { font-size: 13px; }
+    .marca { font-size: 11.5px; }
+    .marca img { width: 28px; height: 28px; }
+    .entrada { max-width: none; margin-top: 14px; font-size: 14.5px; }
+    .programa ol { margin-top: 12px; }
+    .franja { margin-top: 5px; border-radius: 8px; }
+    .franja span { padding: 6px 11px; }
+    .sesion ul { gap: 5px; margin-top: 11px; }
+    .sesion ul li { grid-template-columns: 5px 1fr; gap: 8px; }
+    .sesion ul li::before { width: 5px; height: 5px; margin-top: calc((var(--renglon) * 1em - 5px) / 2); }
+    .cierre { margin-top: 10px; }
+    caption h2 + p { margin-top: 4px; }
+    tbody { margin-top: 6px; }
+    tbody tr { padding-block: 10px; }
+    tbody tr.principal { margin-inline: -12px; padding-inline: 12px; border-radius: 10px; }
+    .tira { gap: 3px; margin-top: 5px; }
+    .tira > span { height: 9px; border-radius: 3px; }
+    .valor { font-size: 16px; }
+    .contacto { gap: 0; margin-top: .2rem; }
+    .contacto a:not(.boton) { text-decoration: none; }
+    .contacto .boton { margin: 0; padding: 0; background: none; color: var(--color-white); font-weight: 400; }
+    .solo-pantalla { display: none; }
+    .solo-papel { display: inline; }
+  }
+</style>
