@@ -87,7 +87,7 @@ export const CONSERVA = [
   },
   {
     titulo: 'Acceso',
-    texto: 'A la página, hasta 3\u00a0meses después de la última sesión.',
+    texto: 'A la plataforma, hasta 3\u00a0meses después de la última sesión.',
   },
 ]
 
@@ -118,7 +118,7 @@ export const PROGRAMA: Sesion[] = [
       'Dejarle explicado su cargo, para no repetirlo cada vez',
       'Enseñarle los pasos de un trabajo que se repite',
       'Conectarlo con el correo y los archivos',
-      'Programar tareas que hace solo, cada semana',
+      'Programar tareas que Claude hace solo cada semana',
     ],
     resultado: 'Cada persona deja guardado un trabajo que repite y lo pide con una frase.',
   },
@@ -127,7 +127,7 @@ export const PROGRAMA: Sesion[] = [
     puntos: [
       'Convertir un encargo en un informe o una presentación',
       'Usarlo para consultar páginas web y llenar formularios',
-      'Qué es un agente: una IA que hace varios pasos seguidos sin que se los pidan uno por uno. Se arma uno en vivo',
+      'Qué es un agente: una IA que hace varios pasos seguidos sin que se los pidan uno por uno (se arma uno en vivo)',
     ],
     resultado: 'Cada persona termina y revisa un documento real de su trabajo.',
   },
@@ -206,7 +206,7 @@ export const OPCIONES = OPCIONES_BASE.map((o) => ({
 /** Lo que va en las tres opciones por igual. */
 export const INCLUYE = [
   'Encuesta a cada persona',
-  'Página web con su logo',
+  'Plataforma con su logo',
   'Ejercicios a su medida',
   'Guías e instrucciones',
   'Constancia de asistencia',

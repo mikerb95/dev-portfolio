@@ -326,8 +326,8 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
               <span class="numero">4</span>
               <h3>Practica y recibe una corrección</h3>
               <p>
-                Escribe una instrucción: el texto con el que le pide a la IA una tarea suya. La página le dice qué está
-                bien y qué falta, y le da una versión mejorada para copiar.
+                Escribe una instrucción: el texto con el que le pide a la IA una tarea suya. La plataforma le dice qué
+                está bien y qué falta, y le da una versión mejorada para copiar.
               </p>
             </div>
             <div class="escena correccion">
@@ -742,7 +742,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   /* Presenta a la persona del ejemplo con la misma inicial de sus dibujos. */
   .ejemplo { display: flex; align-items: center; gap: .8rem; padding: .7rem 1rem .7rem .7rem; border: 1px solid var(--linea); border-radius: 1.1rem; background: var(--color-ink-950); }
   .ejemplo b { font-weight: 600; color: var(--color-white); }
-  .inicial { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--background-color-ember); color: var(--sobre-acento); font-weight: 600; }
+  .inicial { display: grid; place-items: center; flex: none; width: 2.1875rem; height: 2.1875rem; border-radius: 999px; background: var(--background-color-ember); color: var(--sobre-acento); font-weight: 600; }
   .grupo > div { display: grid; gap: .75rem; }
 
   /* ── Programa ── */
@@ -753,10 +753,11 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   .programa h3 { display: flow-root; }
   .puntos { clear: left; display: grid; gap: .3rem; margin-top: .6rem; }
   .puntos li { position: relative; padding-left: 1.1rem; }
-  .puntos li::before { content: ''; position: absolute; left: 0; top: .55em; width: .4rem; height: .4rem; border-radius: 999px; background: var(--color-cyan); }
+  /* En px y no en rem: con una medida partida, un punto tan pequeño sale ovalado. */
+  .puntos li::before { content: ''; position: absolute; left: 0; top: .58em; width: 6px; height: 6px; border-radius: 999px; background: var(--color-cyan); }
   .resultado { margin-top: 1rem; padding: .85rem 1rem .95rem; border-radius: .8rem; background: color-mix(in srgb, var(--background-color-cyan) 20%, var(--color-ink-950)); }
   .resultado b { display: block; margin-bottom: .15rem; }
-  dt i { display: inline-block; width: .65rem; height: .65rem; margin-right: .5rem; border-radius: 999px; }
+  dt i { display: inline-block; width: .625rem; height: .625rem; margin-right: .5rem; border-radius: 999px; }
 
   /* ── Opciones ── */
   .opciones { display: grid; gap: .75rem; margin-top: 1.5rem; }
@@ -890,5 +891,6 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     .solo-pantalla { display: none; }
     .solo-papel { display: block; padding-right: .75rem; }
     .vias a:not(.boton) { text-decoration: none; }
+    .puntos li::before { width: 5px; height: 5px; }
   }
 </style>

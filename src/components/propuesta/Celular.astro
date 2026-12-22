@@ -76,8 +76,10 @@ const NEON: Record<Color, string> = {
     display: grid;
     place-items: center;
     flex: none;
-    width: 1.9rem;
-    height: 1.9rem;
+    /* Da un número entero de píxeles en pantalla y en papel: con una medida
+       partida, el círculo sale ovalado. */
+    width: 1.875rem;
+    height: 1.875rem;
     border-radius: 999px;
     color: var(--sobre-acento);
     font-weight: 600;
