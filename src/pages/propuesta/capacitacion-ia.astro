@@ -421,6 +421,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     letter-spacing: -.025em;
     line-height: 1.15;
     color: var(--color-white);
+    text-wrap: balance;
   }
 
   /* ── Textos en tercios: a qué se ajusta, momentos y condiciones ── */
@@ -507,6 +508,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     background: var(--background-color-cyan);
     color: var(--sobre-acento);
     font-weight: 600;
+    text-wrap: balance;
   }
   .actividad { padding-top: .85rem; border-top: 1px solid var(--color-ink-600); }
   .actividad > * + * { margin-top: .45rem; }
@@ -522,9 +524,9 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
 
   /* Desde aquí caben los tres celulares juntos, debajo de su pantalla. */
   @media (min-width: 680px), print {
-    .plataforma { --orilla: .6rem; }
+    .plataforma { --orilla: clamp(.6rem, 6vw - 3rem, 2rem); }
     .pantalla { grid-template-columns: repeat(3, 1fr); gap: 0; padding-inline: 0; }
-    .pantalla > * { margin-inline: calc(var(--orilla) + .5rem); }
+    .pantalla > * { margin-inline: max(var(--orilla), .875rem); }
     /* Subgrid: perfil, tema, ejemplo y actividad a la misma altura en los tres. */
     .celulares { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, auto); gap: 0; }
     .celular { grid-row: span 4; grid-template-rows: subgrid; }
@@ -639,9 +641,6 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
      los valores caen sobre las mismas líneas. Por debajo de 960 px los valores
      de siete cifras quedarían pegados. */
   @media (min-width: 960px), print {
-    .plataforma { --orilla: 2rem; }
-    .pantalla > * { margin-inline: var(--orilla); }
-
     .tercios { grid-template-columns: repeat(3, 1fr); gap: 0; }
     .tercios > div { padding-right: var(--calle); }
     /* El botón de WhatsApp necesita la columna completa. */

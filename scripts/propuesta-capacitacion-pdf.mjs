@@ -1,4 +1,4 @@
-// Guarda /propuesta/capacitacion-ia como PDF de una hoja carta, el que descarga
+// Guarda /propuesta/capacitacion-ia como PDF de dos hojas carta, el que descarga
 // la propia página. Volver a correrlo cada vez que cambie la propuesta
 // (src/data/propuesta-capacitacion.ts): el PDF es una copia y no se actualiza solo.
 //
@@ -30,10 +30,13 @@ try {
   await pagina.addStyleTag({ content: 'astro-dev-toolbar { display: none !important }' })
   await pagina.evaluate(() => document.fonts.ready)
 
-  // Con más texto la hoja se desborda sin avisar: el PDF sale igual, con un
-  // renglón suelto en una segunda página.
-  const sobra = await pagina.$eval('.hoja', (h) => h.scrollHeight - h.clientHeight)
-  if (sobra > 0) throw new Error(`El contenido se pasa de la hoja por ${sobra}px: hay que acortar textos.`)
+  // Con más texto una hoja se desborda sin avisar: el PDF sale igual, con un
+  // renglón suelto en una página de más.
+  const sobras = await pagina.$$eval('.hoja', (hojas) => hojas.map((h) => h.scrollHeight - h.clientHeight))
+  if (!sobras.length) throw new Error('La página no tiene hojas: ¿es la propuesta?')
+  sobras.forEach((sobra, i) => {
+    if (sobra > 0) throw new Error(`El contenido se pasa de la hoja ${i + 1} por ${sobra}px: hay que acortar textos.`)
+  })
 
   await mkdir(dirname(destino), { recursive: true })
   await pagina.pdf({ path: destino, preferCSSPageSize: true, printBackground: true, tagged: true })
