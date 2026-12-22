@@ -264,11 +264,11 @@ const monitoreo: BpmnProcess = {
     'Ciclo disparado por el cron externo: sondeo de cada servicio, materialización del estado, apertura o cierre del incidente y notificación al operador solo en las transiciones.',
   origen: 'src/pages/api/cron/uptime-check.ts · /status',
   nota:
-    'Se notifica en la transición, nunca en cada sondeo: un monitor caído genera un aviso al caer y otro al recuperarse, no uno cada cinco minutos.',
+    'Se notifica en la transición, nunca en cada sondeo: un monitor caído genera un aviso al caer y otro al recuperarse, no uno cada diez minutos.',
   tiempos: [
     {
       concepto: 'Cadencia del ciclo',
-      valor: 'cada 5 min',
+      valor: 'cada 10 min',
       origen: 'configurado en cron-job.org, fuera del repositorio',
       razon: 'Es el único tiempo del sistema que no vive en el código: el disparo es externo, y el endpoint no impone cadencia propia. Define el peor caso de detección de una caída.',
     },
@@ -294,7 +294,7 @@ const monitoreo: BpmnProcess = {
       concepto: 'Refresco de la fecha del certificado',
       valor: 'como mucho cada 12 h',
       origen: 'SSL_REFRESH_MS - src/pages/api/cron/uptime-check.ts',
-      razon: 'Abrir un socket TLS es caro y la fecha de expiración cambia una vez cada varios meses: comprobarla cada 5 min sería puro desperdicio.',
+      razon: 'Abrir un socket TLS es caro y la fecha de expiración cambia una vez cada varios meses: comprobarla cada 10 min sería puro desperdicio.',
     },
     {
       concepto: 'Retención del historial de sondeos',
@@ -317,7 +317,7 @@ const monitoreo: BpmnProcess = {
     { id: 'op', label: 'Operador' },
   ],
   nodes: [
-    { id: 'tick', type: 'timerStart', label: 'Disparo del cron', lane: 'cron', col: 0, duracion: 'cada 5 min' },
+    { id: 'tick', type: 'timerStart', label: 'Disparo del cron', lane: 'cron', col: 0, duracion: 'cada 10 min' },
     { id: 'gauth', type: 'gatewayExclusive', label: '¿Secreto del cron válido?', lane: 'api', col: 1 },
     { id: 'no401', type: 'endEventError', label: '401 sin ejecutar nada', lane: 'api', col: 1, row: 1 },
     { id: 'sonda', type: 'taskService', label: 'Sondea el servicio y mide la respuesta', lane: 'api', col: 2 },

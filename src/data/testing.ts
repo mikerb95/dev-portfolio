@@ -195,7 +195,7 @@ export const NIVELES: Nivel[] = [
     nombre: 'Monitoreo sintético',
     herramienta: 'Monitores propios + cron externo',
     pregunta: '¿Sigue funcionando ahora mismo, a las 3 de la madrugada?',
-    volumen: '9 monitores, sondeo cada ~5 min',
+    volumen: '9 monitores, sondeo cada ~10 min',
     archivos: '/admin/monitors → /status',
     cuando: 'continuo',
     bloquea: false,
@@ -388,7 +388,7 @@ export const PIPELINE: EtapaPipeline[] = [
     id: 'operacion',
     nombre: 'Operación',
     subtitulo: 'Las 24 horas siguientes',
-    dispara: 'cron-job.org, cada ~5 min, para siempre',
+    dispara: 'cron-job.org, cada ~10 min, para siempre',
     duracion: 'continuo',
     pasos: [
       '9 monitores sondean endpoints públicos y alimentan /status',

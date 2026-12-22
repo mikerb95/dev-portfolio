@@ -1260,7 +1260,7 @@ const en = {
         title: 'Scheduled jobs and agents',
         nodes: [
           { name: 'Watched cron jobs', detail: 'Every run leaves a trace and a watchdog alerts when a job goes quiet.', href: '/automatizaciones' },
-          { name: 'In-house monitor', detail: 'Probes every 5 minutes, incidents and SLOs without paid services.', href: '/status', note: 'why-i-built-my-own-uptime-monitor' },
+          { name: 'In-house monitor', detail: 'Probes every 10 minutes, incidents and SLOs without paid services.', href: '/status', note: 'why-i-built-my-own-uptime-monitor' },
           { name: 'Security analyst', detail: 'A Claude agent that reads the attacks and proposes blocks; a person decides.', note: 'an-analyst-that-proposes-but-does-not-decide' },
           { name: 'Changelog', detail: 'What changed each week, taken from the real commits.', href: '/changelog' },
         ],
@@ -1269,7 +1269,7 @@ const en = {
     externals: [
       { name: 'Vercel', role: 'Hosting, CDN, WAF, per-PR previews and automatic rollback from CI.' },
       { name: 'Turso', role: 'The production libSQL database and the demo one, on the free plan.' },
-      { name: 'cron-job.org', role: 'Fires the probe every 5 minutes: Vercel free plan only allows daily cron jobs.' },
+      { name: 'cron-job.org', role: 'Fires the probe every 10 minutes: Vercel free plan only allows daily cron jobs.' },
       { name: 'GitHub', role: 'Public repository, CI with tests and coverage, and the panel login (OAuth).' },
       { name: 'Claude API', role: 'The security analyst, the chat bubble advisor and the weekly summary. API key only; the analyst and the advisor have a daily spending cap.' },
       { name: 'ntfy', role: 'Phone notifications: outages, silent cron jobs, the morning analysis.' },

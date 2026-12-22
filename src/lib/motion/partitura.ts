@@ -63,7 +63,7 @@ export type Partitura = {
   enSilencio: string[]
 }
 
-/** "07:00" → 420. Los horarios que no son una hora del día (cada ~5 min) dan null. */
+/** "07:00" → 420. Los horarios que no son una hora del día (cada ~10 min) dan null. */
 export function minutoDelDia(horario: unknown): number | null {
   if (typeof horario !== 'string') return null
   const m = /^(\d{2}):(\d{2})$/.exec(horario)

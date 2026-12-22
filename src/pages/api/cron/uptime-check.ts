@@ -139,7 +139,7 @@ async function runCheck() {
 
   // 6d) Crons en silencio: el vigilante de la bitácora viaja aquí porque este
   // es el único cron con DOS disparadores independientes (Vercel a diario y
-  // cron-job.org cada 5 min). Si uno de los dos se cae, el otro sigue trayendo
+  // cron-job.org cada 10 min). Si uno de los dos se cae, el otro sigue trayendo
   // al vigilante, incluido el caso de que lo caído sea este mismo cron - un
   // detector de silencio que solo corre cuando todo va bien no detecta nada.
   const silencios = await silenciosPorAvisar(now)

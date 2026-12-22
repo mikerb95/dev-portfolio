@@ -14,7 +14,7 @@ import {
 import { conRegistro } from '../../../lib/cron-runs'
 
 // Cron del resumen diario de sondeos. Convierte `monitor_checks` (una fila cada
-// ~5 min por monitor) en `monitor_daily` (una fila por monitor y día), que es lo
+// ~10 min por monitor) en `monitor_daily` (una fila por monitor y día), que es lo
 // que lee /status. Ver el comentario de la tabla en db/schema.ts.
 //
 // Corre una vez al día y es suficiente: el día EN CURSO no se guarda nunca aquí,

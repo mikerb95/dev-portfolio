@@ -431,7 +431,7 @@ export const ESCENARIOS: Escenario[] = [
   {
     id: 'arranque',
     nombre: 'Arranque',
-    descripcion: 'El portafolio solo: tráfico bajo, crons cada 5 minutos y la demo pública.',
+    descripcion: 'El portafolio solo: tráfico bajo, crons cada 10 minutos y la demo pública.',
     uso: {
       vercel: { cpuActiva: 1.5, memoria: 120, invocaciones: 0.3, transferencia: 15, transferenciaOrigen: 2, edgeRequests: 0.5 },
       turso: { filasLeidas: 0.3, filasEscritas: 3, almacenamiento: 1, sincronizacion: 0 },

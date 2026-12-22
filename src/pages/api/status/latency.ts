@@ -10,7 +10,7 @@ import { recentLatency } from '../../../lib/latency'
 // errores crudos ni configuración.
 //
 // Se cachea en el CDN pese a ser un feed "en vivo": el cron de sondeo escribe
-// como mucho cada ~5 min, así que dos polls seguidos del mismo cliente devolvían
+// como mucho cada ~10 min, así que dos polls seguidos del mismo cliente devolvían
 // datos idénticos. Sin caché, N pestañas abiertas = N queries cada 30s contra
 // Turso. Con s-maxage todas colapsan en un hit de origen por ventana.
 export const GET: APIRoute = async () => {

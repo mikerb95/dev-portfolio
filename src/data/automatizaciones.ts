@@ -312,8 +312,8 @@ export const CRONS: readonly Cron[] = [
   },
   {
     job: 'uptime-check',
-    horario: { es: 'cada ~5 min', en: 'every ~5 min' },
-    cadaMin: 5,
+    horario: { es: 'cada ~10 min', en: 'every ~10 min' },
+    cadaMin: 10,
     origen: 'cron-job.org',
     hace: {
       es: 'El mismo sondeo, a la frecuencia que la monitorización necesita de verdad.',

@@ -22,7 +22,7 @@ const AHORA = Date.UTC(2026, 8, 28, 23, 30)
 function bitacoraSana(hasta = AHORA): Corrida[] {
   const out: Corrida[] = []
   const desde = hasta - 48 * H
-  for (let t = desde; t <= hasta; t += 5 * MIN) out.push({ job: 'uptime-check', at: t, ok: true, ms: 900 })
+  for (let t = desde; t <= hasta; t += 10 * MIN) out.push({ job: 'uptime-check', at: t, ok: true, ms: 900 })
   for (let t = desde; t <= hasta; t += 15 * MIN) out.push({ job: 'security-rollup', at: t, ok: true, ms: 400 })
   for (let t = desde; t <= hasta; t += 60 * MIN) out.push({ job: 'marketing-envio', at: t, ok: true, ms: 300 })
   for (const c of CRONS) {
@@ -38,14 +38,14 @@ describe('partitura: carriles', () => {
     const carriles = carrilesDelCatalogo(CRONS)
     expect(carriles.length).toBe(new Set(CRONS.map((c) => c.job)).size)
     const uptime = carriles.find((c) => c.job === 'uptime-check')!
-    expect(uptime.cadaMin).toBe(5)
+    expect(uptime.cadaMin).toBe(10)
     expect(uptime.origenes.sort()).toEqual(['cron-job.org', 'vercel'])
     expect(uptime.horarios).toEqual([7 * 60])
     expect(carriles[0].job).toBe('uptime-check')
-    // ep-agenda (cada 10) cae entre el sondeo de 5 y el rollup de 15.
+    // ep-agenda empata con el sondeo (cada 10) y va detrás; luego el rollup de 15.
     expect(carriles[1].job).toBe('ep-agenda')
     expect(carriles[2].job).toBe('security-rollup')
-    // Los frecuentes (sin hora del día: cada 5, 15, 60 min) van primero, del
+    // Los frecuentes (sin hora del día: cada 10, 15, 60 min) van primero, del
     // más denso al menos; los diarios después, por hora declarada.
     const frecuentes = carriles.filter((c) => c.cadaMin < 1440)
     expect(carriles.slice(0, frecuentes.length)).toEqual(frecuentes)
@@ -56,7 +56,7 @@ describe('partitura: carriles', () => {
 
   it('solo lee como hora lo que es una hora del día', () => {
     expect(minutoDelDia('08:30')).toBe(510)
-    expect(minutoDelDia({ es: 'cada ~5 min', en: 'every ~5 min' })).toBeNull()
+    expect(minutoDelDia({ es: 'cada ~10 min', en: 'every ~10 min' })).toBeNull()
     expect(minutoDelDia('cada rato')).toBeNull()
   })
 })
@@ -66,8 +66,8 @@ describe('partitura: marcas y silencios', () => {
     const p = construirPartitura(bitacoraSana(), CRONS, AHORA)
     expect(p.enSilencio).toEqual([])
     const uptime = p.carriles.find((c) => c.job === 'uptime-check')!
-    // 288 del externo en 24 h (+1 por el borde incluido) y la de las 07:00.
-    expect(uptime.total).toBeGreaterThanOrEqual(289)
+    // 144 del externo en 24 h (+1 por el borde incluido) y la de las 07:00.
+    expect(uptime.total).toBeGreaterThanOrEqual(145)
     for (const c of p.carriles) {
       expect(c.huecos).toEqual([])
       for (const m of c.marcas) {
@@ -128,7 +128,7 @@ describe('simulacro de corte del programador externo', () => {
     expect(jobs).toContain('uptime-check')
     expect(jobs).toContain('security-rollup')
     // Los textos son los del aviso real.
-    expect(sim.alarma!.textos.join(' ')).toMatch(/cron uptime-check callado 8h \(cada 5min, cron-job\.org\)/)
+    expect(sim.alarma!.textos.join(' ')).toMatch(/cron uptime-check callado 8h \(cada 10min, cron-job\.org\)/)
   })
 
   it('solo sigue sonando lo que dispara Vercel', () => {

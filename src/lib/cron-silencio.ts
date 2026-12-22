@@ -47,8 +47,8 @@ export const RE_AVISO_MIN = 24 * 60
 /**
  * Cada cuánto se revisa la bitácora.
  *
- * El vigilante viaja dentro de `uptime-check`, que corre cada 5 min: revisar en
- * cada sondeo serían 288 lecturas diarias de un rango de la bitácora para
+ * El vigilante viaja dentro de `uptime-check`, que corre cada 10 min: revisar en
+ * cada sondeo serían 144 lecturas diarias de un rango de la bitácora para
  * responder casi siempre lo mismo. A cambio, la revisión horaria añade hasta
  * 60 min de retraso sobre la tolerancia, y por eso el aviso dice desde cuándo
  * está callado en vez de dar a entender que acaba de pasar.
@@ -84,7 +84,7 @@ export function toleranciaMin(cadaMin: number): number {
  * El job más estricto gana cuando hay varios disparadores para el mismo
  * endpoint.
  *
- * `uptime-check` está declarado dos veces: diario desde Vercel y cada 5 min
+ * `uptime-check` está declarado dos veces: diario desde Vercel y cada 10 min
  * desde cron-job.org. Vigilar el laxo sería no enterarse justamente del caso
  * que ya ocurrió - el disparador rápido muerto y el diario tapando el hueco.
  */

@@ -94,7 +94,7 @@ export const GET: APIRoute = async () => {
         'Content-Type': 'application/json',
         // Era `no-store`, y con eso cada apertura de card de cada visitante
         // pegaba al origen. Nada de lo que devuelve cambia más rápido que el
-        // cron de sondeo (~5 min), así que 30s de CDN colapsan todas las
+        // cron de sondeo (~10 min), así que 30s de CDN colapsan todas las
         // aperturas simultáneas en un solo hit sin que el dato deje de ser
         // "fresco" a ojos de quien mira la tarjeta.
         'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',

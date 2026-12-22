@@ -62,7 +62,7 @@ Dos orígenes: **Vercel Cron** (`vercel.json`, plan Hobby = como mucho diario) y
 | `invoices-overdue` | Vercel | 09:00 | Marca facturas vencidas y notifica | Facturas vencidas "al día" |
 | `analista-matutino` | Vercel | 11:30 | Analista de IA revisa 24 h de seguridad y avisa al celular | La noche queda sin resumen |
 | `resumen-semanal` | Vercel | lunes 12:00 | Resumen semanal redactado por IA | La semana no se resume |
-| `uptime-check` | cron-job.org | ~5 min | El mismo sondeo, a la frecuencia real | Resolución de 1 medición/día |
+| `uptime-check` | cron-job.org | ~10 min | El mismo sondeo, a la frecuencia real | Resolución de 1 medición/día |
 | `security-rollup` | cron-job.org | ~15 min | Rollup, anomalías, auto-block | Anomalías sin base de comparación |
 | `sena-recordatorio` | cron-job.org | 12:00 | Recordatorio de la calculadora de etapa productiva | Se pierde el recordatorio |
 | `marketing-envio` | cron-job.org | 60 min | Envía correos en cola dentro del horario legal y el cupo diario | La campaña queda a medias (**pendiente de dar de alta**) |

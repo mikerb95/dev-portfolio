@@ -1294,7 +1294,7 @@ const es = {
         title: 'Tareas programadas y agentes',
         nodes: [
           { name: 'Crons vigilados', detail: 'Cada corrida deja rastro y un detector avisa si un cron se queda callado.', href: '/automatizaciones' },
-          { name: 'Monitor propio', detail: 'Sondeos cada 5 minutos, incidentes y SLO sin servicios de pago.', href: '/status', note: 'por-que-construi-mi-propio-monitor' },
+          { name: 'Monitor propio', detail: 'Sondeos cada 10 minutos, incidentes y SLO sin servicios de pago.', href: '/status', note: 'por-que-construi-mi-propio-monitor' },
           { name: 'Analista de seguridad', detail: 'Un agente con Claude que lee los ataques y propone bloqueos; decide una persona.', note: 'un-analista-que-propone-pero-no-decide' },
           { name: 'Registro de cambios', detail: 'Lo que cambió cada semana, sacado de los commits reales.', href: '/changelog' },
         ],
@@ -1303,7 +1303,7 @@ const es = {
     externals: [
       { name: 'Vercel', role: 'Hosting, CDN, WAF, previews por PR y rollback automático desde CI.' },
       { name: 'Turso', role: 'Base libSQL de producción y la de la demo, en el plan gratuito.' },
-      { name: 'cron-job.org', role: 'Dispara el sondeo cada 5 minutos: el plan gratuito de Vercel solo permite crons diarios.' },
+      { name: 'cron-job.org', role: 'Dispara el sondeo cada 10 minutos: el plan gratuito de Vercel solo permite crons diarios.' },
       { name: 'GitHub', role: 'Repositorio público, CI con tests y cobertura, y el login del panel (OAuth).' },
       { name: 'API de Claude', role: 'El analista de seguridad, el asesor de la burbuja y el resumen semanal. Solo con API key; el analista y el asesor, con tope de gasto diario.' },
       { name: 'ntfy', role: 'Notificaciones al celular: caídas, silencios de cron, análisis de la mañana.' },

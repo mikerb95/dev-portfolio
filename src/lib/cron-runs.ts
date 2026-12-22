@@ -141,7 +141,7 @@ export async function silenciosPorAvisar(ahora: Date): Promise<Silencio[]> {
   try {
     // El estado se lee ANTES que la bitácora, y no al revés: es una fila por
     // clave primaria, y si dice que la revisión anterior es reciente se evita
-    // la consulta cara. `uptime-check` entra aquí cada 5 min; esta guarda es lo
+    // la consulta cara. `uptime-check` entra aquí cada 10 min; esta guarda es lo
     // que hace que eso cueste una lectura trivial casi siempre.
     const [fila] = await db
       .select()

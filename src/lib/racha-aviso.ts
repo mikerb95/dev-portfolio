@@ -4,7 +4,7 @@
 // medianoche (ver `atRisk` en lib/skills.ts). A las 8 de la noche llega un
 // empujón al celular, una sola vez por día.
 //
-// Va colgado del sondeo de uptime (cada 5 min) para no gastar un cron más,
+// Va colgado del sondeo de uptime (cada 10 min) para no gastar un cron más,
 // así que lo caro tiene que ser raro: fuera de la franja no se toca la base,
 // y dentro de ella la primera lectura es una fila por clave primaria que dice
 // si ya se avisó hoy. Fail-open: un fallo aquí nunca afecta al sondeo.
@@ -50,7 +50,7 @@ export async function avisarRachaSiToca(ahora = new Date()): Promise<boolean> {
 
     const tracks = await db.select().from(skillTracks).where(eq(skillTracks.isActive, true))
     // Se marca el día aunque no haya nada que avisar: así el resto de la
-    // franja no repite estas lecturas cada 5 minutos.
+    // franja no repite estas lecturas cada 10 minutos.
     await db
       .insert(appSettings)
       .values({ key: CLAVE_AVISO, value: hoy, updatedAt: ahora })
