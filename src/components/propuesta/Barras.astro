@@ -1,0 +1,44 @@
+---
+// Barras con el resultado del grupo, dentro del dibujo de la pantalla. El valor
+// va escrito: la barra sola no dice cuánto.
+interface Props {
+  datos: { texto: string; valor: number; destacada?: boolean }[]
+}
+
+const { datos } = Astro.props
+---
+
+<ul class="barras">
+  {
+    datos.map(({ texto, valor, destacada }) => (
+      <li class:list={[{ destacada }]}>
+        <span>{texto}</span>
+        <span>{valor}&nbsp;%</span>
+        <i style={`--valor:${valor}%`} />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .barras { display: grid; gap: .7rem; }
+  li { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; font-variant-numeric: tabular-nums; }
+  /* Tonos opacos y no transparentes: algunos visores de PDF dibujan mal la
+     transparencia. */
+  i {
+    grid-column: 1 / -1;
+    height: .5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-ink-950) 18%, var(--color-white));
+  }
+  i::before {
+    content: '';
+    display: block;
+    width: var(--valor);
+    height: 100%;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--color-ink-950) 62%, var(--color-white));
+  }
+  .destacada { font-weight: 600; }
+  .destacada i::before { background: var(--background-color-cyan); }
+</style>

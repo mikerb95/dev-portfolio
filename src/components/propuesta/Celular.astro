@@ -1,0 +1,83 @@
+---
+// Dibujo del celular de una persona durante la sesión, para la propuesta de
+// capacitación. La inicial lleva el color de su área, el mismo en toda la página.
+import type { Color, Persona } from '../../data/propuesta-capacitacion'
+
+interface Props {
+  /** De quién es. Sin persona, el celular todavía no sabe quién lo usa. */
+  persona?: Persona
+  /** Texto encima del dibujo. Sin él, el dibujo va solo. */
+  rotulo?: string
+}
+
+const { persona, rotulo } = Astro.props
+
+const NEON: Record<Color, string> = {
+  ember: 'var(--background-color-ember)',
+  violet: 'var(--background-color-violet)',
+  lime: 'var(--background-color-lime)',
+  cyan: 'var(--background-color-cyan)',
+}
+---
+
+<figure class="celular">
+  {rotulo && <figcaption>{rotulo}</figcaption>}
+  <div class="marco">
+    {
+      persona && (
+        <p class="persona">
+          <span class="inicial" style={`background:${NEON[persona.color]}`} aria-hidden="true">
+            {persona.nombre[0]}
+          </span>
+          <span>
+            <b>{persona.nombre}</b>
+            {persona.area}
+          </span>
+        </p>
+      )
+    }
+    <slot />
+  </div>
+</figure>
+
+<style>
+  .celular { min-width: 0; }
+  figcaption { margin-bottom: .6rem; font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--color-white); }
+  .marco {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: .7rem;
+    padding: 1.7rem .9rem 1.1rem;
+    border: .22rem solid var(--color-white);
+    border-radius: 1.6rem;
+    background: var(--color-ink-950);
+    color: var(--color-ink-100);
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  /* La muesca de arriba: lo justo para que se lea como un celular. */
+  .marco::before {
+    content: '';
+    position: absolute;
+    top: .6rem;
+    left: 50%;
+    width: 2.4rem;
+    height: .4rem;
+    border-radius: 999px;
+    background: var(--color-white);
+    transform: translateX(-50%);
+  }
+  .persona { display: flex; align-items: center; gap: .5rem; line-height: 1.2; }
+  .persona b { display: block; font-weight: 600; color: var(--color-white); }
+  .inicial {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    color: var(--sobre-acento);
+    font-weight: 600;
+  }
+</style>
