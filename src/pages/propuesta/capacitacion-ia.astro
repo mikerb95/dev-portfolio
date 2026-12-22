@@ -1,14 +1,25 @@
 ---
 // Propuesta genérica de capacitación en IA, para enviar a cualquier empresa.
-// La misma página es el PDF: con @media print queda en una hoja carta, y
-// `npm run propuesta:pdf` la guarda en public/propuesta/capacitacion-ia.pdf.
+// La misma página es el PDF: con @media print queda en dos hojas carta (una por
+// cada .hoja), y `npm run propuesta:pdf` las guarda en
+// public/propuesta/capacitacion-ia.pdf.
 //
 // Documento propio y no BaseLayout: el layout trae la burbuja del asesor, que
 // cotiza el precio público de la sesión de 8 horas y contradiría esta tabla.
 // Tampoco lleva TemaScript: la propuesta va siempre en claro, como el PDF.
 import '../../styles/global.css'
 import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
-import { NOMBRE_TEMA, OPCIONES, PROGRAMA, pesos, type Tema } from '../../data/propuesta-capacitacion'
+import {
+  AREAS,
+  CELULARES,
+  EN_PANTALLA,
+  MOMENTOS,
+  NOMBRE_TEMA,
+  OPCIONES,
+  PROGRAMA,
+  pesos,
+  type Tema,
+} from '../../data/propuesta-capacitacion'
 
 // No consulta nada, así que se sirve como archivo. Gana a [token].astro porque
 // una ruta estática va antes que una dinámica.
@@ -41,144 +52,280 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="light" />
     <title>Propuesta de capacitación en inteligencia artificial | CodeByMike</title>
-    <meta name="description" content="Programa, opciones y valores de la capacitación en inteligencia artificial para empresas." />
+    <meta name="description" content="Plataforma, programa, opciones y valores de la capacitación en inteligencia artificial para empresas." />
     <meta property="og:title" content="Propuesta de capacitación en inteligencia artificial" />
-    <meta property="og:description" content="Programa, opciones y valores." />
+    <meta property="og:description" content="Plataforma, programa, opciones y valores." />
     <link rel="preload" href={interLatinUrl} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <main class="hoja">
-      <header class="barra">
-        <a class="marca" href="https://codebymike.net">
-          <img src="/assets/avatar-mike.webp" alt="" width="32" height="32" />
-          <span>Code<b>By</b>Mike</span>
-        </a>
-        <p>Propuesta de capacitación</p>
-      </header>
+    <main class="hojas">
+      <div class="hoja">
+        <header class="barra">
+          <a class="marca" href="https://codebymike.net">
+            <img src="/assets/avatar-mike.webp" alt="" width="32" height="32" />
+            <span>Code<b>By</b>Mike</span>
+          </a>
+          <p>Propuesta de capacitación</p>
+        </header>
 
-      <section class="inicio">
-        <h1>
-          <span>Capacitación en IA</span>
-          <span class="acento">ajustada a su empresa.</span>
-        </h1>
-        <p class="entrada">
-          Tres sesiones prácticas de 3&nbsp;horas, presenciales o virtuales, para que su equipo use la inteligencia
-          artificial en su trabajo diario. Se trabaja con Claude, la IA de Anthropic.
-        </p>
-      </section>
+        <section class="inicio">
+          <h1>
+            <span>Capacitación en IA</span>
+            <span class="acento">ajustada a su empresa.</span>
+          </h1>
+          <p class="entrada">
+            Tres sesiones prácticas de 3&nbsp;horas, presenciales o virtuales, sobre una plataforma creada para su
+            empresa. Su equipo aprende a usar Claude, la IA de Anthropic, en su trabajo diario.
+          </p>
+        </section>
 
-      <dl class="ajuste">
-        <div>
-          <dt>A sus procesos</dt>
-          <dd>Antes de empezar revisamos cómo trabaja cada área.</dd>
-        </div>
-        <div>
-          <dt>A sus tareas</dt>
-          <dd>Los ejercicios salen del trabajo real de cada cargo.</dd>
-        </div>
-        <div>
-          <dt>A su nivel de inicio</dt>
-          <dd>El ritmo parte de lo que cada empleado ya sabe de IA.</dd>
-        </div>
-      </dl>
+        <dl class="tercios ajuste">
+          <div>
+            <dt>A sus procesos</dt>
+            <dd>Antes de empezar revisamos cómo trabaja cada área.</dd>
+          </div>
+          <div>
+            <dt>A sus tareas</dt>
+            <dd>Los ejercicios salen del trabajo real de cada cargo.</dd>
+          </div>
+          <div>
+            <dt>A su nivel de inicio</dt>
+            <dd>El ritmo parte de lo que cada empleado ya sabe de IA.</dd>
+          </div>
+        </dl>
 
-      <section class="programa" aria-labelledby="programa">
-        <h2 id="programa">El programa en {PROGRAMA.length} sesiones</h2>
-        <ol>
-          {
-            PROGRAMA.map((sesion, i) => (
-              <li class="sesion">
-                <h3>Sesión {i + 1}</h3>
-                <p class="franja">
-                  {sesion.bloques.map(({ tema }) => (
-                    <span class:list={[RELLENO[tema], 'text-ink-950']}>{NOMBRE_TEMA[tema]}</span>
-                  ))}
-                </p>
-                <ul>
-                  {sesion.bloques.flatMap(({ tema, puntos }) =>
-                    puntos.map((punto) => (
-                      <li class={TRAZO[tema]}>
-                        <span>{punto}</span>
-                      </li>
-                    )),
-                  )}
-                </ul>
-                <p class="cierre">{sesion.cierre}</p>
-              </li>
-            ))
-          }
-        </ol>
-      </section>
+        <section class="plataforma" aria-labelledby="plataforma">
+          <h2 id="plataforma">Una plataforma dinámica, creada para su equipo</h2>
+          <p>
+            Lleva el logo y las áreas de su empresa. Lo que se explica en la pantalla sigue en el celular de cada
+            persona, con un ejemplo de su área y de su cargo.
+          </p>
 
-      <section class="opciones" aria-labelledby="opciones">
-        {/* Los role repiten lo que ya dice cada etiqueta: al pasar las filas a
-            grid, algunos navegadores dejan de anunciarlas como tabla. */}
-        <table role="table">
-          <caption>
-            <h2 id="opciones">Opciones y valores</h2>
-            <p>Valor total para el equipo, en pesos colombianos.</p>
-            <p>Presencial en Bogotá y alrededores, o virtual desde cualquier ciudad.</p>
-          </caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col" class="sr-only">Opción</th>
-              <th role="columnheader" scope="col" class="sr-only">Qué incluye</th>
-              <th role="columnheader" scope="col">Presencial</th>
-              <th role="columnheader" scope="col">Virtual</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
+          <div class="pantalla">
+            <div>
+              <p>En la pantalla</p>
+              <p class="tema">{EN_PANTALLA.tema}</p>
+            </div>
+            <p>
+              {EN_PANTALLA.pregunta}
+              <span class="peticion">“{EN_PANTALLA.peticion}”</span>
+            </p>
+            <ul class="votos">
+              {
+                EN_PANTALLA.votos.map((v) => (
+                  <li>
+                    <span>{v.opcion}</span>
+                    <span>{v.porcentaje}&nbsp;%</span>
+                    <i style={`--voto:${v.porcentaje}%`} />
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <ul class="celulares">
             {
-              OPCIONES.map((o) => (
-                <tr role="row" class:list={[{ principal: o.principal }]}>
-                  <th role="rowheader" scope="row">
-                    <span class="sesiones">{o.sesiones.length} sesiones</span>
-                    <span class="horas">{o.horas} horas</span>
-                    <span class="sr-only">
-                      . Temas: {[...new Set(o.sesiones.flat())].map((t) => NOMBRE_TEMA[t].toLowerCase()).join(', ')}.
-                    </span>
-                    <span class="tira" aria-hidden="true">
-                      {o.sesiones.map((temas) => (
-                        <span>
-                          {temas.map((t) => (
-                            <i class={RELLENO[t]} />
+              CELULARES.map(({ area, cargo, ejemplo, actividad }) => (
+                <li class="celular">
+                  <p>
+                    <b>{area}</b>
+                    <span class="cargo">{cargo}</span>
+                  </p>
+                  <p class="tema">{EN_PANTALLA.tema}</p>
+                  <p>
+                    <b>En su cargo</b>
+                    <span>{ejemplo}</span>
+                  </p>
+                  <div class="actividad">
+                    {actividad.tipo === 'voto' && (
+                      <>
+                        <p><b>{EN_PANTALLA.pregunta}</b></p>
+                        <ul class="papeleta">
+                          {EN_PANTALLA.votos.map((v, i) => (
+                            <li class:list={[{ elegida: i === 0 }]}>{v.opcion}</li>
                           ))}
-                        </span>
-                      ))}
-                    </span>
-                  </th>
-                  <td role="cell" class="descripcion">{o.descripcion}</td>
-                  <td role="cell" class="valor" data-modalidad="Presencial">{pesos(o.presencial)}</td>
-                  <td role="cell" class="valor" data-modalidad="Virtual">{pesos(o.virtual)}</td>
-                </tr>
+                        </ul>
+                      </>
+                    )}
+                    {actividad.tipo === 'revision' && (
+                      <>
+                        <p><b>Practique con la IA</b></p>
+                        <p class="globo">{actividad.peticion}</p>
+                        <p>{actividad.respuesta}</p>
+                      </>
+                    )}
+                    {actividad.tipo === 'ejercicio' && (
+                      <>
+                        <p><b>Siga el ejercicio</b></p>
+                        <ol class="pasos">
+                          {actividad.pasos.map((paso) => (
+                            <li class:list={[{ hecho: paso.hecho }]}>
+                              <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <circle cx="8" cy="8" r="7" />
+                                {paso.hecho && <path d="M4.8 8.3l2.2 2.2 4.2-4.6" />}
+                              </svg>
+                              <span>{paso.texto}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    )}
+                  </div>
+                </li>
               ))
             }
-          </tbody>
-        </table>
-      </section>
+          </ul>
+        </section>
 
-      <dl class="condiciones">
-        <div>
-          <dt>Cuentas de Claude</dt>
-          <dd>Cada participante usa un plan Pro o Team. Lo paga la empresa, aparte de estos valores.</dd>
-        </div>
-        <div>
-          <dt>Impuestos</dt>
-          <dd>El costo de los servicios no incluye descuentos ni retenciones. No soy responsable de IVA.</dd>
-        </div>
-        <div>
-          <dt>Para acordar las fechas</dt>
-          <dd class="contacto">
-            <a class="boton" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +57 310 464 1228</a>
-            <a href="mailto:mike@codebymike.net">mike@codebymike.net</a>
-            <a class="solo-pantalla" href="/propuesta/capacitacion-ia.pdf" download="propuesta-capacitacion-ia.pdf">Descargar en PDF</a>
-            <a class="solo-papel" href="https://codebymike.net">codebymike.net</a>
-          </dd>
-        </div>
-      </dl>
+        <dl class="tercios momentos">
+          {
+            MOMENTOS.map((m) => (
+              <div>
+                <dt>{m.titulo}</dt>
+                <dd>{m.texto}</dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <p class="folio">Página 1 de 2</p>
+      </div>
+
+      <div class="hoja">
+        <section class="programa" aria-labelledby="programa">
+          <h2 id="programa">El programa en {PROGRAMA.length} sesiones</h2>
+          <ol>
+            {
+              PROGRAMA.map((sesion, i) => (
+                <li class="sesion">
+                  <h3>Sesión {i + 1}</h3>
+                  <p class="franja">
+                    {sesion.bloques.map(({ tema }) => (
+                      <span class:list={[RELLENO[tema], 'text-ink-950']}>{NOMBRE_TEMA[tema]}</span>
+                    ))}
+                  </p>
+                  <ul>
+                    {sesion.bloques.flatMap(({ tema, puntos }) =>
+                      puntos.map((punto) => (
+                        <li class={TRAZO[tema]}>
+                          <span>{punto}</span>
+                        </li>
+                      )),
+                    )}
+                  </ul>
+                  <p class="cierre">{sesion.cierre}</p>
+                </li>
+              ))
+            }
+          </ol>
+        </section>
+
+        {/* En las dos tablas, los role repiten lo que ya dice cada etiqueta: al
+            pasar las filas a grid, algunos navegadores dejan de anunciarlas
+            como tabla. */}
+        <section class="areas" aria-labelledby="areas">
+          <table role="table">
+            <caption>
+              <h2 id="areas">Qué podrá hacer cada área al terminar</h2>
+              <p>Cuatro áreas de ejemplo. Las suyas salen de la encuesta.</p>
+            </caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col" class="sr-only">Área</th>
+                <th role="columnheader" scope="col" class="sr-only">Al terminar podrá</th>
+                <th role="columnheader" scope="col">Lo demuestra con</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {
+                AREAS.map((a) => (
+                  <tr role="row">
+                    <th role="rowheader" scope="row">{a.nombre}</th>
+                    <td role="cell" class="podra">{a.podra}</td>
+                    <td role="cell" class="demuestra" data-etiqueta="Lo demuestra con">{a.demuestra}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </section>
+
+        <section class="opciones" aria-labelledby="opciones">
+          <table role="table">
+            <caption>
+              <h2 id="opciones">Opciones y valores</h2>
+              <p>Valor total para el equipo, en pesos colombianos. Incluye la plataforma.</p>
+              <p>Presencial en Bogotá y alrededores, o virtual desde cualquier ciudad.</p>
+            </caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col" class="sr-only">Opción</th>
+                <th role="columnheader" scope="col" class="sr-only">Qué incluye</th>
+                <th role="columnheader" scope="col">Presencial</th>
+                <th role="columnheader" scope="col">Virtual</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {
+                OPCIONES.map((o) => (
+                  <tr role="row" class:list={[{ principal: o.principal }]}>
+                    <th role="rowheader" scope="row">
+                      <span class="sesiones">{o.sesiones.length} sesiones</span>
+                      <span class="horas">{o.horas} horas</span>
+                      <span class="sr-only">
+                        . Temas: {[...new Set(o.sesiones.flat())].map((t) => NOMBRE_TEMA[t].toLowerCase()).join(', ')}.
+                      </span>
+                      <span class="tira" aria-hidden="true">
+                        {o.sesiones.map((temas) => (
+                          <span>
+                            {temas.map((t) => (
+                              <i class={RELLENO[t]} />
+                            ))}
+                          </span>
+                        ))}
+                      </span>
+                    </th>
+                    <td role="cell" class="descripcion">{o.descripcion}</td>
+                    <td role="cell" class="valor" data-modalidad="Presencial">{pesos(o.presencial)}</td>
+                    <td role="cell" class="valor" data-modalidad="Virtual">{pesos(o.virtual)}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+          <p class="impuestos">
+            El costo de los servicios no incluye descuentos ni retenciones. No soy responsable de IVA.
+          </p>
+        </section>
+
+        <dl class="tercios condiciones">
+          <div>
+            <dt>Qué pone la empresa</dt>
+            <dd>
+              3 o 4&nbsp;documentos de trabajo una semana antes, un computador por participante y, si es presencial,
+              proyector e internet.
+            </dd>
+          </div>
+          <div>
+            <dt>Cuentas de Claude</dt>
+            <dd>Cada participante usa un plan Pro o Team. Lo paga la empresa, aparte de estos valores.</dd>
+          </div>
+          <div>
+            <dt>Para acordar las fechas</dt>
+            <dd class="contacto">
+              <a class="boton" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +57 310 464 1228</a>
+              <a href="mailto:mike@codebymike.net">mike@codebymike.net</a>
+              <a class="solo-pantalla" href="/propuesta/capacitacion-ia.pdf" download="propuesta-capacitacion-ia.pdf">Descargar en PDF</a>
+              <a class="solo-papel" href="https://codebymike.net">codebymike.net</a>
+            </dd>
+          </div>
+        </dl>
+
+        <p class="folio">Página 2 de 2</p>
+      </div>
     </main>
   </body>
 </html>
@@ -203,7 +350,8 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     background-blend-mode: multiply;
   }
 
-  .hoja {
+  /* Las dos hojas del PDF son una sola página seguida en pantalla. */
+  .hojas {
     --margen: clamp(1.25rem, 5vw, 3rem);
     --aire: clamp(3rem, 6vw, 4.75rem);
     --calle: 2rem; /* aire a la derecha de cada columna */
@@ -220,7 +368,9 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     font-size: var(--cuerpo);
     line-height: var(--renglon);
   }
-  .hoja > * + * { margin-top: var(--aire); }
+  .hoja > * + *,
+  .hoja + .hoja { margin-top: var(--aire); }
+  .folio { display: none; }
 
   /* ── Encabezado ── */
   .barra {
@@ -273,12 +423,112 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     color: var(--color-white);
   }
 
-  /* ── A qué se ajusta, y las condiciones del final ── */
-  .ajuste,
-  .condiciones { display: grid; gap: 1.5rem; }
+  /* ── Textos en tercios: a qué se ajusta, momentos y condiciones ── */
+  .tercios { display: grid; gap: 1.5rem; }
   .hoja > .ajuste { margin-top: clamp(2rem, 4vw, 3rem); }
   dt { font-weight: 600; color: var(--color-white); }
   dd { margin-top: .2rem; text-wrap: pretty; }
+
+  /* ── Plataforma: el tema de la pantalla, repetido en cada celular ── */
+  .plataforma {
+    --orilla: 1rem; /* del borde de la pantalla a cada celular */
+    --asoma: 3.5rem; /* cuánto se montan los celulares sobre la pantalla */
+  }
+  .plataforma > p { max-width: 46rem; margin-top: .6rem; text-wrap: pretty; }
+  .pantalla {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem var(--orilla) calc(var(--asoma) + 1.25rem);
+    border-radius: 1rem;
+    background: var(--background-color-cyan);
+    color: var(--sobre-acento);
+  }
+  .pantalla .tema {
+    margin-top: .15rem;
+    font-size: var(--h2);
+    font-weight: 600;
+    letter-spacing: -.025em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .peticion { display: block; font-weight: 600; text-wrap: balance; }
+  .votos { display: grid; align-content: start; gap: .5rem; }
+  .votos li { display: grid; grid-template-columns: 1fr auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* Opaco y no transparente, por lo mismo de los halos. */
+  .votos i {
+    grid-column: 1 / -1;
+    height: .5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sobre-acento) 16%, var(--background-color-cyan));
+  }
+  .votos i::before {
+    content: '';
+    display: block;
+    width: var(--voto);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--sobre-acento);
+  }
+
+  .celulares { display: grid; gap: 1.25rem; margin-top: calc(-1 * var(--asoma)); }
+  .celular {
+    position: relative;
+    display: grid;
+    align-content: start;
+    row-gap: .85rem;
+    margin-inline: var(--orilla);
+    padding: 1.9rem 1rem;
+    border: 3px solid var(--color-white);
+    border-radius: 2rem;
+    background: var(--color-ink-950);
+    font-size: .9375rem;
+    line-height: 1.45;
+  }
+  /* El altavoz y la barra de abajo: lo justo para que se lea como un celular. */
+  .celular::before,
+  .celular::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    height: .25rem;
+    border-radius: 999px;
+    background: var(--color-ink-500);
+    transform: translateX(-50%);
+  }
+  .celular::before { top: .8rem; width: 2.5rem; }
+  .celular::after { bottom: .8rem; width: 5rem; }
+  .celular b { display: block; font-weight: 600; color: var(--color-white); }
+  .celular p { text-wrap: pretty; }
+  .cargo { color: var(--color-ink-200); }
+  .celular .tema {
+    padding: .5rem .75rem;
+    border-radius: .6rem;
+    background: var(--background-color-cyan);
+    color: var(--sobre-acento);
+    font-weight: 600;
+  }
+  .actividad { padding-top: .85rem; border-top: 1px solid var(--color-ink-600); }
+  .actividad > * + * { margin-top: .45rem; }
+  .papeleta { display: grid; gap: .4rem; }
+  .papeleta li { padding: .35rem .75rem; border: 1px solid var(--color-ink-400); border-radius: .6rem; }
+  .papeleta .elegida { border-color: var(--color-white); background: var(--color-white); color: var(--color-ink-950); font-weight: 600; }
+  .globo { padding: .45rem .75rem; border-radius: .6rem; background: var(--color-ink-900); }
+  .pasos { display: grid; gap: .35rem; }
+  .pasos li { display: grid; grid-template-columns: 1.05em 1fr; gap: .5em; align-items: center; }
+  .pasos svg { width: 100%; fill: none; stroke: var(--color-ink-400); stroke-width: 1.4; }
+  .pasos .hecho circle { fill: var(--color-white); stroke: var(--color-white); }
+  .pasos .hecho path { stroke: var(--color-ink-950); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Desde aquí caben los tres celulares juntos, debajo de su pantalla. */
+  @media (min-width: 680px), print {
+    .plataforma { --orilla: .6rem; }
+    .pantalla { grid-template-columns: repeat(3, 1fr); gap: 0; padding-inline: 0; }
+    .pantalla > * { margin-inline: calc(var(--orilla) + .5rem); }
+    /* Subgrid: perfil, tema, ejemplo y actividad a la misma altura en los tres. */
+    .celulares { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, auto); gap: 0; }
+    .celular { grid-row: span 4; grid-template-rows: subgrid; }
+  }
 
   /* ── Programa: una franja continua de tres sesiones ── */
   .programa ol { display: grid; gap: 2.5rem; margin-top: 1.5rem; }
@@ -304,7 +554,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   .sesion ul span { color: var(--color-ink-100); text-wrap: pretty; }
   .cierre { margin-top: 1.1rem; font-weight: 600; color: var(--color-white); text-wrap: pretty; }
 
-  /* ── Opciones y valores ── */
+  /* ── Tablas: en pantalla angosta, cada fila es un bloque ── */
   table,
   caption,
   tbody { display: block; }
@@ -312,13 +562,20 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   caption p { text-wrap: pretty; }
   caption h2 + p { margin-top: .5rem; }
   tbody { margin-top: .75rem; }
-  tr { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 0; padding: 1.25rem 0; }
+  tr { display: grid; }
   th { text-align: left; font-weight: inherit; }
-  tbody th,
-  .descripcion { grid-column: 1 / -1; }
   tbody tr + tr { border-top: 1px solid rgb(var(--rgb-luz) / .1); }
-  /* En pantalla angosta no hay encabezado: cada valor lleva su etiqueta. */
+  /* Ahí no hay encabezado: cada dato que lo necesita lleva su etiqueta. */
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .areas tr { row-gap: .25rem; padding: 1rem 0; }
+  .areas tbody th { font-size: var(--h3); font-weight: 600; color: var(--color-white); }
+  .areas td { text-wrap: pretty; }
+  .demuestra::before { content: attr(data-etiqueta); display: block; margin-top: .35rem; font-size: .9375rem; color: var(--color-ink-200); }
+
+  .opciones tr { grid-template-columns: 1fr 1fr; row-gap: .75rem; padding: 1.25rem 0; }
+  .opciones tbody th,
+  .descripcion { grid-column: 1 / -1; }
   .valor::before {
     content: attr(data-modalidad);
     display: block;
@@ -356,6 +613,7 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
   }
   tbody tr + tr.principal,
   tbody tr.principal + tr { border-top: 0; }
+  .impuestos { margin-top: .75rem; text-wrap: pretty; }
 
   /* ── Contacto ── */
   .contacto { display: grid; justify-items: start; gap: .5rem; margin-top: .6rem; }
@@ -381,10 +639,13 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
      los valores caen sobre las mismas líneas. Por debajo de 960 px los valores
      de siete cifras quedarían pegados. */
   @media (min-width: 960px), print {
-    .ajuste,
-    .condiciones { grid-template-columns: repeat(3, 1fr); gap: 0; }
-    .ajuste > div,
-    .condiciones > div:not(:last-child) { padding-right: var(--calle); }
+    .plataforma { --orilla: 2rem; }
+    .pantalla > * { margin-inline: var(--orilla); }
+
+    .tercios { grid-template-columns: repeat(3, 1fr); gap: 0; }
+    .tercios > div { padding-right: var(--calle); }
+    /* El botón de WhatsApp necesita la columna completa. */
+    .condiciones > div:last-child { padding-right: 0; }
 
     /* Subgrid: títulos, franjas, listas y cierres quedan a la misma altura en
        las tres sesiones aunque sus textos no midan igual. */
@@ -396,23 +657,31 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     table { display: grid; grid-template-columns: 2fr 1fr; align-items: end; }
     caption p { padding-right: var(--calle); }
     thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; }
-    thead tr { padding: 0; }
+    .areas thead tr,
+    .opciones thead tr { padding: 0; }
     thead th { font-weight: 600; color: var(--color-white); }
     tbody { grid-column: 1 / -1; }
-    tbody tr { grid-template-columns: repeat(6, 1fr); align-items: center; padding-block: 1.1rem; }
-    tbody th,
+
+    .areas thead tr { display: block; }
+    .areas tbody tr { grid-template-columns: repeat(6, 1fr); align-items: baseline; padding-block: .8rem; }
+    .podra { grid-column: span 3; padding-right: var(--calle); }
+    .demuestra { grid-column: span 2; }
+    .demuestra::before { content: none; }
+
+    .opciones tbody tr { grid-template-columns: repeat(6, 1fr); align-items: center; padding-block: 1.1rem; }
+    .opciones tbody th,
     .descripcion { grid-column: span 2; padding-right: var(--calle); }
     .valor::before { content: none; }
   }
 
-  /* ── Hoja carta ── */
+  /* ── Dos hojas carta ── */
   @page { size: 8.5in 11in; margin: 0; }
   @media print {
     :root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     /* Sangra un poco hacia arriba y a la izquierda: justo en el borde, algunos
        visores dejan una línea blanca de un píxel. */
     body::before { inset: -4px 0 auto -4px; height: 6in; }
-    .hoja {
+    .hojas {
       --margen: .6in;
       --aire: 0;
       --calle: 20px;
@@ -421,13 +690,26 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
       --h3: 14px;
       --cuerpo: 13px;
       --renglon: 1.42;
+      max-width: none;
+      padding: 0;
+    }
+    .hoja {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       width: 8.5in;
       height: 11in;
-      max-width: none;
-      padding-block: .48in;
+      padding: .48in var(--margen);
+    }
+    .hoja + .hoja { break-before: page; }
+    .folio {
+      display: block;
+      position: absolute;
+      right: var(--margen);
+      bottom: .22in;
+      font-size: 11px;
+      color: var(--color-ink-200);
     }
     .hoja > .inicio,
     .hoja > .ajuste { margin-top: 0; }
@@ -435,6 +717,21 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     .marca { font-size: 11.5px; }
     .marca img { width: 28px; height: 28px; }
     .entrada { max-width: none; margin-top: 14px; font-size: 14.5px; }
+    .plataforma { --orilla: 14px; --asoma: 34px; }
+    .plataforma > p { max-width: none; margin-top: 4px; }
+    .pantalla { margin-top: 14px; padding-block: 16px calc(var(--asoma) + 16px); border-radius: 12px; }
+    .votos { gap: 5px; }
+    .votos i { height: 6px; }
+    .celular { row-gap: 10px; padding: 24px 13px; border-width: 2px; border-radius: 24px; font-size: 12.5px; line-height: 1.4; }
+    .celular::before { top: 10px; width: 32px; height: 3px; }
+    .celular::after { bottom: 10px; width: 60px; height: 3px; }
+    .celular .tema { padding: 6px 10px; border-radius: 8px; }
+    .actividad { padding-top: 10px; }
+    .actividad > * + * { margin-top: 5px; }
+    .papeleta { gap: 5px; }
+    .papeleta li,
+    .globo { padding: 4px 10px; border-radius: 8px; }
+    .pasos { gap: 4px; }
     .programa ol { margin-top: 12px; }
     .franja { margin-top: 5px; border-radius: 8px; }
     .franja span { padding: 6px 11px; }
@@ -444,7 +741,9 @@ const WHATSAPP = `https://wa.me/573104641228?text=${MENSAJE}`
     .cierre { margin-top: 10px; }
     caption h2 + p { margin-top: 4px; }
     tbody { margin-top: 6px; }
-    tbody tr { padding-block: 10px; }
+    .areas tbody tr { padding-block: 6px; }
+    .opciones tbody tr { padding-block: 10px; }
+    .impuestos { margin-top: 6px; }
     tbody tr.principal { margin-inline: -12px; padding-inline: 12px; border-radius: 10px; }
     .tira { gap: 3px; margin-top: 5px; }
     .tira > span { height: 9px; border-radius: 3px; }
