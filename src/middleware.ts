@@ -52,9 +52,7 @@ import {
 import { delocalizePath, isLocalizedPrivateRequest, untranslatedLocalizedTarget } from './i18n/routing'
 import { destinoCanonico } from './lib/canonical-host'
 import { aplicarHeadersBase, aplicarHeadersPrivados, CSP_REPORTING, endurecerPrivada } from './lib/security/private-headers'
-
-// Cookies del JWT de Auth.js a borrar cuando se revoca una sesión (dev y prod).
-const AUTH_COOKIES = ['authjs.session-token', '__Secure-authjs.session-token']
+import { AUTH_COOKIES, borrarCookiesDeAuth } from './lib/auth-cookies'
 
 /**
  * ¿Trae este request una sesión admin válida? Lo pregunta el bloqueo por
@@ -792,7 +790,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           ip: clientIp(context.request.headers),
         })
         if (revoked) {
-          for (const name of AUTH_COOKIES) context.cookies.delete(name, { path: '/' })
+          borrarCookiesDeAuth(context.cookies)
           return privada(context.redirect('/entrar?revoked=1'))
         }
       } catch {
