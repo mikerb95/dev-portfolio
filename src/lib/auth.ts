@@ -26,6 +26,15 @@ export const isAllowedGithubId = (id?: string | number | null): boolean =>
   (typeof id === 'number' || typeof id === 'string') && ALLOWED_GITHUB_IDS.includes(String(id))
 
 /**
+ * Días sin usar el panel tras los que una sesión se cierra sola. Es también la
+ * vida de la cookie (auth.config.ts). Fueron 24 h hasta el 27 dic 2026: en el
+ * celular eso era pedir login en casi cada aviso. El riesgo de un plazo largo
+ * (un celular perdido) lo cubre cerrar esa sesión desde otro equipo, en
+ * /admin/sessions.
+ */
+export const SESION_ADMIN_DIAS = 30
+
+/**
  * Ventana de "login reciente" para las acciones que dan acceso permanente
  * (dar de alta una llave de seguridad). Un JWT robado sirve mientras no se
  * revoque; una llave registrada con él sobreviviría a esa revocación. Pedir

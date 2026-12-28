@@ -20,7 +20,8 @@ vi.mock('../src/lib/notify', () => ({ sendPush: vi.fn().mockResolvedValue({ ok: 
 
 import { AUDIT_CATEGORIES, isAuditCategory } from '../src/lib/security/audit'
 import { recordAdminEvent, recordSecurityEvent, _resetDedupe } from '../src/lib/security/events'
-import { recordSession } from '../src/lib/device-sessions'
+import { recordSession, sweepSessions } from '../src/lib/device-sessions'
+import { SESION_ADMIN_DIAS } from '../src/lib/auth'
 import { leerPulso } from '../src/lib/pulso-publico'
 import { sendPush } from '../src/lib/notify'
 
@@ -147,6 +148,27 @@ describe('recordSession: solo lanza si no puede LEER la sesión', () => {
     } finally {
       await client.execute('DROP TRIGGER sin_cambios')
     }
+  })
+})
+
+describe('cuánto dura una sesión sin uso', () => {
+  const sesion = { id: 'sid-celular', login: 'mikerb95', userAgent: 'test', ip: '203.0.113.9' }
+  const sinUsoHace = async (dias: number) => {
+    const t = Math.floor(Date.now() / 1000) - dias * 86_400
+    await client.execute(
+      `INSERT INTO admin_sessions (id, login, user_agent, ip, first_seen, last_seen) VALUES ('sid-celular', 'mikerb95', 'test', '203.0.113.9', ${t}, ${t})`
+    )
+  }
+
+  it('dentro del plazo sigue abierta, también tras el barrido del cron', async () => {
+    await sinUsoHace(SESION_ADMIN_DIAS - 1)
+    await sweepSessions()
+    expect(await recordSession(sesion)).toEqual({ revoked: false })
+  })
+
+  it('pasado el plazo se cierra sola', async () => {
+    await sinUsoHace(SESION_ADMIN_DIAS + 1)
+    expect(await recordSession(sesion)).toEqual({ revoked: true })
   })
 })
 

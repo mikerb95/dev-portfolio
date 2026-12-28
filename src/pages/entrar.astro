@@ -1,14 +1,16 @@
 ---
 import '../styles/global.css'
 import { getSession } from 'auth-astro/server'
+import { destinoPanel, entrarHacia, urlDeLogin } from '../lib/destino-panel'
 
 // Interstitial de validación: es el callbackUrl del OAuth de GitHub.
 // Cuando GitHub devuelve al usuario, la sesión ya está creada y validada
 // (la allowlist se aplica en el callback de auth.config). Aquí mostramos una
 // animación de "validando acceso" personalizada con la identidad real y
-// reenviamos a /admin. Si no hay sesión, alguien llegó directo: a login.
+// reenviamos a `next` (la sección de un aviso) o a /admin. Si no hay sesión, alguien llegó directo: a login.
 const session = await getSession(Astro.request)
-if (!session) return Astro.redirect('/login?callbackUrl=%2Fentrar', 302)
+const destino = destinoPanel(Astro.url.searchParams.get('next'))
+if (!session) return Astro.redirect(urlDeLogin(entrarHacia(destino)), 302)
 
 // Nunca cachear ni indexar una pantalla de autenticación.
 Astro.response.headers.set('Cache-Control', 'private, no-store')
@@ -35,11 +37,11 @@ const initials = (user.name ?? login)
     <meta name="theme-color" content="#07070a" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Si no hay JS, igual avanzamos al panel. -->
-    <noscript><meta http-equiv="refresh" content="1;url=/admin" /></noscript>
+    <noscript><meta http-equiv="refresh" content={`1;url=${destino}`} /></noscript>
   </head>
 
   <body class="grain bg-ink-950 text-ink-50">
-    <main class="auth-stage">
+    <main class="auth-stage" data-destino={destino}>
       <!-- Resplandor ambiental detrás de la tarjeta -->
       <div class="auth-aura" aria-hidden="true"></div>
 
@@ -294,7 +296,7 @@ const initials = (user.name ?? login)
     </style>
 
     <script>
-      const DEST = '/admin'
+      const DEST = document.querySelector<HTMLElement>('.auth-stage')?.dataset.destino ?? '/admin'
       const steps = Array.from(document.querySelectorAll<HTMLLIElement>('#auth-steps [data-step]'))
       const fill = document.getElementById('auth-bar-fill') as HTMLElement | null
       const avatar = document.querySelector<HTMLElement>('.auth-avatar')

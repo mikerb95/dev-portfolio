@@ -304,8 +304,8 @@ const monitoreo: BpmnProcess = {
     },
     {
       concepto: 'Caducidad de sesiones de administración inactivas',
-      valor: '24 h sin actividad',
-      origen: 'IDLE_EXPIRY_MS - src/lib/device-sessions.ts',
+      valor: '30 días sin actividad',
+      origen: 'SESION_ADMIN_DIAS - src/lib/auth.ts',
       razon: 'La purga viaja en este mismo ciclo, en modo fail-open: si falla, no debe tumbar el chequeo de monitores.',
     },
   ],

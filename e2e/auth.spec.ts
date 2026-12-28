@@ -1,4 +1,7 @@
-import { expect, test } from './fixtures'
+import { encode } from '@auth/core/jwt'
+import type { BrowserContext } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { expect, ipDePrueba, test } from './fixtures'
 import { E2E } from '../playwright.config'
 
 // El gate de /admin. Si algo de esto se pone verde por accidente, el panel
@@ -101,6 +104,62 @@ test.describe('gate del panel', () => {
       expect(res?.status(), path).toBe(200)
       await expect(page, path).toHaveURL(/\/remote\/?$/)
     }
+  })
+})
+
+// Lo que pasa al tocar un aviso de ntfy en el celular: abre una sección concreta
+// del panel, con la sesión viva, sin sesión o con una ya cerrada.
+test.describe('volver a la sección del aviso', () => {
+  const COOKIE = 'authjs.session-token'
+  const SECCION = '/admin/messages?desde=aviso'
+  const LOGIN = `/login?callbackUrl=${encodeURIComponent(`/entrar?next=${encodeURIComponent(SECCION)}`)}`
+
+  async function abrirSesion(context: BrowserContext) {
+    const login = 'nadie-e2e'
+    const sid = `e2e-aviso-${randomUUID()}`
+    const token = await encode({
+      token: { name: login, sub: sid, login, sid, authTime: Date.now() },
+      secret: E2E.authSecret,
+      salt: COOKIE,
+    })
+    await context.setExtraHTTPHeaders(ipDePrueba())
+    await context.addCookies([{ name: COOKIE, value: token, url: E2E.baseURL, httpOnly: true }])
+    return sid
+  }
+
+  test('sin sesión va al login, que recuerda la sección', async ({ page }) => {
+    await page.context().setExtraHTTPHeaders(ipDePrueba())
+    await page.goto(SECCION)
+    await expect(page).toHaveURL(LOGIN)
+  })
+
+  test('recién autenticado, /entrar termina en la sección', async ({ page }) => {
+    await abrirSesion(page.context())
+    await page.goto(`/entrar?next=${encodeURIComponent(SECCION)}`)
+    await expect(page).toHaveURL(SECCION, { timeout: 15_000 })
+  })
+
+  test('/entrar no lleva a otro sitio', async ({ page }) => {
+    await abrirSesion(page.context())
+    await page.goto(`/entrar?next=${encodeURIComponent('https://example.com/admin')}`)
+    await expect(page).toHaveURL('/admin', { timeout: 15_000 })
+  })
+
+  test('una sesión cerrada desde otro equipo cae en el login, sin bucle', async ({ page, browser }) => {
+    const celular = page.context()
+    const sid = await abrirSesion(celular)
+    await page.goto(SECCION)
+    await expect(page).toHaveURL(SECCION)
+
+    const equipo = await browser.newContext({ baseURL: E2E.baseURL })
+    await abrirSesion(equipo)
+    const res = await equipo.request.post('/api/admin/sessions', { data: { id: sid } })
+    expect(res.status()).toBe(200)
+    await equipo.close()
+
+    await page.goto(SECCION)
+    await expect(page).toHaveURL(LOGIN)
+    expect((await celular.cookies()).map((c) => c.name)).not.toContain(COOKIE)
   })
 })
 

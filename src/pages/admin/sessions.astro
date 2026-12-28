@@ -5,6 +5,7 @@ import { isNull, desc } from 'drizzle-orm'
 import { db } from '../../db'
 import { adminSessions } from '../../db/schema'
 import { DEVICE_COOKIE, describeDevice } from '../../lib/device-info'
+import { SESION_ADMIN_DIAS } from '../../lib/auth'
 
 // Identidad de ESTA sesión, igual que la calcula el middleware.
 const session = await getSession(Astro.request)
@@ -92,7 +93,7 @@ const otherCount = items.filter((i) => !i.isCurrent).length
     <p class="text-[11px] text-ink-400 leading-relaxed px-1">
       Al cerrar una sesión, ese dispositivo pierde el acceso en su siguiente acción y debe volver a
       iniciar sesión con GitHub. La comprobación se hace en cada request del panel. Las sesiones con
-      más de 24&nbsp;h de inactividad se cierran automáticamente, y cada dispositivo nuevo dispara
+      más de {SESION_ADMIN_DIAS}&nbsp;días sin uso se cierran automáticamente, y cada dispositivo nuevo dispara
       una notificación push.
     </p>
   </div>

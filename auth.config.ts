@@ -1,12 +1,13 @@
 import GitHub from '@auth/core/providers/github'
 import Credentials from '@auth/core/providers/credentials'
 import { defineConfig } from 'auth-astro'
-import { isAllowedGithubId, isAllowedLogin } from './src/lib/auth'
+import { isAllowedGithubId, isAllowedLogin, SESION_ADMIN_DIAS } from './src/lib/auth'
 import { serverEnv } from './src/lib/env'
 import { verifyPasskeyProof } from './src/lib/webauthn'
 import { recordSecurityEvent } from './src/lib/security/events'
 
 export default defineConfig({
+  session: { maxAge: SESION_ADMIN_DIAS * 24 * 60 * 60 },
   providers: [
     GitHub({
       // serverEnv y no process.env: el dev server de Astro carga el .env en

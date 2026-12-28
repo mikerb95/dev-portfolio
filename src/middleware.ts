@@ -53,6 +53,7 @@ import { delocalizePath, isLocalizedPrivateRequest, untranslatedLocalizedTarget 
 import { destinoCanonico } from './lib/canonical-host'
 import { aplicarHeadersBase, aplicarHeadersPrivados, CSP_REPORTING, endurecerPrivada } from './lib/security/private-headers'
 import { AUTH_COOKIES, borrarCookiesDeAuth } from './lib/auth-cookies'
+import { entrarHacia, urlDeLogin } from './lib/destino-panel'
 
 /**
  * ¿Trae este request una sesión admin válida? Lo pregunta el bloqueo por
@@ -721,6 +722,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
       serverEnv('PRESENT_SECRET') || serverEnv('AUTH_SECRET')
     )
 
+  // Al login, recordando a dónde iba: quien toca un aviso de ntfy sin sesión
+  // tiene que caer en la sección del aviso y no en el inicio del panel. Pasa
+  // por /entrar, salvo el deck y la sustentación, que vuelven a sí mismos.
+  //
+  // Que la sustentación vuelva a sí misma es lo que hace que /login pueda
+  // ofrecer allí su clave: la página mira el `callbackUrl` para decidir si esa
+  // tercera puerta tiene sentido, y sin el destino real no podría. Las rutas de
+  // /api no llevan destino porque a esas llega un `fetch`, que no tiene adónde
+  // volver.
+  const alLogin = () => {
+    const esApi = pathname.startsWith('/api/')
+    const vuelveASiMisma = isPrivateDeck || (esRutaDeSustentacion(canonicalPath) && !esApi)
+    const callbackUrl = vuelveASiMisma
+      ? canonicalPath
+      : entrarHacia(method === 'GET' && !esApi ? `${canonicalPath}${context.url.search}` : null)
+    return privada(context.redirect(urlDeLogin(callbackUrl)))
+  }
+
   if ((isAdmin || isPrivateDeck) && !accesoPorContrasena) {
     const session = await getSession(context.request)
 
@@ -742,17 +761,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
       const demo = isAdmin ? resolveDemoPass(context, pathname, method) : false
       if (demo instanceof Response) return privada(demo)
       if (!demo) {
-        // El deck vuelve a sí mismo tras el login; el panel pasa por /entrar.
-        //
-        // Las páginas de la sustentación también vuelven a sí mismas, y eso es
-        // lo que hace que /login pueda ofrecer allí la clave de la
-        // sustentación: la página mira el `callbackUrl` para decidir si esa
-        // tercera puerta tiene sentido, y sin el destino real no podría. Se
-        // excluyen las rutas de /api porque a esas llega un `fetch`, que no
-        // sigue el redirect ni tiene adónde volver.
-        const vuelveASiMisma =
-          isPrivateDeck || (esRutaDeSustentacion(canonicalPath) && !pathname.startsWith('/api/'))
-        const callbackUrl = vuelveASiMisma ? encodeURIComponent(canonicalPath) : '%2Fentrar'
         // Cotiza tiene su propia puerta (PIN o GitHub). Sus APIs reciben un 401
         // y no un redirect: las llama un `fetch`, que no tiene adónde volver.
         if (esRutaDeCotiza(canonicalPath)) {
@@ -766,7 +774,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           }
           return privada(context.redirect(COTIZA_ENTRADA))
         }
-        return privada(context.redirect(`/login?callbackUrl=${callbackUrl}`))
+        return alLogin()
       }
       demoMode = true
       context.locals.demo = true
@@ -791,7 +799,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
         })
         if (revoked) {
           borrarCookiesDeAuth(context.cookies)
-          return privada(context.redirect('/entrar?revoked=1'))
+          // Directo al login y no a /entrar: esa página solo mira si el JWT se
+          // puede leer, así que una cookie que sobreviviera al borrado la
+          // mandaba de vuelta al panel y el rebote no terminaba nunca.
+          return alLogin()
         }
       } catch {
         // FAIL-CLOSED, a diferencia del resto de la seguridad del repo. Esto no

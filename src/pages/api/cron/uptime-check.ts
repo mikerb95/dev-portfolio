@@ -130,7 +130,7 @@ async function runCheck() {
   const cutoff = new Date(now.getTime() - CHECK_RETENTION_DAYS * 86_400_000)
   await db.delete(monitorChecks).where(lt(monitorChecks.at, cutoff))
 
-  // 6b) Sesiones de admin: revoca inactivas (>24h) y purga revocadas viejas.
+  // 6b) Sesiones de admin: revoca inactivas (SESION_ADMIN_DIAS) y purga revocadas viejas.
   // Fail-open: un fallo aquí no debe tumbar el chequeo de monitores.
   await sweepSessions(now).catch((e) => console.error('[uptime-check] sweepSessions', e))
 

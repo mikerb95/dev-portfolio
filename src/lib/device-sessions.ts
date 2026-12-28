@@ -12,6 +12,7 @@
 import { and, eq, isNull, lt } from 'drizzle-orm'
 import { db } from '../db'
 import { adminSessions } from '../db/schema'
+import { SESION_ADMIN_DIAS } from './auth'
 import { describeDevice } from './device-info'
 import { sendPush } from './notify'
 import { siteUrl } from './site'
@@ -25,12 +26,14 @@ export { DEVICE_COOKIE, clientIp, describeDevice } from './device-info'
 // (barata en Turso) para que la revocación tenga efecto inmediato.
 const WRITE_THROTTLE_MS = 5 * 60 * 1000
 
-// Ventana de inactividad: una sesión sin actividad en 24h se revoca sola.
+// Ventana de inactividad: pasada, la sesión se revoca sola.
 // Se aplica en recordSession (efecto inmediato al volver el dispositivo) y en
 // el barrido del cron (mantiene la lista del panel al día).
-const IDLE_EXPIRY_MS = 24 * 60 * 60 * 1000
+const IDLE_EXPIRY_MS = SESION_ADMIN_DIAS * 24 * 60 * 60 * 1000
 
 // Las sesiones revocadas se conservan un tiempo (auditoría) y luego se purgan.
+// Siempre MÁS que la vida de la cookie: sin la fila, una copia de un JWT
+// revocado volvería a entrar como si fuera una sesión nueva.
 const REVOKED_RETENTION_DAYS = 90
 
 const SITE_URL = siteUrl()
@@ -63,7 +66,7 @@ export async function recordSession(params: {
 
   if (existing?.revokedAt) return { revoked: true }
 
-  // Expiración por inactividad: si el dispositivo vuelve tras >24h sin
+  // Expiración por inactividad: si el dispositivo vuelve pasado el plazo sin
   // actividad, la sesión se revoca aquí mismo aunque el cron no haya barrido.
   if (existing?.lastSeen && now.getTime() - existing.lastSeen.getTime() > IDLE_EXPIRY_MS) {
     await db
@@ -126,7 +129,7 @@ export async function recordSession(params: {
 }
 
 /**
- * Barrido para el cron: revoca sesiones con >24h de inactividad (para que
+ * Barrido para el cron: revoca sesiones con el plazo de inactividad vencido (para que
  * desaparezcan del panel sin esperar a que el dispositivo vuelva) y purga las
  * revocadas hace más de 90 días.
  */
