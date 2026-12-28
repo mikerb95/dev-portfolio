@@ -3,6 +3,7 @@ import { clientIp } from '../../../lib/device-info'
 import { formatearMonto, type Moneda } from '../../../data/tarifario'
 import { sendPush } from '../../../lib/notify'
 import { recordSecurityEvent } from '../../../lib/security/events'
+import { siteUrl } from '../../../lib/site'
 import { ErrorEncargo } from '../../../lib/cotiza/db'
 import { aceptarPorCliente, decidirPorCliente, encargoPorToken } from '../../../lib/cotiza/enlace'
 
@@ -44,12 +45,13 @@ export const POST: APIRoute = async ({ params, request }) => {
   // "No existe" y "no disponible" responden igual.
   if (!e) return json(404, { error: 'enlace no disponible' })
   const m = (v: number) => formatearMonto(v, e.moneda as Moneda)
+  const click = `${siteUrl()}/admin/cotiza/${e.id}`
 
   try {
     if (d.accion === 'aceptar') {
       const f = await aceptarPorCliente(e, d)
       await rastro(request, 'cotiza.cliente_acepto', 200)
-      await sendPush('Cotiza: propuesta aceptada', `${f.aceptadoPor} aceptó "${f.titulo}" por ${m(f.precio ?? 0)}.`, { priority: 4, tags: 'white_check_mark' })
+      await sendPush('Cotiza: propuesta aceptada', `${f.aceptadoPor} aceptó "${f.titulo}" por ${m(f.precio ?? 0)}.`, { priority: 4, tags: 'white_check_mark', click })
       return json(200, { ok: true })
     }
     if (d.accion === 'decidir') {
@@ -58,7 +60,7 @@ export const POST: APIRoute = async ({ params, request }) => {
       await sendPush(
         a.estado === 'aprobado' ? 'Cotiza: adicional aprobado' : 'Cotiza: adicional rechazado',
         `${a.decididoNombre} ${a.estado === 'aprobado' ? 'aprobó' : 'rechazó'} "${a.descripcion.slice(0, 120)}" (${m(a.monto)}) en "${e.titulo}".`,
-        { priority: a.estado === 'aprobado' ? 4 : 3, tags: a.estado === 'aprobado' ? 'moneybag' : 'x' }
+        { priority: a.estado === 'aprobado' ? 4 : 3, tags: a.estado === 'aprobado' ? 'moneybag' : 'x', click }
       )
       return json(200, { ok: true })
     }

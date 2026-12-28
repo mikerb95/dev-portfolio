@@ -4,15 +4,21 @@ import '../../styles/global.css'
 import { getSession } from 'auth-astro/server'
 import { isAllowedLogin } from '../../lib/auth'
 import { serverEnv } from '../../lib/env'
-import { COTIZA_COOKIE } from '../../lib/cotiza/acceso'
+import { COTIZA_COOKIE, esRutaDeCotiza } from '../../lib/cotiza/acceso'
 import { accesoCotizaVigente, leerPin } from '../../lib/cotiza/pin-db'
+import { destinoPanel, urlDeLogin } from '../../lib/destino-panel'
+
+// Al encargo del aviso, si se venía de uno. Solo rutas de Cotiza: el PIN no
+// abre ninguna otra del panel.
+const next = destinoPanel(Astro.url.searchParams.get('next'))
+const destino = esRutaDeCotiza(next) ? next : '/admin/cotiza'
 
 // Entrada a Cotiza (RF-220). Si ya hay con qué entrar, no se pregunta nada.
 const session = await getSession(Astro.request)
 const login = (session?.user as { login?: string } | undefined)?.login
-if (session && isAllowedLogin(login)) return Astro.redirect('/admin/cotiza')
+if (session && isAllowedLogin(login)) return Astro.redirect(destino)
 if (await accesoCotizaVigente(Astro.cookies.get(COTIZA_COOKIE)?.value, serverEnv('AUTH_SECRET'))) {
-  return Astro.redirect('/admin/cotiza')
+  return Astro.redirect(destino)
 }
 
 // Si no hay PIN configurado, el campo no se pinta: teclear un PIN que va a
@@ -43,7 +49,7 @@ try {
       <p class="mt-2 text-[14px] text-ink-200">Consultoría en logística, comercio exterior y operaciones.</p>
 
       {pinDisponible ? (
-        <form id="form-pin" class="mt-8 rounded-2xl glass p-5" novalidate>
+        <form id="form-pin" data-destino={destino} class="mt-8 rounded-2xl glass p-5" novalidate>
           <label for="pin" class="block text-[11px] font-mono uppercase tracking-[.2em] text-ink-300">PIN</label>
           <input
             id="pin"
@@ -73,7 +79,7 @@ try {
       )}
 
       <a
-        href="/login?callbackUrl=%2Fadmin%2Fcotiza"
+        href={urlDeLogin(destino)}
         class="mt-4 inline-flex text-[13px] text-ink-200 hover:text-cyan transition-colors"
       >
         Entrar con GitHub o llave de seguridad
@@ -104,7 +110,7 @@ try {
             body: JSON.stringify({ pin }),
           })
           if (res.ok) {
-            location.assign('/admin/cotiza')
+            location.assign(form.dataset.destino ?? '/admin/cotiza')
             return
           }
           const cuerpo = (await res.json().catch(() => null)) as { error?: string } | null

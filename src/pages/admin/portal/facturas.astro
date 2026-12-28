@@ -87,7 +87,7 @@ const paidCents = rows.filter((r) => r.status === 'paid').reduce((s, r) => s + r
           </thead>
           <tbody class="divide-y divide-white/5">
             {rows.map((inv) => (
-              <tr class="text-ink-100 hover:bg-white/[.02] transition-colors">
+              <tr id={`factura-${inv.id}`} class="text-ink-100 hover:bg-white/[.02] target:bg-cyan/[.06] transition-colors scroll-mt-32">
                 <td class="px-4 py-3 font-mono text-[13px] text-ink-50">{inv.number}</td>
                 <td class="px-4 py-3">
                   <div class="text-[13px] text-ink-50">{inv.company ?? inv.clientName}</div>

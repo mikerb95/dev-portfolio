@@ -3,6 +3,10 @@ import '../styles/global.css'
 import { debeOfrecerClave } from '../lib/sustentacion/acceso'
 import { serverEnv } from '../lib/env'
 import { demoAvailable } from '../db'
+import { getSession } from 'auth-astro/server'
+import { isAllowedLogin } from '../lib/auth'
+import { destinoDeLogin } from '../lib/destino-panel'
+import { sesionVigente } from '../lib/device-sessions'
 import LoginForm from '../components/portal/LoginForm.astro'
 // Puerta única de entrada del sitio, con dos pestañas: "Cliente" (el portal,
 // email + contraseña) y "Admin" (el panel). Son sistemas de autenticación
@@ -28,6 +32,20 @@ const como = params.get('como')
 const forzada: Pestana | null =
   como === 'cliente' || como === 'admin' ? como : params.has('callbackUrl') ? 'admin' : null
 const pestana: Pestana = forzada ?? 'cliente'
+
+// Con la sesión del panel abierta no se vuelve a pedir: el botón "Entrar" del
+// sitio trae aquí también a quien ya entró. Se mira en la base, igual que el
+// middleware: con solo leer la cookie, una sesión cerrada desde otro equipo
+// rebotaría entre esta página y el panel. `?como=cliente` se salta esto, para
+// poder llegar al formulario del portal.
+if (como !== 'cliente') {
+  const sesion = (await getSession(Astro.request).catch(() => null)) as
+    | { sid?: string; user?: { login?: string } }
+    | null
+  if (isAllowedLogin(sesion?.user?.login) && (await sesionVigente(sesion?.sid))) {
+    return Astro.redirect(destinoDeLogin(callbackUrl))
+  }
+}
 
 // Tercera puerta, y solo para la sustentación: la contraseña de
 // SUSTENTACION_PASSWORD. Aparece aquí porque es donde el middleware deja a
@@ -305,6 +323,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store')
     <script>
       import { signIn } from 'auth-astro/client'
       import { startAuthentication } from '@simplewebauthn/browser'
+      import { conAncla } from '../lib/destino-panel'
 
       // signIn() de auth-astro decide la URL mirando `providerId === 'credentials'`
       // literalmente, así que con nuestro provider 'passkey' postearía al endpoint
@@ -323,7 +342,10 @@ Astro.response.headers.set('Cache-Control', 'private, no-store')
         window.location.href = data.url ?? callbackUrl
       }
 
-      const callbackUrl = new URL(window.location.href).searchParams.get('callbackUrl') ?? '/entrar'
+      const callbackUrl = conAncla(
+        new URL(window.location.href).searchParams.get('callbackUrl') ?? '/entrar',
+        window.location.hash
+      )
 
       // Pestañas. La visible la marca `data-login-tab` en el <html> (puesto por
       // el servidor, o por el script inline si hay una elección guardada); aquí

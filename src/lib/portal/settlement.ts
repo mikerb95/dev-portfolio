@@ -19,6 +19,10 @@ import { notifyClient } from './notifications'
 import { audit } from './audit'
 import { formatMoney } from './format'
 import { sendPush } from '../notify'
+import { siteUrl } from '../site'
+
+/** La fila de la factura en el panel. */
+const enPanel = (invoiceId: number) => `${siteUrl()}/admin/portal/facturas#factura-${invoiceId}`
 
 /**
  * Concilia un pago con su factura si procede. Recibe la referencia porque es lo
@@ -68,7 +72,7 @@ export async function settlePaymentByReference(reference: string): Promise<{ set
     sendPush(
       'Factura pagada',
       `${invoice.number} · ${formatMoney(invoice.totalCents, invoice.currency)}`,
-      { priority: 4, tags: 'moneybag' }
+      { priority: 4, tags: 'moneybag', click: enPanel(invoice.id) }
     ).catch(() => {})
 
     return { settled: true, invoiceId: invoice.id }
@@ -97,6 +101,7 @@ export async function unsettlePaymentByReference(reference: string): Promise<voi
     sendPush('Pago revertido', `La factura ${invoice.number} vuelve a estar pendiente (ref ${reference}).`, {
       priority: 5,
       tags: 'warning',
+      click: enPanel(invoice.id),
     }).catch(() => {})
   } catch {
     // Ver el comentario de settlePaymentByReference: fallar en silencio es

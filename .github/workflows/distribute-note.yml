@@ -109,4 +109,5 @@ jobs:
           curl -s -X POST "https://ntfy.sh/$NTFY_TOPIC" \
             -H "Title: Fallo al distribuir una nota" \
             -H "Priority: 4" -H "Tags: warning" \
+            -H "Click: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             -d "Alguna plataforma rechazo la publicacion. Revisa el run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

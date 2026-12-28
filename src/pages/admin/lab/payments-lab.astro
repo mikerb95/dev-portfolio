@@ -36,7 +36,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro'
   <div id="experiments" class="mb-8"><p class="text-zinc-600 text-sm">Cargando…</p></div>
 
   <h2 class="text-xs uppercase tracking-wide text-zinc-500 font-medium mb-3">Pagos recientes</h2>
-  <div id="payments"><p class="text-zinc-600 text-sm">Cargando…</p></div>
+  <div id="payments" class="scroll-mt-32"><p class="text-zinc-600 text-sm">Cargando…</p></div>
 </AdminLayout>
 
 <script>
@@ -146,5 +146,10 @@ import AdminLayout from '../../../layouts/AdminLayout.astro'
     }),
   )
 
-  load()
+  // Los avisos de pago abren esta página en #payments. El historial de arriba
+  // crece al llegar los datos y empuja la lista fuera de la pantalla: se vuelve
+  // a apuntar cuando ya está todo pintado.
+  load().then(() => {
+    if (location.hash === '#payments') document.getElementById('payments')?.scrollIntoView()
+  })
 </script>

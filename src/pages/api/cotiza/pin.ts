@@ -3,6 +3,7 @@ import { clientIp } from '../../../lib/device-info'
 import { serverEnv } from '../../../lib/env'
 import { sendPush } from '../../../lib/notify'
 import { recordSecurityEvent } from '../../../lib/security/events'
+import { siteUrl } from '../../../lib/site'
 import {
   COTIZA_COOKIE,
   COTIZA_TTL_SEG,
@@ -42,6 +43,9 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
 
 const NO_DISPONIBLE = 'El acceso con PIN no está disponible ahora. Entra con GitHub.'
 
+/** La tarjeta de Ajustes donde se cambia el PIN: es lo que piden los dos avisos. */
+const AJUSTES_PIN = `${siteUrl()}/admin/settings#acceso-cotiza`
+
 function registrar(request: Request, ip: string | null, ok: boolean): Promise<void> {
   return recordSecurityEvent({
     ip,
@@ -63,7 +67,7 @@ async function cerrar(avisar: boolean): Promise<void> {
       await sendPush(
         'Cotiza: acceso con PIN suspendido',
         'Hubo 10 intentos fallidos de PIN en la última hora. La entrada con PIN queda apagada una hora; GitHub sigue funcionando. Si no eras tú, cambia el PIN en Ajustes.',
-        { priority: 4, tags: 'lock' }
+        { priority: 4, tags: 'lock', click: AJUSTES_PIN }
       )
     }
   } catch {
@@ -162,6 +166,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   await sendPush('Cotiza: entrada con PIN', 'Alguien acaba de entrar a Cotiza con el PIN. Si no fuiste tú, cámbialo en Ajustes.', {
     priority: 2,
     tags: 'key',
+    click: AJUSTES_PIN,
   })
 
   return json(200, { ok: true })

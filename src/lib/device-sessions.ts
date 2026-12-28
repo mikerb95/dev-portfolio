@@ -38,6 +38,9 @@ const REVOKED_RETENTION_DAYS = 90
 
 const SITE_URL = siteUrl()
 
+const vencio = (lastSeen: Date | null, now: Date): boolean =>
+  lastSeen !== null && now.getTime() - lastSeen.getTime() > IDLE_EXPIRY_MS
+
 export type RecordResult = { revoked: boolean }
 
 /**
@@ -68,7 +71,7 @@ export async function recordSession(params: {
 
   // Expiración por inactividad: si el dispositivo vuelve pasado el plazo sin
   // actividad, la sesión se revoca aquí mismo aunque el cron no haya barrido.
-  if (existing?.lastSeen && now.getTime() - existing.lastSeen.getTime() > IDLE_EXPIRY_MS) {
+  if (existing && vencio(existing.lastSeen, now)) {
     await db
       .update(adminSessions)
       .set({ revokedAt: now })
@@ -126,6 +129,28 @@ export async function recordSession(params: {
       .catch(() => {})
   }
   return { revoked: false }
+}
+
+/**
+ * ¿Abriría el panel esta sesión? La misma regla de `recordSession`, sin
+ * escribir nada. La usa /login para no pedirle entrar a quien ya entró.
+ *
+ * Ante la duda responde que no: enseñar el login de más es una molestia, pero
+ * devolver al panel una sesión que el panel rechaza es un bucle.
+ */
+export async function sesionVigente(id: string | null | undefined): Promise<boolean> {
+  if (!id) return false
+  try {
+    const [fila] = await db
+      .select({ revokedAt: adminSessions.revokedAt, lastSeen: adminSessions.lastSeen })
+      .from(adminSessions)
+      .where(eq(adminSessions.id, id))
+      .limit(1)
+    // Sin fila es un login que aún no ha llegado al panel: allí se registra.
+    return !fila || (!fila.revokedAt && !vencio(fila.lastSeen, new Date()))
+  } catch {
+    return false
+  }
 }
 
 /**

@@ -52,7 +52,7 @@ import {
 import { delocalizePath, isLocalizedPrivateRequest, untranslatedLocalizedTarget } from './i18n/routing'
 import { destinoCanonico } from './lib/canonical-host'
 import { aplicarHeadersBase, aplicarHeadersPrivados, CSP_REPORTING, endurecerPrivada } from './lib/security/private-headers'
-import { AUTH_COOKIES, borrarCookiesDeAuth } from './lib/auth-cookies'
+import { AUTH_COOKIES, borrarCookiesDeAuth, renovarCookieDeAuth } from './lib/auth-cookies'
 import { entrarHacia, urlDeLogin } from './lib/destino-panel'
 
 /**
@@ -772,7 +772,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
               })
             )
           }
-          return privada(context.redirect(COTIZA_ENTRADA))
+          // El aviso de un encargo trae aquí con el encargo a cuestas.
+          const next = canonicalPath === '/admin/cotiza' ? '' : `?next=${encodeURIComponent(canonicalPath)}`
+          return privada(context.redirect(`${COTIZA_ENTRADA}${next}`))
         }
         return alLogin()
       }
@@ -804,6 +806,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           // mandaba de vuelta al panel y el rebote no terminaba nunca.
           return alLogin()
         }
+        await renovarCookieDeAuth(context.request, context.cookies, serverEnv('AUTH_SECRET'))
       } catch {
         // FAIL-CLOSED, a diferencia del resto de la seguridad del repo. Esto no
         // es observabilidad, es autorización: si la base no responde, no hay

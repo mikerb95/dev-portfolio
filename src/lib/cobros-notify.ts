@@ -10,6 +10,7 @@ import { clients, payments } from '../db/schema'
 import { fmtCOP } from './cobros'
 import { formatPhone } from './phone'
 import { sendPush } from './notify'
+import { siteUrl } from './site'
 
 /**
  * Push si la referencia corresponde a un cobro de campo aprobado. No-op para
@@ -33,7 +34,8 @@ export async function notifyCobroPaid(reference: string): Promise<void> {
     await sendPush(
       'Cobro pagado',
       `${fmtCOP(row.payment.amountCents)} de ${quien}${concepto}. Ref ${row.payment.reference}.`,
-      { priority: 4, tags: 'moneybag' },
+      // A los pagos y no a /cobrar, que solo lista lo que falta por cobrar.
+      { priority: 4, tags: 'moneybag', click: `${siteUrl()}/admin/lab/payments-lab#payments` },
     )
   } catch {
     // Silencio deliberado: el dinero ya entró y quedó registrado.

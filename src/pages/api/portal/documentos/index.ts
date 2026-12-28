@@ -5,6 +5,7 @@ import { audit } from '../../../../lib/portal/audit'
 import { clientIp } from '../../../../lib/device-info'
 import { enforceLimit } from '../../../../lib/security/ratelimit-durable'
 import { sendPush } from '../../../../lib/notify'
+import { siteUrl } from '../../../../lib/site'
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -66,10 +67,12 @@ export const POST: APIRoute = async (context) => {
     ip: clientIp(context.request.headers),
   })
 
+  // El panel no tiene página de documentos: el archivo se abre desde el portal,
+  // con el "Ver como cliente" de la fila de este cliente.
   sendPush(
     `Documento de ${session.client.company ?? session.client.name}`,
     `${result.document.title} (${category})`,
-    { priority: 3, tags: 'paperclip' }
+    { priority: 3, tags: 'paperclip', click: `${siteUrl()}/admin/clients#cliente-${session.client.id}` }
   ).catch(() => {})
 
   return json(201, { ok: true, id: result.document.id })

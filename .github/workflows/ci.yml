@@ -167,6 +167,7 @@ jobs:
           curl -s -X POST "https://ntfy.sh/$NTFY_TOPIC" \
             -H "Title: Rollback automatico ejecutado" \
             -H "Priority: 5" -H "Tags: rotating_light" \
+            -H "Click: $PROD_URL/admin/lab/pipeline" \
             -d "El deploy ${GITHUB_SHA:0:7} fallo el health check y se revirtio a la version anterior. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
       - name: Reportar run al panel LAB

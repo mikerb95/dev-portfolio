@@ -20,6 +20,7 @@ import { payments, paymentEvents } from '../db/schema'
 import { isUniqueViolation } from './db-unique'
 import { sendPush } from './notify'
 import { canTransition, type PaymentStatus } from './payments-state'
+import { siteUrl } from './site'
 
 // La máquina de estados vive en payments-state.ts (módulo puro, sin BD) para
 // que libs de presentación y tests la usen sin abrir conexión. Se re-exporta
@@ -219,7 +220,7 @@ export async function applyGatewayEvent(evt: GatewayEvent): Promise<ApplyResult>
     await sendPush(
       'Pago con monto que NO coincide',
       `Ref ${payment.reference}: esperado ${payment.amountCents} ${payment.currency}, la pasarela reporta ${evt.amountCents} ${evt.currency ?? ''}. El estado NO se cambió.`,
-      { priority: 5, tags: 'rotating_light' },
+      { priority: 5, tags: 'rotating_light', click: `${siteUrl()}/admin/lab/payments-lab#payments` },
     ).catch(() => {})
     return { ok: true, paymentId: payment.id, applied: false, duplicate: false, outOfOrder: false, amountMismatch: true, statusBefore: payment.status as PaymentStatus, statusAfter: payment.status as PaymentStatus }
   }

@@ -8,6 +8,7 @@ import { formatMoney } from '../../../lib/portal/format'
 import { sendPush } from '../../../lib/notify'
 import { cronSecretOk } from '../../../lib/cron-auth'
 import { conRegistro } from '../../../lib/cron-runs'
+import { siteUrl } from '../../../lib/site'
 
 // Barrido diario de facturas vencidas: `sent` con fecha pasada → `overdue`.
 //
@@ -45,7 +46,7 @@ async function run() {
     await sendPush(
       'Facturas vencidas',
       `${newlyOverdue.length} factura(s) pasaron a vencidas: ${newlyOverdue.map((i) => i.number).join(', ')}`,
-      { priority: 3, tags: 'calendar' }
+      { priority: 3, tags: 'calendar', click: `${siteUrl()}/admin/portal/facturas` }
     ).catch(() => {})
   }
 

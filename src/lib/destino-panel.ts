@@ -4,7 +4,7 @@
 // sesión, ese destino se perdía en el login y todo terminaba en /admin. Ahora
 // viaja dentro del callbackUrl: /entrar?next=/admin/asesor/12.
 //
-// Módulo puro: lo usan el middleware y /entrar.
+// Módulo puro: lo usan el middleware, /entrar y /login (también en el navegador).
 
 const BASE = 'https://panel.invalid'
 const RUTA_PANEL = /^\/(admin|cobrar|remote)(\/|$)/
@@ -34,3 +34,17 @@ export function entrarHacia(destino: unknown): string {
 
 export const urlDeLogin = (callbackUrl: string): string =>
   `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+
+/** La sección del panel que hay detrás del `callbackUrl` de /login. */
+export function destinoDeLogin(callbackUrl: string): string {
+  const pasaPorEntrar = callbackUrl.startsWith('/entrar?')
+  return destinoPanel(pasaPorEntrar ? new URLSearchParams(callbackUrl.slice('/entrar'.length)).get('next') : callbackUrl)
+}
+
+/**
+ * Le devuelve al destino el `#ancla` del aviso. El servidor nunca la ve: el
+ * navegador se la guarda y la arrastra por la redirección hasta /login.
+ */
+export function conAncla(callbackUrl: string, ancla: string): string {
+  return callbackUrl.startsWith('/entrar') ? entrarHacia(destinoDeLogin(callbackUrl) + ancla) : callbackUrl
+}
