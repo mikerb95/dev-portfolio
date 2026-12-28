@@ -700,7 +700,11 @@ export const securityRollups = sqliteTable('security_rollups', {
   uniqueIps: integer('unique_ips').notNull().default(0),
   topPath: text('top_path'),
   topCountry: text('top_country'),
-})
+}, (t) => ({
+  // El cron lee el último mes de rollups horarios varias veces por hora, y la
+  // tabla no se purga: sin índice, cada lectura recorría la historia entera.
+  bucketAtIdx: index('security_rollups_bucket_at_idx').on(t.bucket, t.at),
+}))
 
 // Lista de bloqueo con TTL OBLIGATORIO: ningún bloqueo es eterno por defecto.
 // El middleware la lee con cache en memoria; el cron la mantiene (auto-block

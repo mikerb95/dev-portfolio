@@ -28,9 +28,9 @@ export function stddev(xs: number[], avg = mean(xs)): number {
 }
 
 /**
- * z-score de `observed` frente a una baseline. Si la desviación es 0 (baseline
- * plana), devuelve null salvo que `observed` se salga del valor plano, en cuyo
- * caso devolvemos ±Infinity acotado a un valor grande para señalar el salto.
+ * z-score de `observed` frente a una baseline. Con una baseline plana (desviación
+ * 0) no está definido: devuelve 0 si `observed` coincide y null si difiere. Quien
+ * detecta picos no puede quedarse en ese null (ver `detectSpikes`).
  */
 export function zScore(observed: number, baseline: number[]): number | null {
   if (baseline.length < 2) return null
@@ -47,29 +47,58 @@ export type SpikeInput = {
   baseline: number[]
 }
 
+/** Días de historia a partir de los cuales la comparación dice algo. */
+export const MIN_HISTORIA = 5
+/** Sin historia con qué comparar, solo avisa por volumen: esto ya es mucho aquí. */
+export const PICO_SIN_HISTORIA = 50
+
 /**
- * Detecta spikes: z-score > `threshold` Y un mínimo absoluto de eventos para no
+ * Detecta picos: z-score > `threshold` Y un mínimo absoluto de eventos, para no
  * alertar por ruido estadístico sobre volúmenes diminutos (p. ej. de 0→2).
+ *
+ * La desviación tiene un piso de 1 evento. Sin él, una categoría que siempre
+ * tiene el mismo volumen (0, por ejemplo) tenía desviación 0 y ningún salto, ni
+ * de 500, contaba como pico: el detector era ciego justo donde un pico es más
+ * claro. Con poca historia manda `sinHistoria`, un umbral absoluto.
  */
-export function detectSpikes(inputs: SpikeInput[], threshold = 3, minObserved = 10): Anomaly[] {
+export function detectSpikes(
+  inputs: SpikeInput[],
+  threshold = 3,
+  minObserved = 10,
+  sinHistoria = PICO_SIN_HISTORIA
+): Anomaly[] {
   const out: Anomaly[] = []
-  for (const inp of inputs) {
-    if (inp.observed < minObserved) continue
-    const z = zScore(inp.observed, inp.baseline)
-    if (z !== null && z > threshold) {
-      const avg = mean(inp.baseline)
+  for (const { category, observed, baseline } of inputs) {
+    if (observed < minObserved) continue
+    const avg = mean(baseline)
+    if (baseline.length < MIN_HISTORIA) {
+      if (observed < sinHistoria) continue
       out.push({
         kind: 'spike',
-        category: inp.category,
-        zScore: Math.round(z * 100) / 100,
-        baseline: Math.round(avg * 100) / 100,
-        observed: inp.observed,
-        detail: `${inp.observed} eventos '${inp.category}' vs media ${avg.toFixed(1)} (z=${z.toFixed(1)})`,
+        category,
+        zScore: null,
+        baseline: round2(avg),
+        observed,
+        detail: `${observed} eventos '${category}' en una hora (sin historia suficiente para comparar)`,
+      })
+      continue
+    }
+    const z = (observed - avg) / Math.max(stddev(baseline, avg), 1)
+    if (z > threshold) {
+      out.push({
+        kind: 'spike',
+        category,
+        zScore: round2(z),
+        baseline: round2(avg),
+        observed,
+        detail: `${observed} eventos '${category}' vs media ${avg.toFixed(1)} (z=${z.toFixed(1)})`,
       })
     }
   }
   return out
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100
 
 export type PatternInput = { path: string; count: number }
 

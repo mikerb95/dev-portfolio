@@ -19,6 +19,8 @@ const { bloquearPorAtaque } = await import('../src/lib/security/bloqueo-ataque')
 const { esIpPropia, invalidarIpsPropias, runAutoBlock } = await import('../src/lib/security/autoblock')
 const { bloqueoVigente, invalidateBlocklistCache } = await import('../src/lib/security/blocklist')
 const { TTL_PRIMERA_RUTA_SEC, TTL_SEGUNDA_RUTA_SEC } = await import('../src/lib/security/bloqueo-politica')
+const { huellaDeRed } = await import('../src/lib/security/huella')
+const { unblockIp } = await import('../src/lib/security/blocklist')
 
 let client: { execute: (sql: string | { sql: string; args: unknown[] }) => Promise<{ rows: unknown[] }> }
 
@@ -157,5 +159,63 @@ describe('IPs propias', () => {
     await runAutoBlock()
     const { rows } = await client.execute('SELECT ip FROM blocked_ips')
     expect(rows.map((r) => (r as { ip: string }).ip)).toEqual(['198.51.100.2'])
+  })
+})
+
+describe('IPv6: se bloquea la red, no la dirección', () => {
+  const RED = '2001:db8:1:2'
+  const bloqueadas = async () =>
+    (await client.execute('SELECT ip FROM blocked_ips ORDER BY ip')).rows.map((r) => (r as { ip: string }).ip)
+
+  it('cambiar de dirección dentro del /64 no esquiva el bloqueo', async () => {
+    await bloquearPorAtaque({ ip: `${RED}::1`, ruta: '/.env', ruleId: 'x' }, new Date())
+    expect(await bloqueadas()).toEqual([`${RED}::/64`])
+    expect(await bloqueoVigente(`${RED}:aaaa:bbbb:cccc:dddd`)).not.toBeNull()
+    expect(await bloqueoVigente('2001:db8:1:3::1')).toBeNull()
+  })
+
+  it('la segunda ruta desde otra dirección de la misma red da una semana', async () => {
+    await client.execute({
+      sql: `INSERT INTO security_events (at, ip, ip_hash, path, category, severity, rule_id) VALUES (?, ?, ?, '/.env', 'secrets_probing', 'high', 'x')`,
+      args: [seg(NOW) - 86_400 * 10, `${RED}::5`, huellaDeRed(`${RED}::5`)],
+    })
+    const r = await bloquearPorAtaque({ ip: `${RED}::77`, ruta: '/wp-login.php', ruleId: 'honeypot.exact' }, NOW)
+    expect(ttl(r)).toBe(TTL_SEGUNDA_RUTA_SEC)
+  })
+
+  it('desbloquear con cualquier dirección de la red, o con la clave del panel, la libera', async () => {
+    for (const con of [`${RED}::9`, `${RED}::/64`]) {
+      await bloquearPorAtaque({ ip: `${RED}::1`, ruta: '/.env', ruleId: 'x' }, new Date())
+      await unblockIp(con)
+      expect(await bloqueadas()).toEqual([])
+    }
+  })
+
+  it('un bloqueo guardado antes con la dirección exacta sigue valiendo y se puede quitar', async () => {
+    await client.execute({
+      sql: `INSERT INTO blocked_ips (ip, hits, created_at, expires_at, source) VALUES (?, 1, ?, ?, 'auto')`,
+      args: [`${RED}::1`, seg(new Date()), seg(new Date()) + 3600],
+    })
+    expect(await bloqueoVigente(`${RED}::1`)).not.toBeNull()
+    await unblockIp(`${RED}::1`)
+    expect(await bloqueadas()).toEqual([])
+  })
+
+  it('el cron suma la ráfaga repartida entre direcciones de la misma red', async () => {
+    for (let i = 0; i < 10; i++) {
+      await evento(`/x${i}`, { ip: `${RED}::${i + 1}`, at: new Date(), category: 'injection', severity: 'high' })
+    }
+    await runAutoBlock()
+    expect(await bloqueadas()).toEqual([`${RED}::/64`])
+  })
+})
+
+describe('bloqueo masivo del panel', () => {
+  it('deja fuera lo que solo se observa (un cliente con un enlace viejo)', async () => {
+    const { blockAllAttackerIps } = await import('../src/lib/security/autoblock')
+    await evento('/contacto.php', { ip: '198.51.100.7', at: new Date(), severity: 'low', ruleId: 'recon_cms.otra_tecnologia' })
+    await evento('/.env', { ip: '198.51.100.8', at: new Date(), severity: 'high' })
+    const r = await blockAllAttackerIps(86_400)
+    expect(r).toMatchObject({ candidates: 1, blocked: 1 })
   })
 })

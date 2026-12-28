@@ -6,16 +6,20 @@ import { securityEvents, rateLimitBuckets, blockedIps } from '../../../db/schema
 import { runAutoBlock } from '../../../lib/security/autoblock'
 import { invalidateBlocklistCache } from '../../../lib/security/blocklist'
 import {
-  storeRollups,
-  hourlyBaselines,
-  knownCountries,
-  currentGeoTop,
-  currentTopPaths,
-  knownTopPaths,
-  floorHour,
+  aggregateByCategory,
+  baselineDe,
   estadoBloqueos,
+  leerHistorial,
+  leerVentana,
   lineaDeBloqueos,
+  paisesConocidos,
+  paisesDeVentana,
+  rutasConocidas,
+  rutasDeVentana,
+  seriesPorHora,
+  storeRollups,
   type EstadoBloqueos,
+  type RawEvent,
 } from '../../../lib/security/rollup'
 import { CATEGORIAS_DE_ATAQUE } from '../../../lib/security/bloqueo-ataque'
 import { detectSpikes, detectNewPatterns, detectGeoAnomalies, type Anomaly } from '../../../lib/security/anomaly'
@@ -36,30 +40,31 @@ const SITE_URL = siteUrl()
 
 const EVENT_RETENTION_DAYS = 90
 
-/** Detecta anomalías de la hora cerrada cruzando su agregado con la baseline. */
-async function detectAnomalies(
-  now: number,
-  hourAggs: { category: string; count: number }[],
-  estado: EstadoBloqueos | null
-): Promise<Anomaly[]> {
-  const hourOfDay = new Date(floorHour(now) - 3_600_000).getUTCHours()
-  const [baselines, countriesKnown, geoTop, curPaths, pathsKnown] = await Promise.all([
-    hourlyBaselines(hourOfDay, now),
-    knownCountries(now),
-    currentGeoTop(now),
-    currentTopPaths(now),
-    knownTopPaths(now),
-  ])
+const HORA_MS = 3_600_000
+
+/**
+ * Eventos en una hora por debajo de los cuales un pico no merece un aviso. En la
+ * semana real con que se calibró (22-29 sep 2026) la hora más movida tuvo 8: un
+ * escáner suelto, ya bloqueado, no llega a 20.
+ */
+const PICO_MINIMO = 20
+
+/** Detecta anomalías de los últimos 60 minutos frente al último mes. */
+async function detectAnomalies(now: number, eventos: RawEvent[], estado: EstadoBloqueos | null): Promise<Anomaly[]> {
+  const historial = await leerHistorial(now)
+  const baseline = seriesPorHora(historial, now)
 
   // Los hits de IPs ya bloqueadas no son un ataque nuevo: son la defensa
   // funcionando. Alertar por su pico era ruido.
   const spikes = detectSpikes(
-    hourAggs
+    aggregateByCategory(eventos)
       .filter((a) => a.category !== 'blocklist')
-      .map((a) => ({ category: a.category, observed: a.count, baseline: baselines.get(a.category) ?? [] }))
+      .map((a) => ({ category: a.category, observed: a.count, baseline: baselineDe(baseline, a.category) })),
+    3,
+    PICO_MINIMO
   )
-  const geo = detectGeoAnomalies(geoTop, countriesKnown)
-  const patterns = detectNewPatterns(curPaths, pathsKnown, 10, estado?.porRuta)
+  const geo = detectGeoAnomalies(paisesDeVentana(eventos), paisesConocidos(historial))
+  const patterns = detectNewPatterns(rutasDeVentana(eventos), rutasConocidas(historial), 10, estado?.porRuta)
   return [...spikes, ...geo, ...patterns]
 }
 
@@ -77,16 +82,20 @@ async function runRollup() {
   invalidateBlocklistCache()
 
   // 3) Rollups horarios/diarios (materializados para dashboards y baseline).
-  const hourAggs = await storeRollups(now.getTime())
+  await storeRollups(now.getTime())
 
-  // 4) Detección de anomalías + persistencia con anti-fatiga.
+  // 4) Detección de anomalías + persistencia con anti-fatiga. Mira los últimos 60
+  //    minutos corridos, no la última hora cerrada: con esa, un ataque que
+  //    empezaba a las 14:05 no se evaluaba hasta después de las 15:00.
   let freshAnomalies: Anomaly[] = []
-  const estado = await estadoBloqueos(now.getTime(), CATEGORIAS_DE_ATAQUE).catch((e) => {
-    console.error('[security-rollup] estado de bloqueos', e)
-    return null
-  })
+  let estado: EstadoBloqueos | null = null
   try {
-    const found = await detectAnomalies(now.getTime(), hourAggs, estado)
+    const eventos = await leerVentana(now.getTime() - HORA_MS, now.getTime())
+    estado = await estadoBloqueos(eventos, CATEGORIAS_DE_ATAQUE, now.getTime()).catch((e) => {
+      console.error('[security-rollup] estado de bloqueos', e)
+      return null
+    })
+    const found = await detectAnomalies(now.getTime(), eventos, estado)
     freshAnomalies = await persistAnomalies(found, now)
   } catch (e) {
     // Fail-soft: un fallo del detector no debe abortar la purga ni el auto-block.

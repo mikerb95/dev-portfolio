@@ -55,7 +55,8 @@ npx drizzle-kit migrate    # aplica contra Turso
   `npm run seed:demo`).
 - Si Turso está bloqueado por cuota, `drizzle-kit migrate` puede **fallar en
   silencio**: verificar después.
-- Última migración en la foto: `0050_breezy_iron_man.sql` (51 archivos).
+- Última migración en la foto: `0050_breezy_iron_man.sql` (51 archivos). Después:
+  `0051` (hackatón) y `0052` (índice de `security_rollups` por cubeta y fecha).
 
 ## Coste de lectura
 

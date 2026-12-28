@@ -2934,6 +2934,50 @@ export const ITERACIONES: Iteracion[] = [
       },
     ],
   },
+  // ───────────────────────────────────────────────────────────────────────
+  {
+    id: 'pf-motor-siem',
+    fase: 'Fase 67 · Corregir antes de copiar',
+    nombre: 'El micro-SIEM, revisado para poder llevarlo a otros proyectos',
+    rango: '28 dic 2026',
+    ghSince: '2026-12-28',
+    ghUntil: '2026-12-28',
+    resumen:
+      'Antes de convertir el observatorio de seguridad en una skill instalable en cualquier proyecto se revisó entero, porque copiar un sistema copia también sus fallos. Aparecieron varios: ataques que pasaban disfrazados, visitantes legítimos que habrían quedado bloqueados, un bloqueo que en IPv6 se esquivaba cambiando de dirección y alertas que no podían dispararse justo en lo que nunca había pasado antes.',
+    historias: [
+      {
+        id: 'PF-MS-01', titulo: 'Como Mike, quiero que el micro-SIEM detecte más y se equivoque menos con los visitantes',
+        tipo: 'bug', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-28', tags: ['seguridad', 'micro-siem', 'fase-67'],
+        dod: [
+          ok('Reglas como datos, con las que bloquean separadas de las que solo observan (RF-601).'),
+          ok('Casos compartidos en tests/fixtures/micro-siem-casos.json, visitantes legítimos incluidos.'),
+          ok('Bloqueo, historial y límites por red en IPv6, comprobado en e2e/bloqueo.spec.ts (RF-602).'),
+          ok('Una ráfaga cuesta dos escrituras y la auditoría no pierde acciones simultáneas.'),
+        ],
+      },
+      {
+        id: 'PF-MS-02', titulo: 'Como Mike, quiero enterarme de un ataque mientras ocurre, aunque sea de un tipo nunca visto',
+        tipo: 'bug', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-28', tags: ['seguridad', 'alertas', 'fase-67'],
+        dod: [
+          ok('Se evalúan los últimos 60 minutos y no la hora cerrada (RF-605).'),
+          ok('Un aviso abierto ya no calla los de otras categorías.'),
+          pend('Aplicar la migración 0052 (un índice).'),
+          pend('Revisar los umbrales con un mes de tráfico real.'),
+        ],
+      },
+      {
+        id: 'PF-MS-03', titulo: 'Como Mike, quiero instalar este observatorio en cualquiera de mis proyectos con una skill',
+        tipo: 'historia', valor: 'alto', col: 'cola', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-28', tags: ['seguridad', 'skill', 'fase-67'],
+        dod: [
+          ok('Plan en docs/plan-skill-micro-siem.md, con los tres niveles de reporte decididos.'),
+          pend('Motor portable, adaptadores, skill, reporte y piloto (RF-615).'),
+        ],
+      },
+    ],
+  },
 ]
 
 export const COMMITS_POR_MES = [

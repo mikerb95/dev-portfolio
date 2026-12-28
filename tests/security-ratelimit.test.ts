@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // lógica pura y la capa en memoria, así que el stub inerte basta.
 vi.mock('../src/db', () => ({ db: {} }))
 
-import { planDurableConsult, memHit, _resetMem } from '../src/lib/security/ratelimit-durable'
+import { claveDeLimite, enforceLimit, planDurableConsult, memHit, _resetMem } from '../src/lib/security/ratelimit-durable'
 
 beforeEach(() => _resetMem())
 
@@ -47,5 +47,21 @@ describe('memHit · ventana fija', () => {
     const t = 2_000_000
     memHit('a', 60_000, t)
     expect(memHit('b', 60_000, t).count).toBe(1)
+  })
+})
+
+describe('claveDeLimite · IPv6 se cuenta por red', () => {
+  it('cambia la IPv6 del final por su /64 y deja lo demás intacto', () => {
+    expect(claveDeLimite('contact:2800:e2:1a80:1234:aaaa:bbbb:cccc:dddd')).toBe('contact:2800:e2:1a80:1234::/64')
+    expect(claveDeLimite('fp:join:2800:e2:1a80:1234::1')).toBe('fp:join:2800:e2:1a80:1234::/64')
+    for (const k of ['contact:190.1.2.3', 'ip:unknown', 'portal-live:abc123', 'fp:beat:sala:9f8e7d', 'sin-separador']) {
+      expect(claveDeLimite(k)).toBe(k)
+    }
+  })
+  it('rotar de dirección dentro del /64 ya no esquiva el límite', async () => {
+    const intento = (n: number) => enforceLimit(`x:2800:e2:1a80:1234::${n.toString(16)}`, { limit: 3, windowMs: 60_000, deferUntil: 0.99 })
+    const r = []
+    for (let i = 1; i <= 5; i++) r.push((await intento(i)).allowed)
+    expect(r).toEqual([true, true, true, false, false])
   })
 })

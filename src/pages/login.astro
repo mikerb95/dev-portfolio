@@ -36,14 +36,20 @@ const pestana: Pestana = forzada ?? 'cliente'
 // Con la sesión del panel abierta no se vuelve a pedir: el botón "Entrar" del
 // sitio trae aquí también a quien ya entró. Se mira en la base, igual que el
 // middleware: con solo leer la cookie, una sesión cerrada desde otro equipo
-// rebotaría entre esta página y el panel. `?como=cliente` se salta esto, para
-// poder llegar al formulario del portal.
-if (como !== 'cliente') {
+// rebotaría entre esta página y el panel.
+//
+// Dos casos sí ven el formulario con la sesión abierta: `?como=cliente`, para
+// llegar al del portal, y `?reauth`, porque dar de alta una llave exige haber
+// entrado hace poco (RECENT_AUTH_MS) y sin esto no habría cómo.
+if (como !== 'cliente' && !params.has('reauth')) {
   const sesion = (await getSession(Astro.request).catch(() => null)) as
     | { sid?: string; user?: { login?: string } }
     | null
   if (isAllowedLogin(sesion?.user?.login) && (await sesionVigente(sesion?.sid))) {
-    return Astro.redirect(destinoDeLogin(callbackUrl))
+    const salto = Astro.redirect(destinoDeLogin(callbackUrl))
+    // Depende de quién pregunta: guardado en una caché, sería otro bucle.
+    salto.headers.set('Cache-Control', 'private, no-store')
+    return salto
   }
 }
 

@@ -14,6 +14,12 @@
 export const TTL_PRIMERA_RUTA_SEC = 86_400
 /** Segunda ruta distinta, o reincidencia tras cumplir un bloqueo: una semana. */
 export const TTL_SEGUNDA_RUTA_SEC = 604_800
+/**
+ * Con más de esto por delante, el bloqueo ya es de una semana y reescribirlo no
+ * cambia nada. Un escáner bloqueado sigue disparando cientos de rutas, y cada una
+ * costaba una consulta al historial, una escritura y releer la lista entera.
+ */
+export const RESTANTE_SIN_REESCRIBIR_SEC = TTL_SEGUNDA_RUTA_SEC - 86_400
 /** Cuánto atrás se buscan rutas previas de la misma IP (la retención de security_events). */
 export const VENTANA_HISTORIAL_DIAS = 90
 
@@ -157,6 +163,8 @@ export type ContextoAcceso = {
   ipPropia: () => Promise<boolean>
   /** Verificación DNS del rastreador: sí, no, o no se pudo saber. */
   buscador: () => Promise<'verificado' | 'falso' | 'desconocido'>
+  /** Reloj, para los tests. */
+  ahora?: number
   /** Inserta o escala el bloqueo; devuelve hasta cuándo, o null si falló. */
   bloquear: () => Promise<Date | null>
 }
@@ -177,6 +185,7 @@ export type ContextoAcceso = {
  *  5. Un buscador verificado pasa (bloquearlo una semana hunde el SEO); si el
  *     DNS no responde, no se bloquea: se rechaza.
  *  6. Cualquier otro ataque bloquea (24 h o 7 días) y ve la página de bloqueo.
+ *     Si ya tiene la semana casi entera por delante, ni siquiera se toca la base.
  *  7. Sin ataque, una IP bloqueada solo pasa por el login y por los
  *     endpoints de máquina; lo demás ve la página de bloqueo.
  */
@@ -199,6 +208,9 @@ export async function resolverAcceso(c: ContextoAcceso): Promise<ResultadoAcceso
       if (v === 'desconocido') {
         return c.vigente ? { accion: 'bloqueada', hasta: c.vigente, nuevo: false } : { accion: 'rechazar' }
       }
+    }
+    if (c.vigente && c.vigente.getTime() - (c.ahora ?? Date.now()) > RESTANTE_SIN_REESCRIBIR_SEC * 1000) {
+      return { accion: 'bloqueada', hasta: c.vigente, nuevo: false }
     }
     const hasta = await seguroAsync(c.bloquear, null)
     return { accion: 'bloqueada', hasta: hasta ?? c.vigente, nuevo: !c.vigente }

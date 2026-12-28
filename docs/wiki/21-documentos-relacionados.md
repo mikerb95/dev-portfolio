@@ -11,6 +11,7 @@ del código: verificar).
 | [plan-roadmap-2026-07](../plan-roadmap-2026-07.md) | Plan maestro: 11 etapas | Todas completas desde el 1 oct 2026 |
 | [plan-security-observability](../plan-security-observability.md) | Micro-SIEM | Fases 0-6 implementadas; honeypot a prueba de otras webs el 20 oct |
 | [plan-siem-multiproyecto](../plan-siem-multiproyecto.md) | Sensor portable e ingesta de terceros | Auditado, RF-609 a RF-611 planeados |
+| [plan-skill-micro-siem](../plan-skill-micro-siem.md) | Skill para instalar el micro-SIEM en otros proyectos | Fase 1 (corregir el motor) ✅; 2-6 planeadas |
 | [plan-analista-siem](../plan-analista-siem.md) | Analista de IA del SIEM | Fases 0-6 ✅ |
 | [plan-lab](../plan-lab.md), [plan-lab-fases-pendientes](../plan-lab-fases-pendientes.md) | LAB SENA | Completo (fase 5 k6 el 18 sep) |
 | [plan-implantacion](../plan-implantacion.md) | Implantación del módulo de load testing | Documento SENA |

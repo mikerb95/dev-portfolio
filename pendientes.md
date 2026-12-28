@@ -551,6 +551,19 @@ Queda:
       Borrador de 8 módulos listo en `docs/plan-capacitacion.md` ("Temario
       de 8 h"), sin aplicar: falta que Mike lo revise y lo pegue en el panel.
 
+### Skill del micro-SIEM para otros proyectos (`docs/plan-skill-micro-siem.md`, 28 dic 2026)
+
+Hecha la Fase 1: el motor de este sitio quedó corregido y con pruebas. Falta:
+
+- [ ] Aplicar la migración `0052` (un índice en `security_rollups`) en las dos
+      bases Turso. Sin ella todo funciona, solo se leen más filas.
+- [ ] Fases 2 a 6: motor portable y adaptadores, la skill, el reporte a
+      codebymike, el piloto y el artículo.
+- [ ] Decisiones de Mike: proyecto piloto, y precio y tiempo de respuesta del
+      soporte.
+- [ ] Hacia finales de enero de 2027: revisar los umbrales de anomalías con un
+      mes de tráfico real (se eligieron con una semana).
+
 ### SIEM multiproyecto (`docs/plan-siem-multiproyecto.md`)
 
 Fases 0 y 1 hechas (la 1 es el `waitUntil` del sensor, 6 oct 2026). Faltan las

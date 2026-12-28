@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   TTL_PRIMERA_RUTA_SEC,
   TTL_SEGUNDA_RUTA_SEC,
+  claveDeRed,
   diceSerBuscador,
   esRutaDeEntrada,
   esRutaDeMaquina,
@@ -66,6 +67,26 @@ describe('mismaRed', () => {
   })
 })
 
+describe('claveDeRed', () => {
+  it('IPv4: la dirección, también si llega mapeada en IPv6', () => {
+    expect(claveDeRed('190.1.2.3')).toBe('190.1.2.3')
+    expect(claveDeRed('::ffff:190.1.2.3')).toBe('190.1.2.3')
+  })
+  it('IPv6: el /64, se escriba como se escriba', () => {
+    for (const ip of ['2800:e2:0:1234::1', '2800:00e2:0000:1234:aaaa:bbbb:cccc:dddd', '2800:E2:0:1234::']) {
+      expect(claveDeRed(ip)).toBe('2800:e2:0:1234::/64')
+    }
+    expect(claveDeRed('2800:e2::1')).toBe('2800:e2:0:0::/64')
+  })
+  it('aplicarla dos veces da lo mismo', () => {
+    expect(claveDeRed(claveDeRed('2800:e2:0:1234::1'))).toBe('2800:e2:0:1234::/64')
+  })
+  it('lo que no es una IP vuelve igual', () => {
+    expect(claveDeRed('unknown')).toBe('unknown')
+    expect(claveDeRed('64:ff9b::1.2.3.4')).toBe('64:ff9b::1.2.3.4')
+  })
+})
+
 describe('rutas', () => {
   it('el login sigue abierto para una IP bloqueada', () => {
     for (const r of ['/login', '/entrar', '/api/auth/callback/github', '/api/auth/webauthn/options']) {
@@ -121,10 +142,22 @@ describe('resolverAcceso', () => {
   })
 
   it('una IP ya bloqueada que ataca otra ruta escala (vuelve a llamar a bloquear)', async () => {
-    const vigente = new Date('2029-01-01T00:00:00Z')
-    const c = ctx({ vigente })
+    const ahora = Date.parse('2029-01-01T00:00:00Z')
+    const c = ctx({ vigente: new Date(ahora + TTL_PRIMERA_RUTA_SEC * 1000), ahora })
     expect(await resolverAcceso(c)).toEqual({ accion: 'bloqueada', hasta: HASTA, nuevo: false })
     expect(c.bloquear).toHaveBeenCalledTimes(1)
+  })
+
+  it('con la semana casi entera por delante, un barrido no vuelve a escribir en la base', async () => {
+    const ahora = Date.parse('2029-01-01T00:00:00Z')
+    const vigente = new Date(ahora + TTL_SEGUNDA_RUTA_SEC * 1000 - 60_000)
+    const c = ctx({ vigente, ahora })
+    expect(await resolverAcceso(c)).toEqual({ accion: 'bloqueada', hasta: vigente, nuevo: false })
+    expect(c.bloquear).not.toHaveBeenCalled()
+    // Un día después sí: la reincidencia renueva la semana.
+    const despues = ctx({ vigente, ahora: ahora + 86_400_000 })
+    await resolverAcceso(despues)
+    expect(despues.bloquear).toHaveBeenCalledTimes(1)
   })
 
   it('si la escritura falla, el request se rechaza igual (sin fecha)', async () => {

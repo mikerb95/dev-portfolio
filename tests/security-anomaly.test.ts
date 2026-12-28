@@ -49,6 +49,24 @@ describe('detectSpikes', () => {
   })
 })
 
+describe('detectSpikes · donde antes era ciego', () => {
+  it('una categoría siempre en calma que salta a 500 es un pico', () => {
+    for (const base of [[0, 0, 0, 0, 0, 0], [2, 2, 2, 2, 2, 2]]) {
+      const [a] = detectSpikes([{ category: 'injection', observed: 500, baseline: base }])
+      expect(a?.zScore).toBeGreaterThan(400)
+    }
+  })
+  it('sin historia suficiente manda el volumen absoluto, y lo dice', () => {
+    expect(detectSpikes([{ category: 'x', observed: 49, baseline: [] }])).toHaveLength(0)
+    const [a] = detectSpikes([{ category: 'x', observed: 500, baseline: [3] }])
+    expect(a).toMatchObject({ kind: 'spike', zScore: null, observed: 500 })
+    expect(a!.detail).toContain('sin historia suficiente')
+  })
+  it('una hora normalmente movida no se vuelve anomalía por variar un poco', () => {
+    expect(detectSpikes([{ category: 'x', observed: 34, baseline: [28, 31, 30, 33, 29, 32] }])).toHaveLength(0)
+  })
+})
+
 describe('detectNewPatterns', () => {
   it('marca una ruta nueva muy sondeada', () => {
     const out = detectNewPatterns([{ path: '/cgi-bin/vuln', count: 25 }], new Set(['/', '/projects']))

@@ -4,18 +4,23 @@
 // Garantías (ver docs/plan-security-observability.md):
 //  - Fire-and-forget: registrar NUNCA bloquea ni retrasa la respuesta y NUNCA
 //    lanza (fail-open). Un fallo de Turso se traga silenciosamente.
+//  - La escritura sobrevive a la respuesta: se registra en `waitUntil` aquí
+//    mismo. Muchos endpoints llaman con `void recordSecurityEvent(...)`, y en
+//    Vercel una promesa suelta puede morir al congelarse la función.
 //  - Dedupe de ráfagas: un scan de 500 rutas del mismo origen no genera 500
-//    inserts. Colapsamos por (ip+ruleId) en una ventana de 1s, acumulando hits
-//    en una sola fila. Esto acota el coste de escritura bajo ataque.
+//    escrituras. Colapsamos por (ip+ruleId) en una ventana de 1s: un insert al
+//    abrirla y, si hubo más golpes, UN update al cerrarla con el total.
 
+import { waitUntil } from '@vercel/functions'
 import { sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { securityEvents } from '../../db/schema'
+import { isAuditCategory } from './audit'
 import type { Severity } from './classify'
-import { hashIp, truncate } from './redact'
+import { claveDeRed } from './bloqueo-politica'
+import { huellaDeRed } from './huella'
+import { truncate } from './redact'
 import { clientIp } from '../device-info'
-
-const IP_SALT = import.meta.env.SECURITY_IP_SALT as string | undefined
 
 // Más laxo que Classification: `category` es texto libre en el esquema, así que
 // el enforcement (bloqueos, rate limit) puede registrar categorías sintéticas
@@ -39,16 +44,35 @@ export type SecurityEventInput = {
   action?: 'logged' | 'rate_limited' | 'blocked' | 'honeypot'
 }
 
-// Ventana de deduplicación por (ip+ruleId). Mapa en memoria por instancia:
-// clave → { id de la fila abierta, timestamp de la primera escritura }.
+// Ventana de deduplicación por (ip+ruleId). Mapa en memoria por instancia.
 const DEDUPE_MS = 1_000
 const DEDUPE_MAX_KEYS = 5_000
-const dedupe = new Map<string, { rowId: number; at: number }>()
+
+type Rafaga = {
+  /** Cuándo se abrió la ventana (ms). */
+  at: number
+  /** Id de la fila abierta; null si el insert falló. */
+  fila: Promise<number | null>
+  /** Golpes contados en memoria que aún no están en la fila. */
+  pendientes: number
+  /** Escritura programada al cierre de la ventana. */
+  cierre: Promise<void> | null
+}
+const dedupe = new Map<string, Rafaga>()
 
 function pruneDedupe(now: number): void {
   if (dedupe.size <= DEDUPE_MAX_KEYS) return
   for (const [k, v] of dedupe) if (now - v.at >= DEDUPE_MS) dedupe.delete(k)
   if (dedupe.size > DEDUPE_MAX_KEYS) dedupe.clear()
+}
+
+/** Pide a la plataforma que no congele la función hasta que termine la escritura. */
+function mantenerViva(p: Promise<unknown>): void {
+  try {
+    waitUntil(p)
+  } catch {
+    // Fail-open: la promesa corre igual, solo sin garantía.
+  }
 }
 
 /** Construye los valores de fila a partir del input (parte pura del registro). */
@@ -57,7 +81,7 @@ export function buildEventRow(input: SecurityEventInput, at: Date) {
   return {
     at,
     ip: truncate(input.ip, 64),
-    ipHash: hashIp(input.ip, IP_SALT),
+    ipHash: huellaDeRed(input.ip),
     method: truncate(input.method, 12),
     path: truncate(input.path, 512)!,
     query: truncate(input.query, 200),
@@ -73,35 +97,70 @@ export function buildEventRow(input: SecurityEventInput, at: Date) {
   }
 }
 
+async function insertar(input: SecurityEventInput, at: number, hits = 1): Promise<number | null> {
+  const row = { ...buildEventRow(input, new Date(at)), hits }
+  const inserted = await db.insert(securityEvents).values(row).returning({ id: securityEvents.id })
+  return inserted[0]?.id ?? null
+}
+
+/** Al cerrarse la ventana, suma de una vez los golpes que se contaron en memoria. */
+async function cerrarRafaga(r: Rafaga, ultimo: SecurityEventInput): Promise<void> {
+  await new Promise((listo) => setTimeout(listo, Math.max(0, r.at + DEDUPE_MS - Date.now())))
+  const n = r.pendientes
+  r.pendientes = 0
+  r.cierre = null
+  const id = await r.fila
+  // Si la fila nunca se llegó a crear, los golpes no se pierden: abren la suya.
+  if (id === null) await insertar(ultimo, r.at, n)
+  else
+    await db
+      .update(securityEvents)
+      .set({ hits: sql`${securityEvents.hits} + ${n}` })
+      .where(sql`${securityEvents.id} = ${id}`)
+}
+
+async function registrar(input: SecurityEventInput): Promise<void> {
+  const now = Date.now()
+  // El rastro de auditoría no se colapsa: revelar dos credenciales en el mismo
+  // segundo son dos hechos con dos rutas distintas, y juntarlos borraba el segundo.
+  if (isAuditCategory(input.classification.category)) {
+    await insertar(input, now)
+    return
+  }
+
+  // Por red y no por dirección: en IPv6, rotar dentro del /64 daba una fila por golpe.
+  const key = `${input.ip ? claveDeRed(input.ip) : 'unknown'}:${input.classification.ruleId}`
+  pruneDedupe(now)
+  const abierta = dedupe.get(key)
+  if (abierta && now - abierta.at < DEDUPE_MS) {
+    abierta.pendientes++
+    if (!abierta.cierre) {
+      // El update va al cierre de la ventana y sin que nadie lo espere: quien
+      // registra con `await` no debe pagar ese segundo.
+      abierta.cierre = cerrarRafaga(abierta, input).catch(() => {})
+      mantenerViva(abierta.cierre)
+    }
+    return
+  }
+
+  // La ventana se abre ANTES de esperar el insert. Abriéndola después, los
+  // golpes que llegaban mientras tanto (justo los de una ráfaga) no la veían y
+  // cada uno insertaba su propia fila.
+  const fila = insertar(input, now).catch(() => null)
+  dedupe.set(key, { at: now, fila, pendientes: 0, cierre: null })
+  await fila
+}
+
 /**
  * Registra un evento de seguridad sin bloquear el request. Devuelve una promesa
- * que SIEMPRE resuelve (nunca rechaza) por si el llamador quiere encadenar con
- * context.waitUntil; lo normal es no esperarla.
+ * que SIEMPRE resuelve (nunca rechaza); lo normal es no esperarla. En una ráfaga
+ * resuelve enseguida: el recuento se escribe después, por su cuenta.
  */
-export async function recordSecurityEvent(input: SecurityEventInput): Promise<void> {
-  try {
-    const now = Date.now()
-    const at = new Date(now)
-    const key = `${input.ip ?? 'unknown'}:${input.classification.ruleId}`
-
-    pruneDedupe(now)
-    const open = dedupe.get(key)
-    if (open && now - open.at < DEDUPE_MS) {
-      // Ráfaga: incrementa hits en la fila abierta en vez de insertar otra.
-      await db
-        .update(securityEvents)
-        .set({ hits: sql`${securityEvents.hits} + 1` })
-        .where(sql`${securityEvents.id} = ${open.rowId}`)
-      return
-    }
-
-    const row = buildEventRow(input, at)
-    const inserted = await db.insert(securityEvents).values(row).returning({ id: securityEvents.id })
-    const rowId = inserted[0]?.id
-    if (typeof rowId === 'number') dedupe.set(key, { rowId, at: now })
-  } catch {
-    // Fail-open: el sensor jamás tumba el request.
-  }
+export function recordSecurityEvent(input: SecurityEventInput): Promise<void> {
+  // Fail-open: el sensor jamás tumba el request.
+  const p = registrar(input).catch(() => {})
+  mantenerViva(p)
+  return p
 }
 
 /**
@@ -110,8 +169,7 @@ export async function recordSecurityEvent(input: SecurityEventInput): Promise<vo
  * cuenta como amenaza en ninguna vista (ver lib/security/audit.ts).
  *
  * Quien llama la espera (`await`) a propósito: son acciones raras, el insert
- * es uno solo, y en una función serverless una promesa suelta puede morir
- * cuando se congela la instancia tras responder. Nunca lanza.
+ * es uno solo, y así el rastro queda escrito antes de responder. Nunca lanza.
  */
 export function recordAdminEvent(
   request: Request,

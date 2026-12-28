@@ -182,9 +182,23 @@ test.describe('volver a la sección del aviso', () => {
     await expect(page).toHaveURL('/admin')
     await page.goto(LOGIN)
     await expect(page).toHaveURL(SECCION)
+    // Ese salto depende de quién pregunta: en una caché mandaría al panel a
+    // cualquiera.
+    const salto = await page.request.get('/login', { maxRedirects: 0 })
+    expect(salto.status()).toBe(302)
+    expect(salto.headers()['cache-control']).toContain('no-store')
     // La puerta del portal de clientes sigue siendo alcanzable.
     await page.goto('/login?como=cliente')
     await expect(page.getByLabel('Correo electrónico')).toBeVisible()
+  })
+
+  test('registrar una llave vuelve a pedir la entrada, aunque la sesión siga abierta', async ({ page }) => {
+    await abrirSesion(page.context(), { haceDias: 1 })
+    page.on('dialog', (d) => d.accept())
+    await page.goto('/admin/passkeys')
+    await page.getByRole('button', { name: 'Añadir llave' }).click({ force: true })
+    await expect(page).toHaveURL('/login?reauth=1&callbackUrl=%2Fadmin%2Fpasskeys')
+    await expect(page.getByRole('button', { name: 'Continuar con GitHub' })).toBeVisible()
   })
 
   test('usar el panel le renueva el plazo a la cookie', async ({ page }) => {
@@ -242,8 +256,8 @@ test.describe('volver a la sección del aviso', () => {
 
     // El celular aún tiene su cookie, que se puede leer: /login no puede darla
     // por buena, porque el panel la va a rechazar.
-    await page.goto('/login?como=admin')
-    await expect(page.getByRole('button', { name: 'Continuar con GitHub' })).toBeVisible()
+    const login = await page.request.get('/login', { maxRedirects: 0 })
+    expect(login.status()).toBe(200)
 
     await page.goto(SECCION)
     await expect(page).toHaveURL(LOGIN)

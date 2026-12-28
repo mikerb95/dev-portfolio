@@ -1,0 +1,1 @@
+CREATE INDEX `security_rollups_bucket_at_idx` ON `security_rollups` (`bucket`,`at`);

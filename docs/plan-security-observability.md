@@ -534,6 +534,34 @@ Tests: `security-bloqueo-politica`, `security-bloqueo-ataque-db`,
 `security-rutas-propias`, `security-buscadores`, `security-alertas-bloqueo` y
 `e2e/bloqueo.spec.ts`.
 
+### Corrección del motor antes de llevarlo a otros proyectos ✅ IMPLEMENTADA (2026-12-28)
+
+Revisión completa previa a convertir el módulo en skill
+([`plan-skill-micro-siem.md`](plan-skill-micro-siem.md) §6 trae el resumen). Lo
+que cambió respecto a las fases de arriba:
+
+- **Fase 0**: las reglas pasan a ser datos y cada una declara si bloquea o solo
+  observa. El dedupe de "una escritura por segundo" perdía golpes cuando llegaban
+  a la vez y juntaba acciones de auditoría distintas; ahora una ráfaga es una
+  inserción y una actualización al cerrar, y la auditoría no se junta.
+- **Fases 1 y 2**: todo lo que se cuenta o bloquea por IP va por red (/64 en
+  IPv6).
+- **Fase 3**: la ventana evaluada son los últimos 60 minutos y no la hora cerrada;
+  la baseline cuenta como cero las horas sin eventos; el silencio por alerta
+  repetida es por categoría y no por tipo de anomalía.
+- La sal de los hashes se lee con `serverEnv` y al momento de usarla.
+
+Decidido y descartado: no se purga `security_rollups`, porque con el índice
+nuevo el historial no se recorre entero; y no se añade una columna de categoría a
+`security_anomalies`, porque entre el despliegue y la migración las alertas
+quedarían mudas.
+
+Migración `0052`: un índice, aditiva. Sin ella todo funciona igual, solo lee más
+filas.
+
+Tests nuevos: `security-events-db`, `security-anomaly-store`,
+`security-rollup-cron-db` y los casos de `tests/fixtures/micro-siem-casos.json`.
+
 ## Métricas y SLOs del módulo (los que se publican)
 
 | Métrica | Objetivo | Medición |

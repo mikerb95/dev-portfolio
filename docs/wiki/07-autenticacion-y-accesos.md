@@ -63,7 +63,8 @@ Archivos: [`auth.config.ts`](../../auth.config.ts),
 6. **`/login` con la sesión abierta** no la vuelve a pedir: sigue al panel. Lo
    decide contra la base (`sesionVigente`), con la misma regla del middleware; si
    una de las dos páginas mirara solo la cookie, una sesión revocada rebotaría
-   entre ambas sin fin. `?como=cliente` se lo salta para llegar al portal.
+   entre ambas sin fin. Se lo saltan `?como=cliente`, para llegar al portal, y
+   `?reauth=1`, para volver a entrar antes de registrar una llave.
 
 Artículo: `/notes/sesiones-revocables-sobre-jwt-stateless`.
 

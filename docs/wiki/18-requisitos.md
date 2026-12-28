@@ -193,6 +193,7 @@ Para regenerar esta tabla, ver el script descrito en
 | RF-612 | Rastro de auditoría del panel, separado de las amenazas | implementado | alta | src/lib/security/audit.ts (AUDIT_CATEGORIES), src/lib/security/events.ts (recordAdminEvent), src/pages/admin/security.astro, src/pages/security.astro, src/lib/p |
 | RF-613 | Analista de IA del micro-SIEM con aprobación humana | implementado | media | src/lib/analista/ (bucle.ts: bucle propio con pausa ante bloquear_origen |
 | RF-614 | Bloqueo inmediato por ataque: 24 h a la primera ruta, 7 días a la segunda | implementado | alta | src/lib/security/bloqueo-politica.ts, src/lib/security/bloqueo-ataque.ts, src/lib/security/buscadores.ts, src/middleware.ts |
+| RF-615 | Skill para instalar el micro-SIEM en cualquier proyecto | planeado | alta | docs/plan-skill-micro-siem.md |
 
 ### Sistema
 

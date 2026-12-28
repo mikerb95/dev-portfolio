@@ -2,7 +2,9 @@
 
 Plan: [`docs/plan-security-observability.md`](../plan-security-observability.md)
 (fases 0-6 implementadas, jul 2026). Multiproyecto (pendiente):
-[`docs/plan-siem-multiproyecto.md`](../plan-siem-multiproyecto.md). Artículos:
+[`docs/plan-siem-multiproyecto.md`](../plan-siem-multiproyecto.md). Skill para
+instalarlo en otros proyectos (planeada; el motor ya se corrigió para eso):
+[`docs/plan-skill-micro-siem.md`](../plan-skill-micro-siem.md). Artículos:
 `/notes/construyendo-un-micro-siem-para-mi-portfolio`,
 `/notes/bloqueo-escalado-de-ips-sin-desconectarme-a-mi-mismo`,
 `/notes/una-vitrina-de-seguridad-no-puede-mentir-ni-por-accidente`.
@@ -34,6 +36,16 @@ Vercel (DDoS automático + WAF con 3 reglas propias, gestionadas con `vercel fir
 - Función pura que decide si un request es hostil y con qué categoría y
   severidad. Síncrona y no-op para el ~99 % del tráfico; la escritura en
   `security_events` es fire-and-forget (latencia del sensor, RNF-11).
+- Las reglas son **datos** (`REGLAS`), no código: campo que miran, patrones,
+  severidad y si **bloquean**. Una regla puede solo **observar** (severidad baja,
+  la petición sigue): es para lo que un visitante legítimo también puede pedir,
+  como un enlace viejo a un `.php`. `crearClasificador` las adapta por proyecto.
+- Mira la petición ya descifrada (varias capas, tramo a tramo) y algunas
+  cabeceras que se usan para inyectar. **No inspecciona el cuerpo.**
+- `tests/fixtures/micro-siem-casos.json` son los casos compartidos: ataques, lo
+  que solo se observa y visitantes legítimos. Regla nueva, caso nuevo.
+- Una ráfaga del mismo origen y regla cuesta **dos escrituras**, tenga los golpes
+  que tenga. La auditoría no se junta nunca.
 - Las IP se guardan también como **hash con sal** (`SECURITY_IP_SALT`) para lo
   que se publica (RNF-05).
 
@@ -67,6 +79,12 @@ Vercel (DDoS automático + WAF con 3 reglas propias, gestionadas con `vercel fir
 
 ### 3. Blocklist y honeypots (`security/blocklist.ts`, `honeypot.ts`)
 
+- **La unidad es la red, no la dirección** (`claveDeRed`): IPv4 exacta, IPv6 por
+  /64, porque con IPv6 se estrena dirección en cada petición. Vale para bloquear,
+  desbloquear, el historial y los límites de tasa. Las filas viejas con una IPv6
+  exacta siguen valiendo hasta que venzan.
+- Un origen con la semana casi entera por delante no se vuelve a escribir: un
+  escáner bloqueado que insiste no debe costar escrituras.
 - Tabla `blocked_ips`, TTL **obligatorio** (RNF-04: sin bloqueos eternos). El
   cron (`autoblock.ts`) queda de respaldo con el escalado 1 h → 1 día → 7 días
   para ráfagas de severidad alta, y también excluye las IPs propias.
@@ -100,14 +118,19 @@ peligro" (`deferUntil`). Sobrevive a redeploys (RNF-10).
 
 - Cron `security-rollup` (~15 min, cron-job.org): agrega a `security_rollups`,
   detecta anomalías (`security/anomaly.ts`: picos por **z-score** con umbral 3,
-  patrones nuevos, anomalías geográficas) con anti-fatiga por tipo, y aplica
-  **auto-block** de respaldo (`autoblock.ts`).
+  patrones nuevos, anomalías geográficas) y aplica **auto-block** de respaldo
+  (`autoblock.ts`).
+- Evalúa los **últimos 60 minutos corridos**, no la hora cerrada, contra la misma
+  hora de cada día con historia (cero donde no hubo nada). Sin historia
+  suficiente manda el volumen absoluto.
+- Anti-fatiga por **categoría**: un pico abierto no calla el de otra, y el mismo
+  vuelve a avisar si triplica lo ya avisado.
 - Las alertas dicen si hubo respuesta: cada ruta nueva indica cuántos de sus
   orígenes quedaron bloqueados, y un resumen cuenta los bloqueos de la hora por
   duración y las IPs que atacaron sin quedar bloqueadas. Los hits de IPs ya
   bloqueadas (`blocklist`) no disparan alertas de picos, rutas ni países.
 - **Bloqueo masivo** desde el panel con protección del operador (nunca incluye
-  IPs propias).
+  IPs propias ni orígenes que solo tienen eventos de severidad baja).
 - **Purga de retención** de eventos y checks crudos (RNF-16).
 
 ### 6. Auditoría ≠ amenaza

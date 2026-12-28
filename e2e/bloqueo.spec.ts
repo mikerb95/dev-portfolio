@@ -91,4 +91,30 @@ test.describe('bloqueo inmediato por ataque', () => {
     expect(r.status()).toBe(403)
     expect(await duracionDias(escaner)).toBe(1)
   })
+
+  test('un enlace viejo a un .php se registra, pero no le cierra el sitio a nadie', async ({ request }) => {
+    const cliente = ip(60)
+    const r = await request.get('/contacto.php', { headers: cliente })
+    expect(r.status()).toBe(404)
+    expect(await duracionDias(cliente)).toBeNull()
+    expect((await request.get('/', { headers: cliente })).status()).toBe(200)
+    await expect
+      .poll(async () => {
+        const { rows } = await db.execute({
+          sql: `SELECT severity FROM security_events WHERE ip = ? AND path = '/contacto.php'`,
+          args: [cliente['x-forwarded-for']!],
+        })
+        return rows[0]?.severity
+      })
+      .toBe('low')
+  })
+
+  test('en IPv6, estrenar dirección dentro de la misma red no esquiva el bloqueo', async ({ request }) => {
+    const red = `2001:db8:${Math.floor(Math.random() * 65_535).toString(16)}:7`
+    const desde = (n: number) => ({ 'x-forwarded-for': `${red}::${n}` })
+    expect((await request.get('/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php', { headers: desde(1) })).status()).toBe(403)
+    expect((await request.get('/', { headers: desde(2) })).status()).toBe(403)
+    const otra = { 'x-forwarded-for': `${red.replace(/7$/, '8')}::1` }
+    expect((await request.get('/', { headers: otra })).status()).toBe(200)
+  })
 })

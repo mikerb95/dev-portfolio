@@ -7,6 +7,14 @@ Continúa `docs/plan-security-observability.md` (Fases 0-6, implementadas entre
 el 9 y el 10 de julio de 2026), que construyó el micro-SIEM para **este** sitio.
 Este plan lo abre a los demás proyectos sin mover la factura de Vercel.
 
+**Actualización del 28 dic 2026.** La instalación en otros proyectos pasa a la
+skill de [`plan-skill-micro-siem.md`](plan-skill-micro-siem.md), y eso cambia dos
+cosas de aquí: cada proyecto tendrá el sistema completo (detecta, bloquea y avisa
+solo), no un sensor que únicamente reporta (§4 y RF-609); y lo que se envía son
+**anomalías críticas**, no lotes de eventos, y solo si el proyecto lo eligió. La
+ingesta (§5), el alcance de los datos (§6) y la duda de la lista de bloqueo
+compartida (§7) siguen vigentes como están escritos.
+
 ## 1. El problema
 
 El micro-SIEM actual solo ve `codebymike.net`, y lo ve por dos puertas, las dos

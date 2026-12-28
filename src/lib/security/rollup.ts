@@ -1,11 +1,17 @@
 // Agregación de eventos crudos en rollups horarios/diarios. Los rollups
 // alimentan los dashboards (sin escanear millones de filas crudas) y son la
 // baseline para la detección de anomalías. Ver docs/plan-security-observability.
+//
+// Costo: el cron corre cada pocos minutos y Turso factura filas ESCANEADAS. Por
+// eso la detección hace dos lecturas y no una por pregunta: los eventos de la
+// última hora (`leerVentana`) y los rollups horarios del último mes
+// (`leerHistorial`). Todo lo demás se calcula de ahí con funciones puras.
 
-import { and, gte, inArray, lt, notInArray, sql } from 'drizzle-orm'
+import { and, gte, lt, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { blockedIps, securityEvents, securityRollups } from '../../db/schema'
-import { AUDIT_CATEGORIES, isAuditCategory } from './audit'
+import { isAuditCategory } from './audit'
+import { claveDeRed } from './bloqueo-politica'
 
 export type RawEvent = {
   ip: string | null
@@ -13,6 +19,8 @@ export type RawEvent = {
   category: string
   country: string | null
   hits: number
+  severity?: string
+  ruleId?: string | null
 }
 
 export type CategoryAgg = {
@@ -79,7 +87,8 @@ export const floorHour = (t: number): number => Math.floor(t / HOUR_MS) * HOUR_M
 /** Inicio del día (UTC) que contiene `t` (ms). */
 export const floorDay = (t: number): number => Math.floor(t / DAY_MS) * DAY_MS
 
-async function readRawWindow(fromMs: number, toMs: number): Promise<RawEvent[]> {
+/** Eventos crudos de [fromMs, toMs). */
+export async function leerVentana(fromMs: number, toMs: number): Promise<RawEvent[]> {
   const rows = await db
     .select({
       ip: securityEvents.ip,
@@ -87,6 +96,8 @@ async function readRawWindow(fromMs: number, toMs: number): Promise<RawEvent[]> 
       category: securityEvents.category,
       country: securityEvents.country,
       hits: securityEvents.hits,
+      severity: securityEvents.severity,
+      ruleId: securityEvents.ruleId,
     })
     .from(securityEvents)
     .where(and(gte(securityEvents.at, new Date(fromMs)), lt(securityEvents.at, new Date(toMs))))
@@ -114,184 +125,188 @@ async function writeRollups(bucket: 'hour' | 'day', atMs: number, aggs: Category
 }
 
 /**
- * Materializa el rollup de la hora ya cerrada (la anterior a `now`) y del día
- * en curso. Devuelve los agregados por categoría de esa hora (para anomalías).
+ * Materializa el rollup de la hora ya cerrada (la anterior a `now`) y del día en
+ * curso. La detección NO usa esta hora: mira los últimos 60 minutos corridos
+ * (ver `security-rollup.ts`), para no enterarse de un ataque una hora tarde.
  */
-export async function storeRollups(now = Date.now()): Promise<CategoryAgg[]> {
+export async function storeRollups(now = Date.now()): Promise<void> {
   const hourStart = floorHour(now) - HOUR_MS
-  const hourAggs = aggregateByCategory(await readRawWindow(hourStart, hourStart + HOUR_MS))
-  await writeRollups('hour', hourStart, hourAggs)
+  await writeRollups('hour', hourStart, aggregateByCategory(await leerVentana(hourStart, hourStart + HOUR_MS)))
 
   const dayStart = floorDay(now)
-  const dayAggs = aggregateByCategory(await readRawWindow(dayStart, dayStart + DAY_MS))
-  await writeRollups('day', dayStart, dayAggs)
-
-  return hourAggs
+  await writeRollups('day', dayStart, aggregateByCategory(await leerVentana(dayStart, dayStart + DAY_MS)))
 }
 
-/**
- * Baseline por categoría: cuenta de eventos en la MISMA hora-del-día durante los
- * últimos `days`, leída de los rollups horarios. Devuelve Map<categoría, series>.
- */
-export async function hourlyBaselines(
-  hourOfDayUtc: number,
-  now = Date.now(),
-  days = 30
-): Promise<Map<string, number[]>> {
-  const from = new Date(floorHour(now) - days * DAY_MS)
-  // Excluye la hora YA CERRADA que estamos evaluando (su rollup ya se escribió),
-  // para no meter la observación actual dentro de su propia baseline.
-  const before = new Date(floorHour(now) - HOUR_MS)
-  const rows = await db
-    .select({ category: securityRollups.category, count: securityRollups.count, at: securityRollups.at })
+// ── Historial (la baseline) ─────────────────────────────────────────────────
+
+export type FilaHistorial = {
+  /** Inicio de la hora, en ms. */
+  at: number
+  category: string
+  count: number
+  topPath: string | null
+  topCountry: string | null
+}
+
+export const DIAS_BASELINE = 30
+
+/** Rollups horarios del último mes, sin las horas que pisa la ventana evaluada. */
+export async function leerHistorial(now = Date.now(), dias = DIAS_BASELINE): Promise<FilaHistorial[]> {
+  const filas = await db
+    .select({
+      at: securityRollups.at,
+      category: securityRollups.category,
+      count: securityRollups.count,
+      topPath: securityRollups.topPath,
+      topCountry: securityRollups.topCountry,
+    })
     .from(securityRollups)
     .where(
       and(
         sql`${securityRollups.bucket} = 'hour'`,
-        gte(securityRollups.at, from),
-        lt(securityRollups.at, before),
-        sql`cast(strftime('%H', ${securityRollups.at}, 'unixepoch') as integer) = ${hourOfDayUtc}`
+        gte(securityRollups.at, new Date(floorHour(now) - dias * DAY_MS)),
+        // La ventana de 60 minutos toca la hora en curso y la anterior: si
+        // entraran en la baseline, el ataque se compararía consigo mismo.
+        lt(securityRollups.at, new Date(floorHour(now) - HOUR_MS))
       )
     )
-  const map = new Map<string, number[]>()
-  for (const r of rows) {
-    const arr = map.get(r.category) ?? []
-    arr.push(r.count)
-    map.set(r.category, arr)
+  return filas.map((f) => ({ ...f, at: f.at.getTime() }))
+}
+
+/**
+ * Serie por categoría de la MISMA hora del día en cada día de historia, con cero
+ * donde no hubo eventos (pura). Los ceros importan: antes solo se guardaban las
+ * horas con actividad, así que una categoría que aparece una vez al mes tenía
+ * una media igual a ese único día y su regreso nunca parecía raro.
+ *
+ * `dias` son los días de historia que hay de verdad: con el sistema recién
+ * instalado, rellenar un mes de ceros convertiría la primera visita en alerta.
+ */
+export function seriesPorHora(
+  historial: FilaHistorial[],
+  now = Date.now(),
+  maxDias = DIAS_BASELINE
+): { dias: number; series: Map<string, number[]> } {
+  const series = new Map<string, number[]>()
+  if (historial.length === 0) return { dias: 0, series }
+  // La hora que contiene el centro de la ventana de los últimos 60 minutos.
+  const hora = floorHour(now - HOUR_MS / 2)
+  const primera = Math.min(...historial.map((f) => f.at))
+  const dias = Math.min(maxDias, Math.floor((hora - primera) / DAY_MS))
+  if (dias < 1) return { dias: 0, series }
+  for (const f of historial) {
+    const atras = (hora - f.at) / DAY_MS
+    if (!Number.isInteger(atras) || atras < 1 || atras > dias) continue
+    const serie = series.get(f.category) ?? Array<number>(dias).fill(0)
+    serie[atras - 1]! += f.count
+    series.set(f.category, serie)
   }
-  return map
+  return { dias, series }
 }
 
-/** Países vistos históricamente como top de un rollup (para geo-anomalías). */
-export async function knownCountries(now = Date.now(), days = 30): Promise<Set<string>> {
-  const from = new Date(floorHour(now) - days * DAY_MS)
-  const before = new Date(floorHour(now) - HOUR_MS) // excluye la hora evaluada
-  const rows = await db
-    .select({ c: securityRollups.topCountry })
-    .from(securityRollups)
-    .where(and(gte(securityRollups.at, from), lt(securityRollups.at, before), sql`${securityRollups.topCountry} is not null`))
-  return new Set(rows.map((r) => r.c).filter((c): c is string => !!c))
+/** Baseline de una categoría: su serie, o ceros si nunca se vio a esta hora. */
+export function baselineDe(h: { dias: number; series: Map<string, number[]> }, category: string): number[] {
+  return h.series.get(category) ?? Array<number>(h.dias).fill(0)
 }
 
-/** Rutas más sondeadas en la hora ya cerrada (para patrones nuevos). */
-export async function currentTopPaths(now = Date.now(), limit = 20): Promise<{ path: string; count: number }[]> {
-  const hourStart = floorHour(now) - HOUR_MS
-  const rows = await db
-    .select({ path: securityEvents.path, count: sql<number>`coalesce(sum(${securityEvents.hits}), 0)` })
-    .from(securityEvents)
-    .where(
-      and(
-        gte(securityEvents.at, new Date(hourStart)),
-        lt(securityEvents.at, new Date(hourStart + HOUR_MS)),
-        // Mismo criterio que aggregateByCategory: la baseline de rutas sale de
-        // los rollups, que ya excluyen la auditoría, así que sin esto cada
-        // acción del panel aparecería como "patrón nuevo". Tampoco cuentan los
-        // hits de IPs YA bloqueadas (category='blocklist'): un escáner que
-        // sigue barriendo tras su 403 generaba avisos de "ruta nueva" que
-        // parecían ataques sin respuesta, cuando ya estaba fuera.
-        notInArray(securityEvents.category, [...AUDIT_CATEGORIES, 'blocklist'])
-      )
-    )
-    .groupBy(securityEvents.path)
-    .orderBy(sql`2 desc`)
-    .limit(limit)
-  return rows.map((r) => ({ path: r.path, count: Number(r.count) }))
+const conocidos = (historial: FilaHistorial[], campo: 'topPath' | 'topCountry') =>
+  new Set(historial.map((f) => f[campo]).filter((x): x is string => !!x))
+
+/** Países y rutas que ya fueron los más frecuentes de alguna hora (pura). */
+export const paisesConocidos = (h: FilaHistorial[]) => conocidos(h, 'topCountry')
+export const rutasConocidas = (h: FilaHistorial[]) => conocidos(h, 'topPath')
+
+// ── Ventana evaluada ────────────────────────────────────────────────────────
+
+// Los hits de IPs YA bloqueadas no son un ataque nuevo: son la defensa
+// funcionando. Un escáner que sigue barriendo tras su 403 generaba avisos de
+// "ruta nueva" que parecían ataques sin respuesta, cuando ya estaba fuera. La
+// auditoría queda fuera por lo mismo que en aggregateByCategory.
+const esAtaqueNuevo = (e: RawEvent) => e.category !== 'blocklist' && !isAuditCategory(e.category)
+
+function sumar<T extends string>(eventos: RawEvent[], clave: (e: RawEvent) => string | null, nombre: T) {
+  const pesos = new Map<string, number>()
+  for (const e of eventos) {
+    const k = clave(e)
+    if (k) pesos.set(k, (pesos.get(k) ?? 0) + (e.hits > 0 ? e.hits : 1))
+  }
+  return [...pesos]
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, count]) => ({ [nombre]: k, count }) as Record<T, string> & { count: number })
 }
 
-/** Rutas vistas como top histórico (baseline acotada para patrones nuevos). */
-export async function knownTopPaths(now = Date.now(), days = 30): Promise<Set<string>> {
-  const from = new Date(floorHour(now) - days * DAY_MS)
-  const before = new Date(floorHour(now) - HOUR_MS) // excluye la hora evaluada
-  const rows = await db
-    .select({ p: securityRollups.topPath })
-    .from(securityRollups)
-    .where(and(gte(securityRollups.at, from), lt(securityRollups.at, before), sql`${securityRollups.topPath} is not null`))
-  return new Set(rows.map((r) => r.p).filter((p): p is string => !!p))
+/** Rutas más sondeadas de la ventana (pura). */
+export function rutasDeVentana(eventos: RawEvent[], limite = 20): { path: string; count: number }[] {
+  return sumar(eventos.filter(esAtaqueNuevo), (e) => e.path, 'path').slice(0, limite)
 }
 
-/** Top de países por eventos high/critical en la hora ya cerrada (para geo). */
-export async function currentGeoTop(now = Date.now()): Promise<{ country: string; count: number }[]> {
-  const hourStart = floorHour(now) - HOUR_MS
-  const rows = await db
-    .select({ country: securityEvents.country, count: sql<number>`coalesce(sum(${securityEvents.hits}), 0)` })
-    .from(securityEvents)
-    .where(
-      and(
-        gte(securityEvents.at, new Date(hourStart)),
-        lt(securityEvents.at, new Date(hourStart + HOUR_MS)),
-        sql`${securityEvents.severity} in ('high','critical')`,
-        sql`${securityEvents.category} <> 'blocklist'`,
-        sql`${securityEvents.country} is not null`
-      )
-    )
-    .groupBy(securityEvents.country)
-    .orderBy(sql`2 desc`)
-  return rows
-    .filter((r): r is { country: string; count: number } => !!r.country)
-    .map((r) => ({ country: r.country, count: Number(r.count) }))
+/** Países de la ventana por eventos de severidad alta o crítica (pura). */
+export function paisesDeVentana(eventos: RawEvent[]): { country: string; count: number }[] {
+  return sumar(
+    eventos.filter((e) => esAtaqueNuevo(e) && (e.severity === 'high' || e.severity === 'critical')),
+    (e) => e.country,
+    'country'
+  )
 }
 
 export type EstadoRuta = { ips: number; bloqueadas: number }
 
 export type EstadoBloqueos = {
-  /** Por ruta de la hora cerrada: orígenes distintos y cuántos tienen bloqueo vigente. */
+  /** Por ruta de la ventana: orígenes distintos y cuántos tienen bloqueo vigente. */
   porRuta: Map<string, EstadoRuta>
-  /** IPs que atacaron en la hora cerrada (sin contar lo pedido por otra página). */
+  /** Orígenes que atacaron en la ventana (sin lo pedido por otra página ni lo que solo se observa). */
   atacantes: number
-  /** De ellas, cuántas NO tienen bloqueo vigente ahora (mías, buscadores, fallos). */
+  /** De ellos, cuántos NO tienen bloqueo vigente ahora (míos, buscadores, fallos). */
   sinBloqueo: number
   /** Bloqueos automáticos por ataque creados en la última hora, por duración. */
   nuevos24h: number
   nuevos7d: number
 }
 
+/** Cruza la ventana con las redes bloqueadas (pura). */
+export function cruzarBloqueos(
+  eventos: RawEvent[],
+  bloqueadas: Set<string>,
+  categorias: readonly string[]
+): Pick<EstadoBloqueos, 'porRuta' | 'atacantes' | 'sinBloqueo'> {
+  const porRuta = new Map<string, Set<string>>()
+  const atacantes = new Set<string>()
+  for (const e of eventos) {
+    if (!categorias.includes(e.category)) continue
+    const red = e.ip ? claveDeRed(e.ip) : null
+    const ruta = porRuta.get(e.path) ?? new Set<string>()
+    if (red) ruta.add(red)
+    porRuta.set(e.path, ruta)
+    if (red && e.severity !== 'low' && e.ruleId !== 'honeypot.navegador') atacantes.add(red)
+  }
+  const cuantas = (redes: Set<string>) => [...redes].filter((r) => bloqueadas.has(r)).length
+  return {
+    porRuta: new Map([...porRuta].map(([p, redes]) => [p, { ips: redes.size, bloqueadas: cuantas(redes) }])),
+    atacantes: atacantes.size,
+    sinBloqueo: atacantes.size - cuantas(atacantes),
+  }
+}
+
 /**
- * Qué pasó con los atacantes de la hora cerrada: cuántos quedaron bloqueados y
- * por cuánto. Alimenta las alertas del cron, que antes decían "ruta sondeada N
+ * Qué pasó con los atacantes de la ventana: cuántos quedaron bloqueados y por
+ * cuánto. Alimenta las alertas del cron, que antes decían "ruta sondeada N
  * veces" sin aclarar si hubo respuesta, y eso se leía como un ataque libre.
  */
-export async function estadoBloqueos(now = Date.now(), categorias: string[]): Promise<EstadoBloqueos> {
-  const hourStart = floorHour(now) - HOUR_MS
-  const ahora = Math.floor(now / 1000)
-  const enHora = and(
-    gte(securityEvents.at, new Date(hourStart)),
-    lt(securityEvents.at, new Date(hourStart + HOUR_MS)),
-    inArray(securityEvents.category, categorias)
-  )
-  const bloqueada = sql`${securityEvents.ip} in (select ip from blocked_ips where expires_at > ${ahora})`
-
-  const [rutas, [totales], [nuevos]] = await Promise.all([
-    db
-      .select({
-        path: securityEvents.path,
-        ips: sql<number>`count(distinct ${securityEvents.ip})`,
-        bloqueadas: sql<number>`count(distinct case when ${bloqueada} then ${securityEvents.ip} end)`,
-      })
-      .from(securityEvents)
-      .where(enHora)
-      .groupBy(securityEvents.path),
-    db
-      .select({
-        atacantes: sql<number>`count(distinct ${securityEvents.ip})`,
-        sinBloqueo: sql<number>`count(distinct case when not (${bloqueada}) then ${securityEvents.ip} end)`,
-      })
-      .from(securityEvents)
-      .where(and(enHora, sql`${securityEvents.severity} <> 'low'`, sql`coalesce(${securityEvents.ruleId}, '') <> 'honeypot.navegador'`)),
-    db
-      .select({
-        d1: sql<number>`coalesce(sum(case when ${blockedIps.expiresAt} - ${blockedIps.createdAt} <= 172800 then 1 else 0 end), 0)`,
-        d7: sql<number>`coalesce(sum(case when ${blockedIps.expiresAt} - ${blockedIps.createdAt} > 172800 then 1 else 0 end), 0)`,
-      })
-      .from(blockedIps)
-      .where(and(gte(blockedIps.createdAt, new Date(now - HOUR_MS)), sql`${blockedIps.ruleId} like 'ataque.%'`)),
-  ])
-
+export async function estadoBloqueos(
+  eventos: RawEvent[],
+  categorias: readonly string[],
+  now = Date.now()
+): Promise<EstadoBloqueos> {
+  const filas = await db
+    .select({ ip: blockedIps.ip, creado: blockedIps.createdAt, vence: blockedIps.expiresAt, regla: blockedIps.ruleId })
+    .from(blockedIps)
+    .where(sql`${blockedIps.expiresAt} > ${Math.floor(now / 1000)}`)
+  const nuevos = filas.filter((f) => f.creado.getTime() >= now - HOUR_MS && f.regla?.startsWith('ataque.'))
+  const cortos = nuevos.filter((f) => f.vence.getTime() - f.creado.getTime() <= 2 * DAY_MS).length
   return {
-    porRuta: new Map(rutas.map((r) => [r.path, { ips: Number(r.ips), bloqueadas: Number(r.bloqueadas) }])),
-    atacantes: Number(totales?.atacantes ?? 0),
-    sinBloqueo: Number(totales?.sinBloqueo ?? 0),
-    nuevos24h: Number(nuevos?.d1 ?? 0),
-    nuevos7d: Number(nuevos?.d7 ?? 0),
+    ...cruzarBloqueos(eventos, new Set(filas.map((f) => claveDeRed(f.ip))), categorias),
+    nuevos24h: cortos,
+    nuevos7d: nuevos.length - cortos,
   }
 }
 

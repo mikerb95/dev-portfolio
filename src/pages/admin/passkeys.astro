@@ -105,7 +105,7 @@ const items = rows.map((r) => ({
           // mismo, así que reconfirmar es un rodeo de un clic.
           if (err.reauth) {
             if (confirm(`${err.error}\n\n¿Ir a iniciar sesión ahora?`)) {
-              window.location.href = '/login?callbackUrl=%2Fadmin%2Fpasskeys'
+              window.location.href = '/login?reauth=1&callbackUrl=%2Fadmin%2Fpasskeys'
               return
             }
             addBtn.disabled = false
