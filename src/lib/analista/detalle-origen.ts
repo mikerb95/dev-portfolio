@@ -11,6 +11,7 @@ import { db } from '../../db'
 import { blockedIps, securityEvents } from '../../db/schema'
 import { AUDIT_CATEGORIES } from '../security/audit'
 import { isAllowlisted } from '../security/blocklist'
+import { claveDeRed } from '../security/bloqueo-politica'
 
 // La misma ventana máxima que pueden pedir las herramientas del agente: con
 // menos, el humano decidiría viendo menos de lo que vio el agente.
@@ -52,7 +53,7 @@ export async function detalleOrigen(ip: string, ahora = new Date()): Promise<Det
   const [bloqueo] = await db
     .select({ hasta: blockedIps.expiresAt, veces: blockedIps.hits })
     .from(blockedIps)
-    .where(eq(blockedIps.ip, ip))
+    .where(eq(blockedIps.ip, claveDeRed(ip)))
     .limit(1)
 
   const iso = (s: number | null | undefined) => (s ? new Date(Number(s) * 1000).toISOString() : null)

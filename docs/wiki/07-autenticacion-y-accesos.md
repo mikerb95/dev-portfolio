@@ -40,17 +40,30 @@ Archivos: [`auth.config.ts`](../../auth.config.ts),
    challenges son de un solo uso (`webauthn_challenges`). Registrar una llave
    exige **login reciente**, porque una llave registrada con un JWT robado
    sobreviviría a la revocación.
-3. **Callback** a `/entrar`: interstitial que valida y redirige.
+3. **Callback** a `/entrar?next=<sección>`: interstitial que valida y sigue a la
+   sección que se pidió (la de un aviso de ntfy, por ejemplo) o a `/admin`.
+   `next` solo admite rutas del panel
+   ([`destino-panel.ts`](../../src/lib/destino-panel.ts)); sin ese filtro sería un
+   redirector abierto.
 4. **En cada request a `/admin`** el middleware:
    - revalida la allowlist (defensa en profundidad);
    - registra el dispositivo (`sid` del JWT o cookie `device_id`) en
      `admin_sessions`;
-   - si la sesión fue **revocada** desde `/admin/sessions`, borra las cookies y
-     manda a `/entrar?revoked=1`;
+   - si la sesión fue **revocada** desde `/admin/sessions` o venció, borra las
+     cookies y manda a `/login`, nunca a `/entrar`;
+   - si sigue viva, renueva la cookie como mucho una vez al día
+     ([`auth-cookies.ts`](../../src/lib/auth-cookies.ts)): `auth-astro` descarta la
+     renovación de Auth.js y sin esto vencía a los 30 días del login;
    - si **no puede consultar** si fue revocada (Turso caído), responde **503**.
      Es la excepción deliberada al fail-open: es autorización, no
      observabilidad. **No "arreglarla" de vuelta a fail-open.** Única excepción:
      las rutas de la sustentación (viven en Redis).
+5. **Duración**: 30 días sin uso (`SESION_ADMIN_DIAS`), la misma cifra para la
+   cookie y para la fila de `admin_sessions`.
+6. **`/login` con la sesión abierta** no la vuelve a pedir: sigue al panel. Lo
+   decide contra la base (`sesionVigente`), con la misma regla del middleware; si
+   una de las dos páginas mirara solo la cookie, una sesión revocada rebotaría
+   entre ambas sin fin. `?como=cliente` se lo salta para llegar al portal.
 
 Artículo: `/notes/sesiones-revocables-sobre-jwt-stateless`.
 

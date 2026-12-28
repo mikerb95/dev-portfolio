@@ -449,7 +449,7 @@ const fmtTtl = (sec: number) => (sec < 3600 ? `${Math.round(sec / 60)}min` : sec
       btn.addEventListener('click', async () => {
         const ttlSec = Number(btn.dataset.bulkTtl)
         const label = ttlSec === 604800 ? '1 semana' : '24 horas'
-        if (!confirm(`Se bloquearán TODAS las IPs con eventos de seguridad de los últimos 7 días (cualquier severidad) durante ${label}. Tu IP actual, las de sesiones admin abiertas y las de la allowlist quedan a salvo. ¿Continuar?`)) return
+        if (!confirm(`Se bloquearán TODAS las IPs con eventos de amenaza de los últimos 7 días (severidad media o más) durante ${label}. Tu IP actual, las de sesiones admin abiertas y las de la allowlist quedan a salvo. ¿Continuar?`)) return
         const buttons = document.querySelectorAll<HTMLButtonElement>('.bulk-block-btn')
         buttons.forEach((b) => (b.disabled = true))
         try {

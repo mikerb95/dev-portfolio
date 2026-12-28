@@ -26,7 +26,7 @@ El middleware del panel, que ya validaba sesión y allowlist en cada request, ah
 Un registro de sesiones ingenuo mete un *write* a la base de datos en cada navegación. El mío separa los dos caminos:
 
 - **Lectura en cada request** - barata, y es lo que hace que revocar una sesión tenga efecto inmediato: el dispositivo revocado pierde el acceso en su siguiente clic, se le borra el JWT y vuelve al login.
-- **Escritura con throttle** - `lastSeen` solo se reescribe si el registro tiene más de 5 minutos. Para una ventana de expiración de 24 horas, una precisión de ±5 minutos es irrelevante.
+- **Escritura con throttle** - `lastSeen` solo se reescribe si el registro tiene más de 5 minutos. Para una ventana de expiración de 30 días, una precisión de ±5 minutos es irrelevante.
 
 Todo el camino es *fail-open*: si el registro de sesiones falla, el panel sigue funcionando. Un sistema de seguridad secundario nunca debería ser el que tumba el acceso legítimo.
 
@@ -35,7 +35,7 @@ Todo el camino es *fail-open*: si el registro de sesiones falla, el panel sigue 
 Una lista de dispositivos que nadie mira es teatro. Dos piezas la convierten en defensa:
 
 1. **Push al instante por dispositivo nuevo.** La primera vez que un dispositivo desconocido abre sesión de admin, me llega una notificación al móvil vía [ntfy](https://ntfy.sh) con navegador, sistema operativo e IP - la misma tubería que ya usaba [mi monitor de uptime](/notes/por-que-construi-mi-propio-monitor). Si el login no fui yo, lo sé en segundos y lo revoco desde el teléfono.
-2. **Expiración por inactividad de 24 horas.** Una sesión sin actividad en un día se revoca sola, en dos capas: al momento si el dispositivo vuelve (lo comprueba el middleware) y por barrido del cron que ya corría cada pocos minutos, para que la lista del panel refleje la realidad aunque el dispositivo nunca regrese.
+2. **Expiración por inactividad de 30 días.** Una sesión sin actividad en un mes se revoca sola, en dos capas: al momento si el dispositivo vuelve (lo comprueba el middleware) y por barrido del cron que ya corría cada pocos minutos, para que la lista del panel refleje la realidad aunque el dispositivo nunca regrese.
 
 ## Lo que no cambia
 

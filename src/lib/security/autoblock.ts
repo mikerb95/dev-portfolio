@@ -13,7 +13,7 @@ import { db } from '../../db'
 import { securityEvents, blockedIps, adminSessions } from '../../db/schema'
 import { AUDIT_CATEGORIES } from './audit'
 import { blockIp, blockIpEscalated, isAllowlisted } from './blocklist'
-import { mismaRed } from './bloqueo-politica'
+import { claveDeRed, mismaRed } from './bloqueo-politica'
 
 export type AutoBlockOptions = {
   /** Ventana (min) para contar honeypots. Un solo hit basta para bloquear. */
@@ -88,16 +88,25 @@ export async function runAutoBlock(now = new Date(), options?: AutoBlockOptions)
     .where(and(gte(securityEvents.at, since), sql`${securityEvents.ip} is not null`))
     .groupBy(securityEvents.ip)
 
-  const candidates: IpCandidate[] = rows
-    .filter((r): r is { ip: string; honeypot: number; high: number } => !!r.ip)
-    .map((r) => ({ ip: r.ip, honeypot: Number(r.honeypot), high: Number(r.high) }))
+  // Se suma por red: en IPv6 la ráfaga llega repartida entre direcciones del
+  // mismo /64, y mirándolas una a una ninguna alcanzaba el umbral.
+  const porRed = new Map<string, IpCandidate>()
+  for (const r of rows) {
+    if (!r.ip) continue
+    const ip = claveDeRed(r.ip)
+    const c = porRed.get(ip) ?? { ip, honeypot: 0, high: 0 }
+    c.honeypot += Number(r.honeypot)
+    c.high += Number(r.high)
+    porRed.set(ip, c)
+  }
+  const candidates = [...porRed.values()]
 
   // Bloqueos activos: para excluirlos y para el tope.
   const active = await db
     .select({ ip: blockedIps.ip })
     .from(blockedIps)
     .where(sql`${blockedIps.expiresAt} > ${Math.floor(now.getTime() / 1000)}`)
-  const alreadyBlocked = new Set(active.map((a) => a.ip))
+  const alreadyBlocked = new Set(active.map((a) => claveDeRed(a.ip)))
 
   // Las IPs propias quedan fuera también aquí: un navegador mío que una web
   // ajena hace pedir rutas de ataque acumula eventos, y la ráfaga de severidad
@@ -187,7 +196,7 @@ export function selectBulkBlockIps(
 
 /**
  * Bloqueo masivo manual desde el panel: bloquea TODAS las IPs con eventos de
- * seguridad en la ventana (por defecto 7 d), sin importar la severidad. Es la
+ * amenaza en la ventana (por defecto 7 d), de severidad media en adelante. Es la
  * respuesta "de golpe" a un ataque en curso.
  *
  * Salvaguardas (igual que el auto-block):
@@ -222,19 +231,22 @@ export async function blockAllAttackerIps(
         // Ni los hits de IPs ya bloqueadas ni el rastro de acciones legítimas
         // (clientes consultando sus pagos, alumnos canjeando un código): tener
         // un evento de auditoría no convierte a nadie en atacante.
-        notInArray(securityEvents.category, ['blocklist', ...AUDIT_CATEGORIES])
+        notInArray(securityEvents.category, ['blocklist', ...AUDIT_CATEGORIES]),
+        // Severidad baja = lo que solo se observa: un cliente con un enlace
+        // viejo a un `.php`, o quien abrió una web ajena que nos incrustó.
+        sql`${securityEvents.severity} <> 'low'`
       )
     )
     .groupBy(securityEvents.ip)
 
-  const ips = rows.map((r) => r.ip).filter((ip): ip is string => !!ip)
+  const ips = [...new Set(rows.map((r) => r.ip).filter((ip): ip is string => !!ip).map(claveDeRed))]
 
   // Bloqueos activos: para excluirlos del recuento y para el tope.
   const active = await db
     .select({ ip: blockedIps.ip })
     .from(blockedIps)
     .where(sql`${blockedIps.expiresAt} > ${Math.floor(now.getTime() / 1000)}`)
-  const alreadyBlocked = new Set(active.map((a) => a.ip))
+  const alreadyBlocked = new Set(active.map((a) => claveDeRed(a.ip)))
 
   const { toApply, candidates, skipped, overflow, spared } = selectBulkBlockIps(ips, {
     alreadyBlocked,
@@ -271,8 +283,8 @@ export function invalidarIpsPropias(): void {
  * últimos 30 días (`admin_sessions` solo tiene filas tras GitHub OAuth o llave +
  * allowlist de logins, así que una IP ahí es mía y no de un atacante).
  *
- * Antes contaban solo las sesiones no revocadas, y el barrido revoca la sesión
- * tras 24 h sin uso: bastaba un día sin abrir el panel para que mi IP dejara de
+ * Antes contaban solo las sesiones no revocadas, y el barrido revocaba la
+ * sesión tras 24 h sin uso: bastaba un día sin abrir el panel para que mi IP dejara de
  * estar protegida. Ahora cuenta el último uso, revocada o no.
  *
  * Fail-safe al contrario que el resto del módulo: si la consulta falla, se

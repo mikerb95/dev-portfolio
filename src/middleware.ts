@@ -200,6 +200,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const reqHeaders = context.request.headers
 
   const threat = observeRequest({ method, path: pathname, query, headers: reqHeaders })
+  // Hay reglas que solo observan (un `.php` cualquiera, una búsqueda con comillas):
+  // se registran, pero el request sigue su curso como el de cualquier visitante.
+  const ataque = threat?.bloquea ? threat : null
 
   // AEO: contar qué agentes de IA leen el sitio. Mismo patrón que el sensor:
   // una regex en memoria para el resto del tráfico y la escritura sin esperar.
@@ -224,11 +227,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   //    IPs, que falla hacia "es mía" (ver autoblock.ts).
   //    Para el 99 % del tráfico el coste es la lectura cacheada de la blocklist.
   const vigente = await bloqueoVigente(ip)
-  if (threat || vigente) {
+  if (ataque || vigente) {
     const acceso = await resolverAcceso({
       ip,
       canonicalPath,
-      amenaza: !!threat,
+      amenaza: !!ataque,
       vigente,
       headers: reqHeaders,
       maquinaAutenticada: () => cronSecretOk(reqHeaders.get('authorization')),
@@ -236,7 +239,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       ipPropia: () => esIpPropia(ip!),
       buscador: () => verificarBuscador(ip!),
       bloquear: async () =>
-        (await bloquearPorAtaque({ ip: ip!, ruta: pathname, ruleId: threat!.ruleId }))?.hasta ?? null,
+        (await bloquearPorAtaque({ ip: ip!, ruta: pathname, ruleId: ataque!.ruleId }))?.hasta ?? null,
     })
 
     if (acceso.accion === 'pasar' && acceso.desbloquear && ip) {

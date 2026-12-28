@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   classify,
+  crearClasificador,
   severityRank,
   HONEYPOT_PATHS,
+  REGLAS,
   type RequestFacts,
   type ThreatCategory,
 } from '../src/lib/security/classify'
@@ -162,4 +166,80 @@ describe('severityRank', () => {
     expect(severityRank('medium')).toBeLessThan(severityRank('high'))
     expect(severityRank('high')).toBeLessThan(severityRank('critical'))
   })
+})
+
+// Los mismos casos que prueban los sensores de otros lenguajes. Un caso nuevo se
+// añade al JSON, no aquí: así un puerto no puede quedarse atrás en silencio.
+type Caso = {
+  ruta: string
+  metodo?: string
+  consulta?: string
+  ua?: string
+  cabeceras?: string[]
+  regla: string | null
+  bloquea?: boolean
+  porque?: string
+}
+const { casos } = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures/micro-siem-casos.json'), 'utf8')
+) as { casos: Caso[] }
+
+describe('classify · casos compartidos entre lenguajes', () => {
+  for (const c of casos) {
+    const nombre = [c.metodo, c.ruta, c.consulta && `?${c.consulta}`, c.ua && `UA ${c.ua}`, c.cabeceras?.join()].filter(Boolean).join(' ')
+    it(`${c.regla ?? `legítimo (${c.porque})`} · ${nombre}`, () => {
+      const r = classify(
+        req({ method: c.metodo ?? 'GET', path: c.ruta, query: c.consulta ?? '', userAgent: c.ua ?? 'Mozilla/5.0', cabeceras: c.cabeceras })
+      )
+      expect(r?.ruleId ?? null).toBe(c.regla)
+      if (r) expect(r.bloquea).toBe(c.bloquea)
+    })
+  }
+
+  it('cada regla del catálogo tiene al menos un caso', () => {
+    const probadas = new Set(casos.map((c) => c.regla))
+    expect(REGLAS.map((r) => r.id).filter((id) => !probadas.has(id))).toEqual([])
+  })
+})
+
+describe('classify · reglas que solo observan', () => {
+  it('van con severidad baja: no cuentan para la ráfaga del cron ni como ruta previa', () => {
+    for (const r of REGLAS) expect(r.bloquea ? r.severity !== 'low' : r.severity === 'low', r.id).toBe(true)
+  })
+  it('un ataque dentro de una ruta que solo se observa sigue bloqueando', () => {
+    expect(classify(req({ path: '/index.php', query: 'id=1 or 1=1' }))).toMatchObject({ category: 'injection', bloquea: true })
+  })
+})
+
+describe('crearClasificador · ajustes por proyecto', () => {
+  it('una ruta propia sale de las reglas de nombre, no de las de inyección', () => {
+    const c = crearClasificador({ rutasPropias: ['/actuator/health'] })
+    expect(c(req({ path: '/actuator/health' }))).toBeNull()
+    expect(c(req({ path: '/actuator/env' }))?.bloquea).toBe(true)
+    expect(c(req({ path: '/actuator/health', query: 'x=<script>' }))?.category).toBe('injection')
+  })
+  it('se puede apagar una regla y cambiar los señuelos', () => {
+    const c = crearClasificador({ sinReglas: ['recon_cms.wordpress', 'recon_cms.otra_tecnologia'], honeypots: new Set(['/panel-viejo']) })
+    expect(c(req({ path: '/wp-login.php' }))).toBeNull()
+    expect(c(req({ path: '/panel-viejo' }))?.category).toBe('honeypot')
+  })
+  it('una regla propia que bloquea gana a las del catálogo', () => {
+    const c = crearClasificador({
+      reglasExtra: [{ id: 'propia.php', category: 'recon_cms', severity: 'high', bloquea: true, campo: 'ruta', patrones: [/\.php$/] }],
+    })
+    expect(c(req({ path: '/lo-que-sea.php' }))?.ruleId).toBe('propia.php')
+  })
+})
+
+describe('classify · una entrada enorme no lo frena', () => {
+  // El clasificador corre en todos los requests: una expresión que se dispare con
+  // la entrada adecuada sería una forma de tumbar el sitio desde la propia defensa.
+  for (const trozo of ['%', '<a ', "'", "' ", '/*', '/**/', '../', 'or a', '${', 'union select ', 'javascript:', '%41', '"/ ', '/backup-', '1']) {
+    it(`14 KB de ${JSON.stringify(trozo)}`, () => {
+      const carga = trozo.repeat(Math.ceil(14_000 / trozo.length))
+      const t = performance.now()
+      classify(req({ path: `/${carga}`, query: carga, userAgent: carga }))
+      expect(performance.now() - t).toBeLessThan(250)
+    })
+  }
 })

@@ -75,6 +75,7 @@ trabajo commitea cada edición, así que la historia es muy granular).
 | 63 | 20-21 oct | Rendimiento de la portada en celular |
 | 64 | 28 oct | **Vigía de la agenda** del instructor de etapa productiva |
 | 65 | 28 oct | Esta wiki |
+| 66 | 23-28 dic | **Avisos que abren su sección** y sesión del panel de 30 días |
 
 Todas las fechas son de 2026. Las iteraciones 51 a 53 se añadieron al kanban
 después de las del 6 oct, así que las que antes eran 51 a 54 (Plano, dashboard,
@@ -103,6 +104,7 @@ Cotiza, escrituras) ahora son 54 a 57.
 | 6 oct | El vigía abre PRs (#4, #5) | Regla: nunca ramas ni PRs, cambios sin commitear |
 | 6 oct | Un bug de `waitUntil` en el SIEM | Cerrado |
 | 20 oct | La auditoría encuentra que una imagen puesta en cualquier web podía dejar bloqueado del sitio a quien la abriera (o a un salón entero tras el mismo wifi) | Lo que pide un navegador se registra pero no bloquea (RF-607) |
+| 23-28 dic | Tocar un aviso de ntfy dejaba el celular en un bucle de cierre de sesión: vencía a las 24 h y la cookie revocada no se borraba | 30 días sin uso, lo revocado va directo a `/login`, todo aviso con enlace |
 | (antes) | Un emoji en un header HTTP rompía todas las alertas ntfy | Arreglado en `notify.ts` |
 
 ## Hitos académicos (SENA)

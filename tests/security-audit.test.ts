@@ -20,7 +20,7 @@ vi.mock('../src/lib/notify', () => ({ sendPush: vi.fn().mockResolvedValue({ ok: 
 
 import { AUDIT_CATEGORIES, isAuditCategory } from '../src/lib/security/audit'
 import { recordAdminEvent, recordSecurityEvent, _resetDedupe } from '../src/lib/security/events'
-import { recordSession, sweepSessions } from '../src/lib/device-sessions'
+import { recordSession, sesionVigente, sweepSessions } from '../src/lib/device-sessions'
 import { SESION_ADMIN_DIAS } from '../src/lib/auth'
 import { leerPulso } from '../src/lib/pulso-publico'
 import { sendPush } from '../src/lib/notify'
@@ -169,6 +169,32 @@ describe('cuánto dura una sesión sin uso', () => {
   it('pasado el plazo se cierra sola', async () => {
     await sinUsoHace(SESION_ADMIN_DIAS + 1)
     expect(await recordSession(sesion)).toEqual({ revoked: true })
+  })
+
+  // Si /login diera por buena una sesión que el panel rechaza, los dos se
+  // mandarían a la persona del uno al otro sin parar.
+  it('/login reconoce la sesión que el panel aceptaría', async () => {
+    expect(await sesionVigente('recien-entrado-sin-fila')).toBe(true)
+    await sinUsoHace(SESION_ADMIN_DIAS - 1)
+    expect(await sesionVigente('sid-celular')).toBe(true)
+  })
+
+  it('/login pide entrar si venció, si la cerraron desde otro equipo o si no se sabe', async () => {
+    await sinUsoHace(SESION_ADMIN_DIAS + 1)
+    expect(await sesionVigente('sid-celular')).toBe(false)
+
+    await client.execute('DELETE FROM admin_sessions')
+    await recordSession(sesion)
+    await client.execute(`UPDATE admin_sessions SET revoked_at = ${Math.floor(Date.now() / 1000)}`)
+    expect(await sesionVigente('sid-celular')).toBe(false)
+
+    expect(await sesionVigente(undefined)).toBe(false)
+    await client.execute('ALTER TABLE admin_sessions RENAME TO admin_sessions_fuera')
+    try {
+      expect(await sesionVigente('sid-celular')).toBe(false)
+    } finally {
+      await client.execute('ALTER TABLE admin_sessions_fuera RENAME TO admin_sessions')
+    }
   })
 })
 

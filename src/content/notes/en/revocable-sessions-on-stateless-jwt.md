@@ -26,7 +26,7 @@ The panel's middleware, which already validated session and allowlist on every r
 A naive session log puts a *write* in the database on every navigation. Mine splits the two paths:
 
 - **A read on every request** - cheap, and it's what makes revoking a session take effect immediately: the revoked device loses access on its next click, its JWT is cleared, and it goes back to the login.
-- **A throttled write** - `lastSeen` is only rewritten if the record is more than 5 minutes old. For a 24-hour expiry window, ±5 minutes of precision is irrelevant.
+- **A throttled write** - `lastSeen` is only rewritten if the record is more than 5 minutes old. For a 30-day expiry window, ±5 minutes of precision is irrelevant.
 
 The whole path is *fail-open*: if the session log fails, the panel keeps working. A secondary security system should never be the thing that takes down legitimate access.
 
@@ -35,7 +35,7 @@ The whole path is *fail-open*: if the session log fails, the panel keeps working
 A device list nobody looks at is theater. Two pieces turn it into a defense:
 
 1. **Instant push on a new device.** The first time an unknown device opens an admin session, a notification hits my phone via [ntfy](https://ntfy.sh) with browser, OS, and IP - the same pipe [my uptime monitor](/en/notes/why-i-built-my-own-uptime-monitor) already used. If the login wasn't me, I know within seconds and revoke it from my phone.
-2. **24-hour inactivity expiry.** A session with no activity for a day revokes itself, in two layers: immediately if the device comes back (the middleware checks) and via a sweep in the cron that was already running every few minutes, so the panel's list reflects reality even if the device never returns.
+2. **30-day inactivity expiry.** A session with no activity for a month revokes itself, in two layers: immediately if the device comes back (the middleware checks) and via a sweep in the cron that was already running every few minutes, so the panel's list reflects reality even if the device never returns.
 
 ## What doesn't change
 

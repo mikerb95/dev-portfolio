@@ -13,6 +13,7 @@
 import { sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { rateLimitBuckets } from '../../db/schema'
+import { claveDeRed } from './bloqueo-politica'
 
 export type RateDecision = {
   allowed: boolean
@@ -79,6 +80,22 @@ export function planDurableConsult(
 
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 0.99) : 0)
 
+/**
+ * Si la clave termina en una IPv6 (`contact:2800:e2:...`), la cambia por su red
+ * /64. Se hace aquí y no en cada endpoint porque son más de treinta, y con uno
+ * solo que lo olvidara bastaría rotar de dirección para saltarse ese límite.
+ */
+export function claveDeLimite(key: string): string {
+  // Rechazo barato: sin `::` ni ocho grupos no hay IPv6 posible.
+  if (!key.includes('::') && key.split(':').length < 8) return key
+  for (let i = key.indexOf(':'); i !== -1; i = key.indexOf(':', i + 1)) {
+    const resto = key.slice(i + 1)
+    const red = claveDeRed(resto)
+    if (red.endsWith('::/64')) return key.slice(0, i + 1) + red
+  }
+  return key
+}
+
 // ── Capa 2: contador durable en Turso (upsert atómico) ──────────────────────
 
 /**
@@ -120,11 +137,12 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * Punto de entrada: aplica el límite de dos capas a `key`. NUNCA lanza.
+ * Punto de entrada: aplica el límite de dos capas a la clave. NUNCA lanza.
  * Devolver `allowed=false` significa "excede el límite".
  */
-export async function enforceLimit(key: string, opts: EnforceOptions): Promise<RateDecision> {
+export async function enforceLimit(claveCruda: string, opts: EnforceOptions): Promise<RateDecision> {
   const { limit, windowMs, deferUntil = 0, timeoutMs = 150 } = opts
+  const key = claveDeLimite(claveCruda)
   const now = Date.now()
   const local = memHit(key, windowMs, now)
 

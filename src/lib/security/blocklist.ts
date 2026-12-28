@@ -4,14 +4,17 @@
 //
 // Salvaguardas contra auto-DoS y contra dejar fuera al admin:
 //  - Allowlist (SECURITY_IP_ALLOWLIST) nunca se bloquea, ni manual ni auto.
+//  - La clave es la RED del origen (`claveDeRed`): la IPv4 exacta o el /64 de una
+//    IPv6. Quien llama pasa la IP tal cual; la conversión se hace aquí dentro.
 //  - TTL obligatorio: los bloqueos expiran solos; el cron purga los vencidos.
 //  - Escalado de reincidencia: 1h → 24h → 7d (lo aplica el cron en Fase 2).
 // Ver docs/plan-security-observability.md.
 
-import { gt, sql } from 'drizzle-orm'
+import { gt, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { blockedIps } from '../../db/schema'
 import { serverEnv } from '../env'
+import { claveDeRed } from './bloqueo-politica'
 
 const CACHE_TTL_MS = 30_000
 
@@ -34,12 +37,13 @@ function allowlist(): Set<string> {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
+      .map(claveDeRed)
   )
 }
 
 export function isAllowlisted(ip: string | null | undefined): boolean {
   if (!ip) return false
-  return allowlist().has(ip)
+  return allowlist().has(claveDeRed(ip))
 }
 
 // Cache por instancia de los bloqueos vigentes: IP → vencimiento (ms).
@@ -68,7 +72,9 @@ async function activeBlocks(now = Date.now()): Promise<Map<string, number>> {
 export async function bloqueoVigente(ip: string | null | undefined, now = Date.now()): Promise<Date | null> {
   if (!ip || isAllowlisted(ip)) return null
   try {
-    const hasta = (await activeBlocks(now)).get(ip)
+    const bloqueos = await activeBlocks(now)
+    // La dirección exacta cubre las filas guardadas antes de usar la red.
+    const hasta = bloqueos.get(claveDeRed(ip)) ?? bloqueos.get(ip)
     return hasta && hasta > now ? new Date(hasta) : null
   } catch {
     return null
@@ -98,8 +104,9 @@ export type BlockInput = {
  * `swallow` está activo (uso desde el cron).
  */
 export async function blockIp(input: BlockInput, now = new Date()): Promise<boolean> {
-  const { ip, reason, ruleId, source = 'manual' } = input
-  if (!ip || isAllowlisted(ip)) return false
+  const { reason, ruleId, source = 'manual' } = input
+  if (!input.ip || isAllowlisted(input.ip)) return false
+  const ip = claveDeRed(input.ip)
   const ttlSec = input.ttlSec ?? BLOCK_TTL_STEPS_SEC[0]
   const expiresAt = new Date(now.getTime() + ttlSec * 1000)
   await db
@@ -135,14 +142,14 @@ export async function blockIpEscalated(
   const [prev] = await db
     .select({ hits: blockedIps.hits })
     .from(blockedIps)
-    .where(sql`${blockedIps.ip} = ${input.ip}`)
+    .where(sql`${blockedIps.ip} = ${claveDeRed(input.ip)}`)
     .limit(1)
   return blockIp({ ...input, ttlSec: escalatedTtlSec(prev?.hits ?? 0) }, now)
 }
 
-/** Desbloquea una IP (borra la fila). Idempotente. */
+/** Desbloquea una IP o una red (borra la fila). Idempotente. */
 export async function unblockIp(ip: string): Promise<void> {
-  await db.delete(blockedIps).where(sql`${blockedIps.ip} = ${ip}`)
+  await db.delete(blockedIps).where(inArray(blockedIps.ip, [ip, claveDeRed(ip)]))
   invalidateBlocklistCache()
 }
 

@@ -47,7 +47,7 @@ export function pedidaPorOtraPagina(headers: Headers): boolean {
 /** Expande una IPv6 a sus 8 grupos (sin ceros a la izquierda). null si no es IPv6. */
 function gruposIpv6(ip: string): string[] | null {
   if (!ip.includes(':')) return null
-  const s = ip.split('%')[0]!.toLowerCase()
+  const s = ip.split('%')[0]!.replace(/\/64$/, '').toLowerCase()
   // Con IPv4 embebida (`64:ff9b::1.2.3.4`) se compara la dirección exacta.
   if (s.includes('.')) return null
   const partes = s.split('::')
@@ -71,6 +71,22 @@ function normalizarIp(ip: string): string {
 }
 
 /**
+ * Con qué clave se bloquea, se cuenta y se recuerda a un origen. En IPv4, su
+ * dirección. En IPv6, su red /64 (`2800:e2:1a80:1234::/64`): es lo mínimo que un
+ * operador entrega a UN cliente, así que quien tiene una dirección tiene las
+ * 2^64 del bloque. Con la dirección exacta, un atacante estrenaba una en cada
+ * petición y ni el bloqueo ni el límite de peticiones lo alcanzaban nunca.
+ *
+ * Aplicarla dos veces da lo mismo, así que acepta tanto una IP como una clave
+ * ya guardada. Lo que no reconoce lo devuelve tal cual.
+ */
+export function claveDeRed(ip: string): string {
+  const x = normalizarIp(ip)
+  const g = gruposIpv6(x)
+  return g ? `${g.slice(0, 4).join(':')}::/64` : x
+}
+
+/**
  * ¿Son la misma conexión a efectos de "esta IP es mía"? En IPv4, la misma
  * dirección. En IPv6, la misma red /64: el operador asigna un /64 a la casa y
  * el sistema operativo estrena dirección dentro de él cada pocas horas
@@ -79,13 +95,7 @@ function normalizarIp(ip: string): string {
  */
 export function mismaRed(a: string | null | undefined, b: string | null | undefined): boolean {
   if (!a || !b) return false
-  const x = normalizarIp(a)
-  const y = normalizarIp(b)
-  if (x === y) return true
-  const gx = gruposIpv6(x)
-  const gy = gruposIpv6(y)
-  if (!gx || !gy) return false
-  return gx.slice(0, 4).join(':') === gy.slice(0, 4).join(':')
+  return claveDeRed(a) === claveDeRed(b)
 }
 
 /**

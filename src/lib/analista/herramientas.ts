@@ -13,6 +13,7 @@ import { db } from '../../db'
 import { blockedIps, securityAnomalies, securityEvents } from '../../db/schema'
 import { AUDIT_CATEGORIES } from '../security/audit'
 import { blockIpEscalated, isAllowlisted, listActiveBlocks } from '../security/blocklist'
+import { claveDeRed } from '../security/bloqueo-politica'
 import { severityRank, type Severity } from '../security/classify'
 import type { Seudonimos } from './seudonimos'
 
@@ -140,7 +141,7 @@ const topOrigenes: Herramienta = {
       ? await db
           .select({ ip: blockedIps.ip, expira: blockedIps.expiresAt })
           .from(blockedIps)
-          .where(and(inArray(blockedIps.ip, ips), gt(blockedIps.expiresAt, new Date())))
+          .where(and(inArray(blockedIps.ip, ips.map(claveDeRed)), gt(blockedIps.expiresAt, new Date())))
       : []
     const bloqueo = new Map(vigentes.map((b) => [b.ip, b.expira]))
 
@@ -151,7 +152,7 @@ const topOrigenes: Herramienta = {
         peorSeveridad: peorSeveridad(severidades),
         primeraVez: new Date(primeraVez * 1000).toISOString(),
         ultimaVez: new Date(ultimaVez * 1000).toISOString(),
-        bloqueadoHasta: bloqueo.get(ip!)?.toISOString() ?? null,
+        bloqueadoHasta: (ip ? bloqueo.get(claveDeRed(ip)) : undefined)?.toISOString() ?? null,
         protegido: isAllowlisted(ip),
       }))
     )
@@ -279,7 +280,7 @@ const bloquearOrigen: Herramienta = {
     const [fila] = await db
       .select({ hasta: blockedIps.expiresAt, reincidencias: blockedIps.hits })
       .from(blockedIps)
-      .where(sql`${blockedIps.ip} = ${ip}`)
+      .where(sql`${blockedIps.ip} = ${claveDeRed(ip)}`)
     return ok({ origen: args.origen, bloqueado: true, hasta: fila?.hasta.toISOString(), reincidencias: fila?.reincidencias })
   },
 }

@@ -56,7 +56,8 @@ escalado 1 h → 1 d → 7 d, caché 30 s), `autoblock.ts`, `ratelimit-durable.t
 `csp-report.ts`, `redact.ts`, `vitrina.ts`. Afines: `ssrf-guard.ts` (con
 `fetchPublico` y un dispatcher de `undici` que fija la IP validada),
 `safe-url.ts`, `json-script.ts`, `crypto.ts` (AES-256-GCM), `vault.ts`,
-`webauthn.ts`, `auth.ts` (allowlist), `device-sessions.ts`, `device-info.ts`,
+`webauthn.ts`, `auth.ts` (allowlist), `auth-cookies.ts`, `destino-panel.ts`
+(a dónde se vuelve tras el login), `device-sessions.ts`, `device-info.ts`,
 `ratelimit.ts`, `chaos.ts`.
 
 ### Portal de clientes (`lib/portal/`)

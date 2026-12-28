@@ -40,6 +40,10 @@ checks reales, objetivo, presupuesto de error restante y burn rate. Panel en
 (`{ skipped: true }`), **nunca lanza**. Bug histórico: un emoji en un header
 HTTP rompía todas las alertas.
 
+Todo push lleva `click`, el enlace a la sección de la que habla (el tipo lo
+exige). Si apunta a una fila concreta usa un ancla (`#factura-<id>`), y el
+destino sobrevive al login: ver [07](07-autenticacion-y-accesos.md).
+
 ## Automatizaciones (crons)
 
 Fuente de verdad: [`src/data/automatizaciones.ts`](../../src/data/automatizaciones.ts),

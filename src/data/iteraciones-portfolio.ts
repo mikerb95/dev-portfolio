@@ -2900,6 +2900,40 @@ export const ITERACIONES: Iteracion[] = [
       },
     ],
   },
+  // ───────────────────────────────────────────────────────────────────────
+  {
+    id: 'pf-avisos-sesion',
+    fase: 'Fase 66 · Del aviso a su sección',
+    nombre: 'Sesión del panel que dura y avisos que llevan a donde dicen',
+    rango: '23 a 28 dic 2026',
+    ghSince: '2026-12-23',
+    ghUntil: '2026-12-28',
+    resumen:
+      'Tocar un aviso de ntfy dejaba el celular en un bucle de cierre de sesión. La sesión vencía a las 24 horas sin uso, la cookie revocada no se borraba porque le faltaba un atributo, y la pantalla de validación la daba por buena. Además, el botón de entrar pedía iniciar sesión aunque ya estuviera abierta. En local no se veía: el prefijo de cookie que lo causaba solo existe en https.',
+    historias: [
+      {
+        id: 'PF-AV-01', titulo: 'Como Mike, quiero tocar un aviso y caer en la sección de la que habla, tenga o no la sesión abierta',
+        tipo: 'bug', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-28', tags: ['auth', 'ntfy', 'fase-66'],
+        dod: [
+          ok('El destino viaja por el login y solo admite rutas del panel (RF-404).'),
+          ok('Todos los avisos llevan enlace; el tipo de sendPush ya no deja olvidarlo.'),
+          ok('e2e/auth.spec.ts recorre aviso, login y sección, ancla incluida.'),
+          pend('Comprobarlo en el celular con un aviso real.'),
+        ],
+      },
+      {
+        id: 'PF-AV-02', titulo: 'Como Mike, quiero que la sesión del panel dure mientras la use y poder cerrarla desde otro equipo',
+        tipo: 'historia', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-28', tags: ['auth', 'seguridad', 'fase-66'],
+        dod: [
+          ok('30 días sin uso, con la cookie renovada como mucho una vez al día (RF-103).'),
+          ok('/login reconoce la sesión abierta contra la base y no la vuelve a pedir.'),
+          ok('Una sesión cerrada desde otro equipo cae en el login, sin bucle, aunque conserve la cookie.'),
+        ],
+      },
+    ],
+  },
 ]
 
 export const COMMITS_POR_MES = [

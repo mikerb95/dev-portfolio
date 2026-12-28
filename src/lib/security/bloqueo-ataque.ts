@@ -2,13 +2,14 @@
 // middleware en el mismo request; la decisión de si toca bloquear vive en
 // bloqueo-politica.ts (puro). Aquí solo está la escritura.
 
-import { and, eq, gte, inArray, ne, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { blockedIps, securityEvents } from '../../db/schema'
 import { THREAT_CATEGORY_LABELS } from './classify'
 import { HONEYPOT_NAVEGADOR } from './sensor'
 import { invalidateBlocklistCache, isAllowlisted } from './blocklist'
-import { TTL_SEGUNDA_RUTA_SEC, VENTANA_HISTORIAL_DIAS, ttlPorRutas } from './bloqueo-politica'
+import { TTL_SEGUNDA_RUTA_SEC, VENTANA_HISTORIAL_DIAS, claveDeRed, ttlPorRutas } from './bloqueo-politica'
+import { huellaDeRed } from './huella'
 
 /** Categorías del clasificador: las únicas que cuentan como "ruta de ataque". */
 export const CATEGORIAS_DE_ATAQUE = Object.keys(THREAT_CATEGORY_LABELS)
@@ -32,7 +33,8 @@ export type BloqueoAtaque = { hasta: Date; ttlSec: number }
  *    aún no se escribió. La comparación atómica en SQLite no tiene esa carrera.
  *
  * Los eventos de severidad baja no cuentan: son los que pidió otra página (ver
- * sensor.ts), y un visitante inocente no debe llegar a la semana por ellos.
+ * sensor.ts) y los de reglas que solo observan (ver classify.ts), y un visitante
+ * inocente no debe llegar a la semana por ellos.
  * Puede lanzar: el llamador lo traga (fail-open).
  */
 export async function bloquearPorAtaque(
@@ -41,6 +43,7 @@ export async function bloquearPorAtaque(
 ): Promise<BloqueoAtaque | null> {
   if (!input.ip || isAllowlisted(input.ip)) return null
   const ruta = input.ruta.slice(0, MAX_RUTA)
+  const red = claveDeRed(input.ip)
   const desde = new Date(now.getTime() - VENTANA_HISTORIAL_DIAS * 86_400_000)
 
   const previas = await db
@@ -48,7 +51,11 @@ export async function bloquearPorAtaque(
     .from(securityEvents)
     .where(
       and(
-        eq(securityEvents.ip, input.ip),
+        // En IPv6 el historial es el de la red: se busca por su huella. En IPv4
+        // la IP basta, y evita leer dos índices en el caso normal.
+        red === input.ip
+          ? eq(securityEvents.ip, input.ip)
+          : or(eq(securityEvents.ip, input.ip), eq(securityEvents.ipHash, huellaDeRed(input.ip)!)),
         gte(securityEvents.at, desde),
         inArray(securityEvents.category, CATEGORIAS_DE_ATAQUE),
         ne(securityEvents.severity, 'low'),
@@ -67,7 +74,7 @@ export async function bloquearPorAtaque(
   const [fila] = await db
     .insert(blockedIps)
     .values({
-      ip: input.ip,
+      ip: red,
       reason: `ruta: ${ruta}`,
       ruleId: `ataque.${input.ruleId}`,
       hits: 1,

@@ -76,7 +76,7 @@ Para regenerar esta tabla, ver el script descrito en
 |---|---|---|---|---|
 | RF-101 | Login con GitHub OAuth | implementado | alta | auth.config.ts, src/lib/auth.ts |
 | RF-102 | Protección de rutas /admin | implementado | alta | src/middleware.ts, src/lib/security/paths.ts (withoutTrailingSlash) |
-| RF-103 | Gestión de dispositivos/sesiones | implementado | media | src/pages/admin/sessions.astro, admin_sessions, src/lib/device-sessions.ts (recordSession), src/middleware.ts |
+| RF-103 | Gestión de dispositivos/sesiones | implementado | media | src/pages/admin/sessions.astro, admin_sessions, src/lib/device-sessions.ts (recordSession, sesionVigente), src/lib/auth-cookies.ts, src/lib/auth.ts (SESION_ADMI |
 | RF-104 | Cierre de sesión | implementado | media | src/pages/api/auth |
 
 ### CRM (proyectos, clientes, seguimiento)
@@ -153,7 +153,7 @@ Para regenerar esta tabla, ver el script descrito en
 | RF-401 | Monitoreo de disponibilidad | implementado | alta | monitors, src/pages/api/cron |
 | RF-402 | Historial de incidentes | implementado | alta | monitor_incidents |
 | RF-403 | SLO / error budget | implementado | media | src/pages/admin/lab/slo.astro, src/lib/slo.ts |
-| RF-404 | Notificaciones push | implementado | media | src/lib/notify.ts |
+| RF-404 | Notificaciones push | implementado | media | src/lib/notify.ts, src/lib/destino-panel.ts |
 | RF-405 | Web Vitals (RUM) | implementado | baja | web_vitals, src/lib/vitals.ts |
 | RF-406 | Certificados TLS | implementado | baja | monitors.sslExpiresAt |
 | RF-407 | Bitácora de ejecuciones de crons | implementado | media | src/lib/cron-runs.ts (conRegistro, registrarCronRun), cron_runs, src/pages/api/cron/* |

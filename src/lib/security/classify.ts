@@ -3,22 +3,21 @@
 // testeable con Vitest. Es el "motor de firmas" del micro-SIEM.
 //
 // Alineado con OWASP Top 10 para hablar el idioma de la industria en la vitrina.
-// Filosofía: preferimos falsos negativos a falsos positivos. Solo clasificamos
-// lo que es inequívocamente sospechoso; el tráfico legítimo NUNCA debe matchear.
-// Ver docs/plan-security-observability.md.
+// Filosofía: preferimos falsos negativos a falsos positivos. Desde RF-614 una
+// regla que bloquea le cuesta a la IP un día fuera del sitio, así que hay dos
+// clases de regla: las que BLOQUEAN (nadie legítimo pide eso) y las que solo
+// OBSERVAN (huele a sondeo, pero un visitante real podría caer). Ante la duda,
+// observar.
+//
+// Las reglas son DATOS (id, campo, patrones), no código, y sus expresiones usan
+// solo la parte de regex que comparten JavaScript, Python y Java: el mismo
+// catálogo alimenta los sensores de otros lenguajes sin reescribirlo a mano.
+//
+// Qué NO ve: el cuerpo de las peticiones. Leerlo en el middleware lo consumiría
+// antes que el endpoint; un ataque por POST lo tiene que parar la validación de
+// ese endpoint. Ver docs/plan-security-observability.md.
 
 export type Severity = 'low' | 'medium' | 'high' | 'critical'
-
-/**
- * Rutas del propio sitio que contienen "backup" y NO son sondeo: el panel de
- * backups, su API y el cron que lo dispara. La regla de backups las marcaba
- * como búsqueda de secretos de severidad alta, así que cada backup nocturno y
- * cada visita al panel quedaban como ataque (lo encontró el analista del
- * micro-SIEM en su primer análisis, 28 sep 2026). Con una regla de autobloqueo
- * por severidad, el sitio habría podido bloquear su propio cron. Lista exacta y
- * no prefijo: `/api/cron/backup.sql` sigue siendo sondeo.
- */
-const RUTAS_PROPIAS_DE_BACKUP = new Set(['/admin/backup', '/api/admin/backup', '/api/cron/backup'])
 
 export type ThreatCategory =
   | 'recon_cms'
@@ -45,6 +44,12 @@ export type Classification = {
   category: ThreatCategory
   severity: Severity
   ruleId: string
+  /**
+   * ¿Esta regla justifica bloquear la IP? `false` = se registra y el request
+   * sigue su curso. Las que solo observan llevan siempre severidad baja, para
+   * no contar tampoco en la ráfaga del cron ni como "ya atacó por otra ruta".
+   */
+  bloquea: boolean
 }
 
 export type RequestFacts = {
@@ -53,15 +58,46 @@ export type RequestFacts = {
   /** query string SIN el '?' inicial, o cadena vacía. */
   query?: string
   userAgent?: string | null
+  /**
+   * Valores de cabeceras que un atacante suele rellenar (referer, versión de
+   * API...). Nunca cookies ni Authorization. Solo se miran las firmas que se
+   * ejecutan al escribirse en un log (Log4Shell) o en una shell (Shellshock).
+   */
+  cabeceras?: readonly (string | null | undefined)[]
 }
 
-type Rule = {
+/**
+ * Qué texto mira una regla:
+ *  · `ruta`: el path decodificado, en minúsculas y sin barras repetidas.
+ *  · `carga`: path y query decodificados y aplanados (`+` y comentarios SQL
+ *    pasan a espacio), que es donde viajan las inyecciones.
+ *  · `crudo`: path y query decodificados sin aplanar, para lo que depende de
+ *    saltos de línea o bytes nulos.
+ *  · `ua`, `cabeceras`, `metodo`: lo que dice su nombre.
+ */
+export type CampoRegla = 'ruta' | 'carga' | 'crudo' | 'ua' | 'cabeceras' | 'metodo'
+
+export type ReglaFirma = {
   id: string
   category: ThreatCategory
   severity: Severity
-  /** Se evalúa contra el objetivo indicado en `field`. */
-  test: (facts: NormalizedFacts) => boolean
+  bloquea: boolean
+  campo: CampoRegla
+  patrones: readonly RegExp[]
+  /** Excepción: si el path coincide aquí, la regla no aplica. */
+  salvo?: RegExp
 }
+
+/**
+ * Rutas del propio sitio que contienen "backup" y NO son sondeo: el panel de
+ * backups, su API y el cron que lo dispara. La regla de backups las marcaba
+ * como búsqueda de secretos de severidad alta, así que cada backup nocturno y
+ * cada visita al panel quedaban como ataque (lo encontró el analista del
+ * micro-SIEM en su primer análisis, 28 sep 2026). Con una regla de autobloqueo
+ * por severidad, el sitio habría podido bloquear su propio cron. Lista exacta y
+ * no prefijo: `/api/cron/backup.sql` sigue siendo sondeo.
+ */
+const RUTAS_PROPIAS_DE_BACKUP = ['/admin/backup', '/api/admin/backup', '/api/cron/backup']
 
 // Rutas señuelo: ningún usuario legítimo las toca. Se sirven como endpoints
 // reales en fases posteriores; aquí basta reconocerlas para clasificar como
@@ -74,164 +110,403 @@ export const HONEYPOT_PATHS = new Set([
   '/api/v1/token',
 ])
 
-type NormalizedFacts = {
-  method: string
-  /** path en minúsculas, decodificado (best-effort) para pillar %2e%2e etc. */
-  path: string
-  /** path original sin normalizar (para coincidencias exactas de honeypot). */
-  rawPath: string
-  /** query en minúsculas y decodificada. */
-  query: string
-  ua: string
-}
+// Secciones de contenido: ahí "backup" es el tema de un artículo, no un
+// directorio olvidado (`/docs/backup`, `/notas/backup-3-2-1`).
+const SECCION_DE_CONTENIDO =
+  /^\/(?:[a-z]{2}\/)?(?:docs?|notes?|notas?|blog|wiki|ayuda|help|guias?|guides?|articulos?|articles?|posts?|cursos?|servicios?|services?)\//
 
-/** Decodifica repetidamente el porcentaje-encoding (best-effort, sin lanzar). */
-function safeDecode(s: string): string {
-  let out = s
-  for (let i = 0; i < 2; i++) {
-    try {
-      const dec = decodeURIComponent(out)
-      if (dec === out) break
-      out = dec
-    } catch {
-      break
-    }
-  }
-  return out
-}
-
-function normalize(facts: RequestFacts): NormalizedFacts {
-  const rawPath = facts.path || '/'
-  return {
-    method: (facts.method || 'GET').toUpperCase(),
-    path: safeDecode(rawPath).toLowerCase(),
-    rawPath,
-    query: safeDecode(facts.query || '').toLowerCase(),
-    ua: (facts.userAgent || '').toLowerCase(),
-  }
-}
-
-// Herramientas ofensivas conocidas por su User-Agent. Palabras distintivas que
-// no aparecen en UAs de navegadores/crawlers legítimos.
-const BAD_BOT_UA = /\b(sqlmap|nikto|nuclei|masscan|zgrab|nmap|acunetix|wpscan|dirbuster|gobuster|feroxbuster|hydra|havij)\b/
-
-// Firmas de inyección en path o query. Conservadoras: cadenas que casi nunca
-// aparecen en tráfico legítimo.
-const INJECTION_SIG = [
-  /union\s+select/,
-  /\bor\s+1\s*=\s*1\b/,
-  /'\s*or\s*'/,
-  /<script[\s>]/,
-  /javascript:/,
-  /\bonerror\s*=/,
-  /\$\{jndi:/,
-  /;\s*(wget|curl|bash|sh|nc)\b/,
-  /\/bin\/(ba)?sh\b/,
-]
-
-// Firmas de traversal / LFI.
-const TRAVERSAL_SIG = [
-  /\.\.[\/\\]/,
-  /\/etc\/passwd\b/,
-  /\/proc\/self\//,
-  /%00/,
-  /\bwin\.ini\b/,
-]
-
-const RULES: Rule[] = [
-  // recon de CMS/paneles ajenos (WordPress, Joomla, phpMyAdmin, etc.).
+// En las reglas de ruta el fin de nombre se escribe `(?=$|[\/.])` y no `\b`:
+// `\b` también casa delante de un guion, y convertía `/pma-colombia` en un
+// sondeo de phpMyAdmin.
+export const REGLAS: readonly ReglaFirma[] = [
+  // ── Bloquean ──────────────────────────────────────────────────────────────
+  // recon de CMS/paneles ajenos (WordPress, Joomla, phpMyAdmin, etc.). Los
+  // escáneres prueban también las instalaciones en subcarpeta (`/blog/wp-login.php`).
   {
     id: 'recon_cms.wordpress',
     category: 'recon_cms',
     severity: 'medium',
-    test: (f) => /^\/(wp-|wordpress\/)/.test(f.path) || f.path.startsWith('/wp-content'),
+    bloquea: true,
+    campo: 'ruta',
+    patrones: [
+      /^\/(?:wp-|wordpress\/)/,
+      /\/wp-(?:admin|login|includes|content|json|config|cron|signup|trackback|links-opml|settings|mail|activate)(?=$|[\/.])/,
+      /\/(?:xmlrpc\.php|wlwmanifest\.xml)$/,
+    ],
+  },
+  {
+    // La API de WordPress pedida por query, que funciona sobre la portada. Salió
+    // del tráfico real: `/?rest_route=/wp/v2/users` pasaba sin que nadie la viera.
+    id: 'recon_cms.wordpress',
+    category: 'recon_cms',
+    severity: 'medium',
+    bloquea: true,
+    campo: 'carga',
+    patrones: [/(?:^|&)rest_route=\//],
   },
   {
     id: 'recon_cms.panels',
     category: 'recon_cms',
     severity: 'medium',
-    test: (f) =>
-      /^\/(administrator|phpmyadmin|pma|myadmin|adminer|cpanel|joomla|drupal|typo3)\b/.test(f.path),
+    bloquea: true,
+    campo: 'ruta',
+    patrones: [
+      /^\/(?:administrator|pma|cpanel|joomla|drupal|typo3)(?=$|[\/.])/,
+      // Estos nombres no significan otra cosa: vale cualquier sufijo de versión.
+      /(?:^|\/)(?:phpmyadmin|myadmin|adminer)[^\/]*(?=$|\/)/,
+    ],
+  },
+  // Fallos conocidos de software que este sitio no usa: phpunit, Ignition,
+  // Actuator, routers domésticos, VPN corporativas, consolas de administración.
+  {
+    id: 'recon_cms.exploits',
+    category: 'recon_cms',
+    severity: 'high',
+    bloquea: true,
+    campo: 'ruta',
+    patrones: [
+      /\/phpunit\/|\/eval-stdin\.php$/,
+      /^\/_ignition(?=$|\/)/,
+      /(?:^|\/)(?:actuator|jolokia)(?=$|\/)/,
+      /^\/telescope(?:\/requests.*)?$/,
+      /^\/server-(?:status|info)$/,
+      /\/cgi-bin\//,
+      /^\/(?:boaform|goform|gponform|hnap1)(?=$|\/)/,
+      /^\/(?:solr|nacos|geoserver|druid|dana-na|global-protect|sslvpn|ecp)\//,
+      /^\/owa\/auth/,
+      /^\/remote\/(?:login|fgt_lang)/,
+      /\/manager\/(?:html|text)$/,
+      /^\/(?:v2\/_catalog|containers\/json|_cat\/[a-z]+|jenkins\/script)$/,
+      /\/(?:php[_-]?info|phpversion)\.php$/,
+      /\/(?:shell|c99|r57|alfa|alfanew|wso|b374k|webshell|cmd)\d*\.php$/,
+    ],
   },
   // Búsqueda de secretos y ficheros de configuración expuestos.
   {
     id: 'secrets_probing.dotfiles',
     category: 'secrets_probing',
     severity: 'high',
-    test: (f) =>
-      /(^|\/)\.(env|git|aws|ssh|npmrc|htpasswd)\b/.test(f.path) ||
-      /\/\.git\//.test(f.path) ||
-      /(^|\/)(id_rsa|id_dsa|\.pem)\b/.test(f.path),
+    bloquea: true,
+    campo: 'ruta',
+    patrones: [
+      /(?:^|\/)\.(?:env|git|aws|ssh|npmrc|htpasswd|htaccess|svn|hg|bzr|ds_store|vscode|idea|docker|dockercfg|kube|netrc|pgpass|terraform|circleci|bash_history|zsh_history|mysql_history)\b/,
+      /(?:^|\/)(?:id_rsa|id_dsa|id_ecdsa|id_ed25519)(?=$|\.)/,
+      /\.(?:pem|p12|pfx|ppk|kdbx|jks|keystore|tfstate)$/,
+      /(?:^|\/)(?:private|privkey|server|ssl|tls|domain|localhost)\.key$/,
+      /(?:^|\/)(?:secrets?|credentials)\.(?:json|ya?ml|ini|toml|txt|xml)$/,
+      /(?:^|\/)(?:appsettings(?:\.[a-z]+)?\.json|web\.config|docker-compose(?:\.[a-z]+)?\.ya?ml)$/,
+    ],
   },
   {
     id: 'secrets_probing.backups',
     category: 'secrets_probing',
     severity: 'high',
-    test: (f) =>
-      !RUTAS_PROPIAS_DE_BACKUP.has(f.path.replace(/\/+$/, '')) &&
-      (/\.(sql|bak|old|backup|dump|tar\.gz|zip|7z)$/.test(f.path) || /\/backup\b/.test(f.path)),
+    bloquea: true,
+    campo: 'ruta',
+    patrones: [
+      /\.(?:sql|sqlite3?|mdb|bak|old|backup|dump)(?:\.(?:gz|bz2|xz|zip|7z))?$/,
+      // Un comprimido solo delata intención si su nombre parece un volcado; un
+      // `/descargas/kit.zip` es una descarga (ver secrets_probing.archivos).
+      /(?:^|[\/_.-])(?:backups?|bak|dump|database|sql|public_html|htdocs|wwwroot|respaldo)[\d_-]*(?:[_.-][^\/]*)?\.(?:zip|rar|7z|tgz|tar|gz)$/,
+      /\/(?:db|site|www|web|html|old|root|home|config|src)[\d_-]*\.(?:zip|rar|7z|tgz|tar|tar\.gz|gz)$/,
+      /^\/backups?(?=$|\/)/,
+    ],
+  },
+  {
+    id: 'secrets_probing.backups',
+    category: 'secrets_probing',
+    severity: 'high',
+    bloquea: true,
+    campo: 'ruta',
+    patrones: [/\/backup(?=$|\/)/],
+    salvo: SECCION_DE_CONTENIDO,
   },
   // Path traversal / LFI (OWASP A01/A03).
   {
     id: 'path_traversal',
     category: 'path_traversal',
     severity: 'high',
-    test: (f) => TRAVERSAL_SIG.some((re) => re.test(f.path) || re.test(f.query)),
+    bloquea: true,
+    campo: 'ruta',
+    // El navegador resuelve los `../` antes de enviar: los que llegan en el path
+    // venían codificados a propósito. `..;/` es la variante contra Tomcat.
+    patrones: [/(?:^|[\/\\])\.\.;?[\/\\]/],
   },
-  // Inyección: SQLi/XSS/cmd (OWASP A03).
+  {
+    id: 'path_traversal',
+    category: 'path_traversal',
+    severity: 'high',
+    bloquea: true,
+    campo: 'crudo',
+    patrones: [
+      // En la query un solo `../` puede ser un enlace relativo legítimo.
+      /(?:\.\.[\/\\]){2}/,
+      /\.\.[\/\\][^&]{0,80}(?:passwd|shadow|win\.ini|boot\.ini|\.env|\.git|wp-config)/,
+      /\/etc\/(?:passwd|shadow)\b/,
+      /\/proc\/self\//,
+      /\b(?:win|boot)\.ini\b/,
+      // Byte nulo, y `../` en UTF-8 sobrelargo (dos formas de saltarse un filtro).
+      /\0|%00/,
+      /[\xc0\xe0][\xae\xaf]/,
+      /=\s*(?:file|gopher|dict|phar|expect|php):\/\//,
+    ],
+  },
+  // Inyección (OWASP A03).
   {
     id: 'injection',
     category: 'injection',
     severity: 'high',
-    test: (f) => INJECTION_SIG.some((re) => re.test(f.path) || re.test(f.query)),
+    bloquea: true,
+    campo: 'carga',
+    patrones: [
+      // SQLi. `union select` pide algo detrás que parezca una columna: "credit
+      // union select committee" es una búsqueda, no un ataque.
+      /\bunion (?:all |distinct )?select ?(?:[\d(*'"@]|null\b|concat|char\(|version|[\w.]+ ?(?:,|from\b|--|#))/,
+      /\b(?:or|and) \(?['"]?(\w{1,30})['"]? ?(?:=|like) ?\(?['"]?\1(?!\w)/,
+      /\bpg_sleep ?\(|\bbenchmark ?\( ?\d+ ?,|\bwaitfor delay ['"]|\bxp_cmdshell\b|\b(?:extractvalue|updatexml) ?\(/,
+      /['")\d] ?(?:;|\|\||,|\b(?:or|and)\b) ?\(?(?:select ?\(?)? ?sleep ?\( ?\d/,
+      /['"\d)] ?; ?(?:drop|truncate|alter) (?:table|database)\b/,
+      /\bfrom information_schema\./,
+      // XSS.
+      /<\/?script[ >\/]/,
+      /<[a-z][^>]{0,300}[ "'\/]on(?:error|load\w*|click|dblclick|mouse\w+|focus\w*|blur|toggle|pointer\w+|key\w+|animation\w+|transition\w+|begin|wheel|input|change|submit|scroll|resize|start|show|play\w*|hashchange|message)\s?=/,
+      // Salirse de un atributo: `" autofocus onfocus=alert(1)`. Pide una llamada
+      // detrás del igual, porque `'online = si` también empieza por "on".
+      /["'][^"'<>&]{0,60}\bon(?:error|load|click|mouse\w+|focus\w*|toggle|pointer\w+|animation\w+) ?= ?["']?[a-z_$][\w$.]*[(`]/,
+      /javascript: ?(?:\/\/|\/\*|void\b|(?:document|window|location|top|self|parent)\b ?[.\[=]|[a-z_$][\w$]*[(`])/,
+      // Plantillas y objetos: `{{7*7}}`, `${7*7}`, contaminación de prototipos.
+      /(?:\{\{|\$\{|#\{|<%=) ?\d{1,6} ?\* ?'?\d{1,6}'? ?(?:\}|%>)/,
+      /(?:^|[&\[.])__proto__ ?[\[.\]=]|constructor ?\]?[\[.] ?prototype\b/,
+      // Ejecución remota conocida en Java y PHP.
+      /class\.module\.classloader|_memberaccess|@java\.lang\.runtime/,
+      /\b(?:allow_url_include|auto_prepend_file)\b|function=call_user_func_array/,
+      // Comandos de shell pegados a un separador.
+      /(?:[;|`]|\$\(|&&) ?(?:wget|curl) (?:-|https?:|ftp:|\d)/,
+      /(?:[;|`]|\$\() ?(?:bash|sh|nc|ncat|python\d?|perl|php) -/,
+      /(?:[;|`]|\$\() ?(?:cat|head|tail|less) \//,
+      /(?:[;|`]|\$\() ?(?:id|whoami|uname(?: -a)?) ?(?:[;|`)&]|$)/,
+      /(?:[;|`]|\$\() ?\/bin\/\w*sh\b|\/bin\/\w*sh -/,
+      // SSRF: el servicio de metadatos de la nube, que entrega credenciales.
+      /https?:\/\/(?:[^\/&]{0,100}@)?(?:169\.254\.169\.254|metadata\.google\.internal|100\.100\.100\.200|\[fd00:ec2::254\])/,
+    ],
   },
-  // Bots ofensivos por User-Agent.
+  {
+    id: 'injection.cabeceras_crlf',
+    category: 'injection',
+    severity: 'high',
+    bloquea: true,
+    campo: 'crudo',
+    // Un salto de línea solo no basta: los mensajes prellenados lo traen.
+    patrones: [/[\r\n]\s*(?:set-cookie\s*:|content-(?:type|length)\s*:|transfer-encoding\s*:|location\s*:\s*(?:https?:)?\/\/|http\/\d)/],
+  },
+  // Log4Shell y Shellshock se ejecutan al registrar o reenviar el valor, así que
+  // viajan sobre todo en cabeceras, no en la URL.
+  ...(['carga', 'cabeceras'] as const).map(
+    (campo): ReglaFirma => ({
+      id: 'injection.log4shell',
+      category: 'injection',
+      severity: 'high',
+      bloquea: true,
+      campo,
+      patrones: [/\$\{ ?(?:jndi:|(?:lower|upper|env|sys|java|date):|::-|\$\{)/, /\(\) ?\{ ?:; ?\} ?;/],
+    })
+  ),
+  // Bots ofensivos por User-Agent: herramientas de ataque que se anuncian. Palabras
+  // distintivas que no aparecen en navegadores ni en rastreadores legítimos.
   {
     id: 'bad_bot.ua',
     category: 'bad_bot',
     severity: 'high',
-    test: (f) => BAD_BOT_UA.test(f.ua),
+    bloquea: true,
+    campo: 'ua',
+    patrones: [
+      /\b(?:sqlmap|nikto|nuclei|masscan|zgrab|nmap|acunetix|wpscan|dirbuster|gobuster|feroxbuster|hydra|havij)\b/,
+      /\b(?:wfuzz|dirsearch|commix|jaeles|arachni|openvas|nessus|w3af|zmeu|morfeus|netsparker|whatweb|joomscan|l9explore|l9tcpid)\b|fuzz faster u fool/,
+    ],
   },
   // Anomalías de protocolo: métodos que este sitio no usa jamás.
   {
     id: 'protocol_anomaly.method',
     category: 'protocol_anomaly',
     severity: 'medium',
-    test: (f) => f.method === 'TRACE' || f.method === 'CONNECT' || f.method === 'TRACK',
+    bloquea: true,
+    campo: 'metodo',
+    patrones: [/^(?:TRACE|CONNECT|TRACK)$/],
+  },
+
+  // ── Solo observan ─────────────────────────────────────────────────────────
+  // Páginas de otra tecnología. No bloquean: quien migró de un sitio en PHP
+  // tiene clientes con enlaces viejos guardados.
+  {
+    id: 'recon_cms.otra_tecnologia',
+    category: 'recon_cms',
+    severity: 'low',
+    bloquea: false,
+    campo: 'ruta',
+    patrones: [/\.(?:php\d?|phtml|aspx?|jspx?|cgi)$/],
+  },
+  {
+    id: 'secrets_probing.archivos',
+    category: 'secrets_probing',
+    severity: 'low',
+    bloquea: false,
+    campo: 'ruta',
+    patrones: [/\.(?:zip|rar|7z|tgz|tar|gz)$/, /^\/(?:config|settings|configuration)\.(?:json|ya?ml|ini|toml|xml)$/],
+  },
+  {
+    // `/?author=1`, `/?author=2`...: así se listan los usuarios de un WordPress.
+    // Solo observa: un blog propio puede filtrar por autor igual.
+    id: 'recon_cms.autores',
+    category: 'recon_cms',
+    severity: 'low',
+    bloquea: false,
+    campo: 'carga',
+    patrones: [/^author=\d+$/],
+  },
+  {
+    id: 'recon_cms.graphql',
+    category: 'recon_cms',
+    severity: 'low',
+    bloquea: false,
+    campo: 'carga',
+    patrones: [/\b__schema\b|\bintrospectionquery\b/],
+  },
+  {
+    id: 'injection.posible',
+    category: 'injection',
+    severity: 'low',
+    bloquea: false,
+    campo: 'carga',
+    // `"rock" or "jazz"` es una búsqueda avanzada; `' or ''='` no. Sin saber cuál, se anota.
+    patrones: [/['"] ?(?:or|and) ['"(]/, /['"] ?(?:or|and) \w{1,30} ?[=<>]/],
+  },
+  // Escáneres que miden internet entero y se identifican. No atacan, pero su
+  // visita dice que el sitio está en sus catálogos.
+  {
+    id: 'bad_bot.medicion',
+    category: 'bad_bot',
+    severity: 'low',
+    bloquea: false,
+    campo: 'ua',
+    patrones: [/\b(?:censysinspect|internetmeasurement|internet-measurement|expanse|shodan|binaryedge|netsystemsresearch)\b/],
+  },
+  // WebDAV: Office y el explorador de Windows lo prueban solos al abrir un enlace.
+  {
+    id: 'protocol_anomaly.webdav',
+    category: 'protocol_anomaly',
+    severity: 'low',
+    bloquea: false,
+    campo: 'metodo',
+    patrones: [/^(?:PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|DEBUG)$/],
   },
 ]
 
+type Textos = Record<CampoRegla, readonly string[]>
+
 /**
- * Clasifica un request. Devuelve la primera regla que matchea (las honeypot y
- * las de mayor severidad van primero implícitamente por orden de evaluación),
- * o null si el request parece legítimo. NUNCA lanza.
+ * Decodifica el porcentaje-encoding tramo a tramo, hasta dos veces. Tramo a
+ * tramo y no todo de golpe: `decodeURIComponent` lanza con un solo `%` suelto,
+ * y con eso bastaba añadir `?a=%` a cualquier ataque para que el resto llegara
+ * sin decodificar y ninguna firma lo reconociera.
  */
-export function classify(facts: RequestFacts): Classification | null {
-  let f: NormalizedFacts
-  try {
-    f = normalize(facts)
-  } catch {
-    return null
+function decodificar(s: string): string {
+  let out = s
+  for (let i = 0; i < 2 && out.includes('%'); i++) {
+    const dec = out.replace(/(?:%[0-9a-f]{2})+/gi, (tramo) => {
+      try {
+        return decodeURIComponent(tramo)
+      } catch {
+        // UTF-8 inválido: byte a byte, como lo leería un servidor permisivo.
+        return tramo.replace(/%([0-9a-f]{2})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+      }
+    })
+    if (dec === out) break
+    out = dec
   }
-
-  // Honeypot primero: coincidencia exacta de ruta señuelo = intención clara.
-  if (HONEYPOT_PATHS.has(f.rawPath)) {
-    return { category: 'honeypot', severity: 'critical', ruleId: 'honeypot.exact' }
-  }
-
-  for (const rule of RULES) {
-    let matched = false
-    try {
-      matched = rule.test(f)
-    } catch {
-      matched = false
-    }
-    if (matched) {
-      return { category: rule.category, severity: rule.severity, ruleId: rule.id }
-    }
-  }
-  return null
+  return out
 }
+
+/**
+ * Deja la carga como la leería un motor SQL: `union/**\/select`, `union+select`
+ * y `/*!50000union*\/ select` son todos "union select".
+ */
+function aplanar(s: string): string {
+  return s
+    .replace(/\/\*!\d{0,5}/g, ' ')
+    .replace(/\/\*[^*]{0,200}\*\//g, ' ')
+    .replace(/\*\//g, ' ')
+    .replace(/[+\s]+/g, ' ')
+}
+
+function normalizar(facts: RequestFacts): Textos {
+  const ruta = decodificar(facts.path || '/').toLowerCase()
+  const query = decodificar(facts.query || '').toLowerCase()
+  return {
+    // `//xmlrpc.php` llega así a menudo y es la misma ruta.
+    ruta: [ruta.replace(/\/{2,}/g, '/')],
+    carga: [aplanar(ruta), aplanar(query)],
+    crudo: [ruta, query],
+    ua: [(facts.userAgent || '').toLowerCase()],
+    cabeceras: [facts.userAgent, ...(facts.cabeceras ?? [])]
+      .filter((c): c is string => !!c)
+      .map((c) => aplanar(decodificar(c).toLowerCase())),
+    metodo: [(facts.method || 'GET').toUpperCase()],
+  }
+}
+
+export type OpcionesClasificador = {
+  /**
+   * Rutas reales del proyecto cuyo nombre se parece a un sondeo. Quedan fuera
+   * de las reglas que juzgan el nombre de la ruta, no de las de inyección.
+   */
+  rutasPropias?: readonly string[]
+  /** Señuelos del proyecto. Por defecto, los de este sitio. */
+  honeypots?: ReadonlySet<string>
+  /** Reglas apagadas por id (p. ej. un proyecto que sí sirve PHP). */
+  sinReglas?: readonly string[]
+  /** Reglas propias del proyecto, evaluadas antes que las del catálogo. */
+  reglasExtra?: readonly ReglaFirma[]
+}
+
+/**
+ * Construye un clasificador para un proyecto. La función resultante devuelve la
+ * primera regla que casa (señuelos, luego las que bloquean, luego las que solo
+ * observan), o null si el request parece legítimo. NUNCA lanza.
+ */
+export function crearClasificador(opciones: OpcionesClasificador = {}) {
+  const propias = new Set((opciones.rutasPropias ?? []).map((r) => r.toLowerCase()))
+  const honeypots = opciones.honeypots ?? HONEYPOT_PATHS
+  const apagadas = new Set(opciones.sinReglas ?? [])
+  const activas = [...(opciones.reglasExtra ?? []), ...REGLAS].filter((r) => !apagadas.has(r.id))
+  const reglas = [...activas.filter((r) => r.bloquea), ...activas.filter((r) => !r.bloquea)]
+
+  return function clasificar(facts: RequestFacts): Classification | null {
+    try {
+      const textos = normalizar(facts)
+      const ruta = textos.ruta[0]!
+
+      // Honeypot primero: coincidencia exacta de ruta señuelo = intención clara.
+      if (honeypots.has(facts.path) || honeypots.has(ruta)) {
+        return { category: 'honeypot', severity: 'critical', ruleId: 'honeypot.exact', bloquea: true }
+      }
+
+      const esPropia = propias.has(ruta.replace(/\/+$/, ''))
+      for (const regla of reglas) {
+        if (regla.campo === 'ruta' && esPropia) continue
+        if (regla.salvo?.test(ruta)) continue
+        if (regla.patrones.some((re) => textos[regla.campo].some((t) => re.test(t)))) {
+          return { category: regla.category, severity: regla.severity, ruleId: regla.id, bloquea: regla.bloquea }
+        }
+      }
+      return null
+    } catch {
+      return null
+    }
+  }
+}
+
+/** El clasificador de este sitio. */
+export const classify = crearClasificador({ rutasPropias: RUTAS_PROPIAS_DE_BACKUP })
 
 const SEVERITY_RANK: Record<Severity, number> = { low: 0, medium: 1, high: 2, critical: 3 }
 

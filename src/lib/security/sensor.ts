@@ -1,10 +1,10 @@
 // Sensor: pega el clasificador (puro) con el registro (DB) y la extracción de
 // metadatos de request. Es el punto que llaman el middleware y el 404.
 //
-// FASE 0 = solo observación: clasificamos y registramos, pero NO bloqueamos.
-// El enforcement (rate limit + blocklist) llega en fases posteriores. Así se
-// despliega un WAF de verdad: primero `log`, luego `enforce`, con datos reales
-// para calibrar las reglas y no bloquear tráfico legítimo por un falso positivo.
+// Aquí solo se clasifica y se registra. Quien decide bloquear es el middleware
+// con la clasificación que esto devuelve, y solo si la regla lo permite
+// (`bloquea`): una regla nueva y dudosa nace observando y se promueve a bloquear
+// con datos reales delante, como se despliega un WAF de verdad.
 
 import { clientIp } from '../device-info'
 import { classify, type Classification, type Severity } from './classify'
@@ -50,6 +50,11 @@ export function vieneDeNavegador(headers: Headers): boolean {
   return pedidaPorOtraPagina(headers)
 }
 
+// Cabeceras, aparte del user-agent, donde viajan Log4Shell y Shellshock porque
+// los servidores suelen registrarlas. Ni cookies ni Authorization: traen
+// credenciales y no hace falta tocarlas.
+const CABECERAS_A_MIRAR = ['referer', 'x-api-version', 'x-forwarded-for', 'accept-language', 'origin']
+
 export type ObserveInput = {
   method: string
   /** pathname sin query. */
@@ -80,6 +85,7 @@ export function observeRequest(
       path: input.path,
       query: input.query,
       userAgent: input.headers.get('user-agent'),
+      cabeceras: CABECERAS_A_MIRAR.map((h) => input.headers.get(h)),
     })
     if (!classification) return null
     // Lo que pidió otra página se registra con menos severidad: así no cuenta

@@ -1,6 +1,7 @@
 import { encode } from '@auth/core/jwt'
-import type { BrowserContext } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { mock } from 'node:test'
 import { expect, ipDePrueba, test } from './fixtures'
 import { E2E } from '../playwright.config'
 
@@ -114,18 +115,29 @@ test.describe('volver a la sección del aviso', () => {
   const SECCION = '/admin/messages?desde=aviso'
   const LOGIN = `/login?callbackUrl=${encodeURIComponent(`/entrar?next=${encodeURIComponent(SECCION)}`)}`
 
-  async function abrirSesion(context: BrowserContext) {
+  async function abrirSesion(context: BrowserContext, { haceDias = 0 } = {}) {
     const login = 'nadie-e2e'
     const sid = `e2e-aviso-${randomUUID()}`
+    // `encode` fecha el JWT con el reloj: para una sesión de hace días se atrasa.
+    mock.timers.enable({ apis: ['Date'], now: Date.now() - haceDias * 86_400_000 })
     const token = await encode({
       token: { name: login, sub: sid, login, sid, authTime: Date.now() },
       secret: E2E.authSecret,
       salt: COOKIE,
-    })
+    }).finally(() => mock.timers.reset())
     await context.setExtraHTTPHeaders(ipDePrueba())
     await context.addCookies([{ name: COOKIE, value: token, url: E2E.baseURL, httpOnly: true }])
     return sid
   }
+
+  // Se mide la caja y no con `toBeInViewport`: ese espera un frame, y el panel no
+  // los produce en headless sin GPU, así que se cuelga hasta agotar el tiempo.
+  const quedaALaVista = (page: Page) =>
+    expect(async () => {
+      const arriba = await page.evaluate(() => document.querySelector(':target')!.getBoundingClientRect().top)
+      expect(arriba).toBeGreaterThanOrEqual(0)
+      expect(arriba).toBeLessThan(page.viewportSize()!.height)
+    }).toPass({ timeout: 15_000 })
 
   test('sin sesión va al login, que recuerda la sección', async ({ page }) => {
     await page.context().setExtraHTTPHeaders(ipDePrueba())
@@ -145,6 +157,73 @@ test.describe('volver a la sección del aviso', () => {
     await expect(page).toHaveURL('/admin', { timeout: 15_000 })
   })
 
+  // El recorrido completo. GitHub no existe en las pruebas: se mira a dónde le
+  // piden volver y se deja la sesión abierta, que es lo que hace su callback.
+  test('del aviso al login y de vuelta a su sección, con ancla', async ({ page }) => {
+    const AVISO = '/admin/settings#acceso-cotiza'
+    await page.context().setExtraHTTPHeaders(ipDePrueba())
+    await page.goto(AVISO)
+    await expect(page).toHaveURL(/\/login\?callbackUrl=/)
+
+    await page.route('**/api/auth/signin/github*', (route) => route.abort())
+    const salida = page.waitForRequest('**/api/auth/signin/github*')
+    await page.getByRole('button', { name: 'Continuar con GitHub' }).click()
+    const vuelta = new URLSearchParams((await salida).postData() ?? '').get('callbackUrl')
+
+    await abrirSesion(page.context())
+    await page.goto(vuelta!)
+    await expect(page).toHaveURL(AVISO, { timeout: 15_000 })
+    await quedaALaVista(page)
+  })
+
+  test('con la sesión abierta, /login no la vuelve a pedir', async ({ page }) => {
+    await abrirSesion(page.context())
+    await page.goto('/login')
+    await expect(page).toHaveURL('/admin')
+    await page.goto(LOGIN)
+    await expect(page).toHaveURL(SECCION)
+    // La puerta del portal de clientes sigue siendo alcanzable.
+    await page.goto('/login?como=cliente')
+    await expect(page.getByLabel('Correo electrónico')).toBeVisible()
+  })
+
+  test('usar el panel le renueva el plazo a la cookie', async ({ page }) => {
+    await abrirSesion(page.context(), { haceDias: 29 })
+    await page.goto(SECCION)
+    await expect(page).toHaveURL(SECCION)
+    const cookie = (await page.context().cookies()).find((c) => c.name === COOKIE)
+    const diasRestantes = (cookie!.expires - Date.now() / 1000) / 86_400
+    expect(diasRestantes).toBeGreaterThan(29)
+  })
+
+  test('las secciones a las que apuntan los avisos existen y quedan a la vista', async ({ page }) => {
+    await abrirSesion(page.context())
+    for (const destino of [
+      '/admin/lab/payments-lab#payments',
+      '/admin/portal/facturas#factura-1',
+      '/admin/clients#cliente-1',
+    ]) {
+      await page.goto(destino)
+      await quedaALaVista(page)
+    }
+  })
+
+  test('el aviso de un encargo de Cotiza conserva el encargo en su propia puerta', async ({ page }) => {
+    await page.context().setExtraHTTPHeaders(ipDePrueba())
+    await page.goto('/admin/cotiza/7')
+    await expect(page).toHaveURL('/cotiza/entrar?next=%2Fadmin%2Fcotiza%2F7')
+    await expect(page.getByRole('link', { name: 'Entrar con GitHub' })).toHaveAttribute(
+      'href',
+      '/login?callbackUrl=%2Fadmin%2Fcotiza%2F7'
+    )
+    // El PIN no abre nada fuera de Cotiza: cualquier otro destino se descarta.
+    await page.goto('/cotiza/entrar?next=%2Fadmin%2Fclients')
+    await expect(page.getByRole('link', { name: 'Entrar con GitHub' })).toHaveAttribute(
+      'href',
+      '/login?callbackUrl=%2Fadmin%2Fcotiza'
+    )
+  })
+
   test('una sesión cerrada desde otro equipo cae en el login, sin bucle', async ({ page, browser }) => {
     const celular = page.context()
     const sid = await abrirSesion(celular)
@@ -153,9 +232,18 @@ test.describe('volver a la sección del aviso', () => {
 
     const equipo = await browser.newContext({ baseURL: E2E.baseURL })
     await abrirSesion(equipo)
-    const res = await equipo.request.post('/api/admin/sessions', { data: { id: sid } })
-    expect(res.status()).toBe(200)
+    const dispositivos = await equipo.newPage()
+    await dispositivos.goto('/admin/sessions')
+    const fila = dispositivos.locator(`.session-row[data-id="${sid}"]`)
+    // `force`: el panel no produce frames en headless y el clic normal espera uno.
+    await fila.getByRole('button', { name: 'Cerrar' }).click({ force: true })
+    await expect(fila).toHaveCount(0)
     await equipo.close()
+
+    // El celular aún tiene su cookie, que se puede leer: /login no puede darla
+    // por buena, porque el panel la va a rechazar.
+    await page.goto('/login?como=admin')
+    await expect(page.getByRole('button', { name: 'Continuar con GitHub' })).toBeVisible()
 
     await page.goto(SECCION)
     await expect(page).toHaveURL(LOGIN)
