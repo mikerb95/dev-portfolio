@@ -7,7 +7,7 @@
 // Módulo puro: lo usan el middleware, /entrar y /login (también en el navegador).
 
 const BASE = 'https://panel.invalid'
-const RUTA_PANEL = /^\/(admin|cobrar|remote)(\/|$)/
+const RUTA_PANEL = /^\/(admin|cobrar|remote|docs\/presentacion)(\/|$)/
 
 /**
  * Solo rutas del propio panel; cualquier otra cosa cae en /admin. `next` llega

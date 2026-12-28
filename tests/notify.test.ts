@@ -26,6 +26,7 @@ describe('headerSafe (bug del emoji en headers HTTP)', () => {
 })
 
 describe('sendPush', () => {
+  const click = 'https://codebymike.net/admin/monitors'
   beforeEach(() => {
     vi.stubEnv('NTFY_TOPIC', 'test-topic')
     vi.stubEnv('NTFY_SERVER', undefined)
@@ -37,14 +38,14 @@ describe('sendPush', () => {
     vi.stubEnv('NTFY_TOPIC', '')
     const spy = vi.fn()
     vi.stubGlobal('fetch', spy)
-    expect(await sendPush('t', 'm')).toMatchObject({ channel: 'push', ok: false, skipped: true })
+    expect(await sendPush('t', 'm', { click })).toMatchObject({ channel: 'push', ok: false, skipped: true })
     expect(spy).not.toHaveBeenCalled()
   })
 
   it('envía a ntfy con Title sanitizado (sin emoji)', async () => {
     const spy = vi.fn(async () => new Response('ok', { status: 200 }))
     vi.stubGlobal('fetch', spy)
-    const r = await sendPush('🔴 Caída detectada', 'El monitor X está caído', { priority: 5, tags: 'rotating_light' })
+    const r = await sendPush('🔴 Caída detectada', 'El monitor X está caído', { priority: 5, tags: 'rotating_light', click })
     expect(r.ok).toBe(true)
     const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://ntfy.sh/test-topic')
@@ -52,18 +53,20 @@ describe('sendPush', () => {
     expect(headers.Title).not.toMatch(/🔴/)
     expect(headers.Priority).toBe('5')
     expect(headers.Tags).toBe('rotating_light')
+    // Lo que se abre al tocar el aviso: sin esto no lleva a ninguna sección.
+    expect(headers.Click).toBe(click)
     // El header debe ser un ByteString válido (esto era lo que rompía TODAS las alertas).
     for (const ch of headers.Title) expect(ch.charCodeAt(0)).toBeLessThan(256)
   })
 
   it('respuesta no-ok de ntfy → error reportado, no excepción', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 429 })))
-    expect(await sendPush('t', 'm')).toMatchObject({ ok: false, error: 'ntfy 429' })
+    expect(await sendPush('t', 'm', { click })).toMatchObject({ ok: false, error: 'ntfy 429' })
   })
 
   it('fallo de red → error reportado, no excepción', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('ECONNREFUSED') }))
-    expect(await sendPush('t', 'm')).toMatchObject({ ok: false, error: 'ECONNREFUSED' })
+    expect(await sendPush('t', 'm', { click })).toMatchObject({ ok: false, error: 'ECONNREFUSED' })
   })
 })
 
