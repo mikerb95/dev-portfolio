@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -25,14 +25,17 @@ vi.mock('../src/lib/email', () => ({
 }))
 
 import { db } from '../src/db'
-import { clients, invoices, payments, projectMilestones, projects, propuestas } from '../src/db/schema'
-import { eq } from 'drizzle-orm'
+import { appSettings, clients, invoiceItems, invoices, payments, projectMilestones, projects, propuestas, securityEvents } from '../src/db/schema'
+import { eq, sql } from 'drizzle-orm'
+import { sendInvitationEmail } from '../src/lib/email'
+import { sendPush } from '../src/lib/notify'
 import { applyGatewayEvent } from '../src/lib/payments'
 import { aceptar, anticipo, simular } from '../src/lib/plano/aceptacion'
-import { convertirPorReferencia } from '../src/lib/plano/conversion'
+import { convertir, convertirPorReferencia } from '../src/lib/plano/conversion'
 import { congelarDesdeConfig, crearPropuesta, hoyCO, marcarEnviada, propuesta, versiones } from '../src/lib/plano/db'
 import { normalizarConfig } from '../src/lib/plano/propuesta'
 import { CONTACTO_DEFAULT } from '../src/lib/plano/contacto'
+import { POST } from '../src/pages/api/admin/plano/index'
 
 beforeAll(async () => {
   const mod = (await import('../src/db')) as unknown as { __client: { execute: (s: string) => Promise<unknown> } }
@@ -44,16 +47,17 @@ beforeAll(async () => {
   }
 })
 
-function config() {
+function config(titulo = 'Tienda de La Espiga', correo = 'laura@example.com', extra: Record<string, unknown> = {}) {
   return normalizarConfig(
     {
-      titulo: 'Tienda de La Espiga',
-      cliente: { nombre: 'Laura Gómez', tipo: 'persona', correo: 'laura@example.com', telefono: '3001112233', documento: '1020304050' },
+      titulo,
+      cliente: { nombre: 'Laura Gómez', tipo: 'persona', correo, telefono: '3001112233', documento: '1020304050' },
       base: 'negocio',
       lineas: [{ id: 'descubrimiento' }, { id: 'tienda', prioridad: 'esencial' }, { id: 'pagos', prioridad: 'esencial' }, { id: 'reportes', prioridad: 'extra' }, { id: 'entrega' }],
       perillas: { version: true, planPago: true, lineas: ['reportes'] },
-      contacto: { ...CONTACTO_DEFAULT, contacto: { nombre: 'Laura Gómez', rol: 'Dueña', telefono: '3001112233', correo: 'laura@example.com' } },
+      contacto: { ...CONTACTO_DEFAULT, contacto: { nombre: 'Laura Gómez', rol: 'Dueña', telefono: '3001112233', correo } },
       fechaInicio: hoyCO(),
+      ...extra,
     },
     hoyCO(),
   )
@@ -141,5 +145,147 @@ describe('Plano de punta a punta', () => {
     expect(cuentas.every((c) => c.docType === 'cuenta_cobro' && c.status === 'draft')).toBe(true)
     const [pagoFinal] = await db.select().from(propuestas).where(eq(propuestas.id, id))
     expect(pagoFinal.clientId).toBe(cli.id)
+  })
+})
+
+describe('cuando algo falla al crear el proyecto', () => {
+  /** Una propuesta ya aceptada, lista para convertirse. */
+  async function aceptada(titulo: string, correo: string, extra: Record<string, unknown> = {}) {
+    const c = config(titulo, correo, extra)
+    const p = await crearPropuesta(c)
+    await congelarDesdeConfig(p, c, 'panel')
+    await marcarEnviada(p.id)
+    const enviada = (await propuesta(p.id))!
+    const vista = await simular(enviada, {})
+    const r = await aceptar(enviada, {}, { nombre: 'Laura Gómez', documento: '1020304050', precioVisto: vista!.plan.total })
+    if (!r.ok) throw new Error(r.error)
+    vi.clearAllMocks()
+    return p.id
+  }
+
+  /** El anticipo se paga por la pasarela y queda aprobado, sin convertir todavía. */
+  async function pagarAnticipo(id: number): Promise<string> {
+    const a = await anticipo((await propuesta(id))!)
+    if ('error' in a) throw new Error(a.error)
+    for (const status of ['pending', 'approved'] as const) {
+      await applyGatewayEvent({ provider: 'mock', type: 'transaction.updated', reference: a.payment.reference, gatewayTxId: `tx-${id}`, status })
+    }
+    return a.payment.reference
+  }
+
+  const cuantas = async () => ({
+    clientes: (await db.select().from(clients)).length,
+    proyectos: (await db.select().from(projects)).length,
+    hitos: (await db.select().from(projectMilestones)).length,
+    cuentas: (await db.select().from(invoices)).length,
+    lineas: (await db.select().from(invoiceItems)).length,
+  })
+
+  // Falla en el ÚLTIMO paso de la creación, con todo lo demás ya escrito.
+  const romper = () => db.run(sql`CREATE TRIGGER falla_simulada BEFORE INSERT ON invoice_items BEGIN SELECT RAISE(ABORT, 'falla simulada'); END`)
+  const arreglar = () => db.run(sql`DROP TRIGGER IF EXISTS falla_simulada`)
+
+  const llamar = async (id: number) => {
+    const url = new URL('https://codebymike.net/api/admin/plano?action=convert')
+    const request = new Request(url, { method: 'POST', body: JSON.stringify({ id }) })
+    const res = await (POST as unknown as (ctx: unknown) => Promise<Response>)({ request, url })
+    return { status: res.status, datos: await res.json() }
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(async () => {
+    await arreglar()
+    vi.restoreAllMocks()
+  })
+
+  it('no deja nada a medias, le avisa a Mike sin datos del cliente y el botón lo completa', async () => {
+    const id = await aceptada('Página de Panadería Sur', 'sur@example.com')
+    const reference = await pagarAnticipo(id)
+    const antes = await cuantas()
+    await romper()
+
+    const r = await convertirPorReferencia(reference)
+    expect(r).toEqual({ convertida: false, motivo: expect.stringContaining('falla simulada') })
+    expect(await cuantas()).toEqual(antes)
+    expect((await propuesta(id))!).toMatchObject({ estado: 'aceptada', projectId: null, clientId: null })
+    expect(sendInvitationEmail).not.toHaveBeenCalled()
+
+    expect(sendPush).toHaveBeenCalledTimes(1)
+    const [titulo, mensaje, opciones] = vi.mocked(sendPush).mock.calls[0]!
+    expect(titulo).toMatch(/proyecto no se creó/)
+    expect(opciones.click).toBe(`https://codebymike.net/admin/plano/${id}`)
+    const registrado = JSON.stringify([titulo, mensaje, vi.mocked(console.error).mock.calls, r])
+    for (const dato of ['sur@example.com', '3001112233', '1020304050', 'Failed query']) expect(registrado).not.toContain(dato)
+
+    // Con la base sana, el botón parte de cero: antes chocaba por el slug.
+    await arreglar()
+    vi.mocked(sendPush).mockClear()
+    const boton = await llamar(id)
+    expect(boton).toEqual({ status: 200, datos: { ok: true, projectId: expect.any(Number) } })
+    const [proyecto] = await db.select().from(projects).where(eq(projects.id, boton.datos.projectId))
+    expect(proyecto!.slug).toBe(`pagina-de-panaderia-sur-p${id}`)
+    expect(proyecto!.internalNotes).toMatch(/confirmado a mano/)
+    expect((await propuesta(id))!).toMatchObject({ estado: 'convertida', projectId: proyecto!.id, clientId: proyecto!.clientId })
+    expect(sendInvitationEmail).toHaveBeenCalledTimes(1)
+    // Él mismo oprimió el botón: no se le avisa al celular de algo que está viendo.
+    expect(sendPush).not.toHaveBeenCalled()
+    const rastro = await db.select().from(securityEvents).where(eq(securityEvents.ruleId, 'plano.convertida'))
+    expect(rastro).toHaveLength(1)
+
+    // Un segundo clic no crea otro.
+    expect((await llamar(id)).status).toBe(409)
+    expect((await cuantas()).proyectos).toBe(antes.proyectos + 1)
+  })
+
+  it('los borradores llevan la ciudad de expedición y el pago queda a nombre del cliente', async () => {
+    await db.insert(appSettings).values({ key: 'emisor_ciudad', value: 'Bogotá', updatedAt: new Date() }).onConflictDoNothing()
+    const id = await aceptada('Portal de Norte', 'norte@example.com')
+    const reference = await pagarAnticipo(id)
+    const r = await convertirPorReferencia(reference)
+    expect(r.convertida).toBe(true)
+    const cuentas = await db.select().from(invoices).where(eq(invoices.projectId, r.projectId!))
+    expect(cuentas.length).toBeGreaterThan(0)
+    // Sin ciudad no se pueden emitir, y nadie lo notaba hasta ese momento.
+    expect(cuentas.every((c) => c.city === 'Bogotá' && c.contractRef === `Propuesta ${id}-v1`)).toBe(true)
+    // Numeradas seguidas aunque se creen de un solo golpe.
+    const numeros = cuentas.map((c) => Number(c.number.slice(-3)))
+    expect(numeros).toEqual(numeros.map((_, i) => numeros[0]! + i))
+    const [pago] = await db.select().from(payments).where(eq(payments.reference, reference))
+    expect(pago!.clientId).toBe(cuentas[0]!.clientId)
+    expect(vi.mocked(sendPush).mock.calls.map((c) => c[0])).toEqual(['Anticipo pagado: proyecto creado'])
+  })
+
+  it('anticipo por transferencia: se crea a mano y ya no se puede cobrar en línea', async () => {
+    const id = await aceptada('Sitio de Oriente', 'oriente@example.com')
+    // El cliente abrió el checkout pero pagó por transferencia.
+    const abierto = await anticipo((await propuesta(id))!)
+    if ('error' in abierto) throw new Error(abierto.error)
+    expect((await convertir((await propuesta(id))!, { manual: true })).convertida).toBe(true)
+    expect(await anticipo((await propuesta(id))!)).toEqual({ status: 409, error: 'El anticipo ya está pagado.' })
+
+    // Si de todos modos paga en la pestaña que dejó abierta, Mike se entera.
+    vi.mocked(sendPush).mockClear()
+    for (const status of ['pending', 'approved'] as const) {
+      await applyGatewayEvent({ provider: 'mock', type: 'transaction.updated', reference: abierto.payment.reference, gatewayTxId: `tx-${id}`, status })
+    }
+    expect((await convertirPorReferencia(abierto.payment.reference)).convertida).toBe(false)
+    expect(vi.mocked(sendPush).mock.calls.map((c) => c[0])).toEqual([expect.stringMatching(/pago doble/)])
+  })
+
+  it('en dólares crea el proyecto sin cuentas de cobro', async () => {
+    const id = await aceptada('Portal for Acme', 'acme@example.com', { moneda: 'USD' })
+    const antes = await cuantas()
+    const r = await convertir((await propuesta(id))!, { manual: true })
+    expect(r.convertida).toBe(true)
+    const despues = await cuantas()
+    expect([despues.proyectos - antes.proyectos, despues.cuentas - antes.cuentas]).toEqual([1, 0])
+  })
+
+  it('el botón solo sirve para una propuesta aceptada', async () => {
+    const p = await crearPropuesta(config('Borrador', 'borrador@example.com'))
+    expect((await llamar(p.id)).status).toBe(409)
+    expect((await llamar(99_999)).status).toBe(404)
   })
 })

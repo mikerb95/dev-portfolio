@@ -16,13 +16,10 @@
 // alta-cliente-reglas.ts, que es puro.
 
 import { eq, like, or } from 'drizzle-orm'
-import { db } from '../db'
 import { clients, projectMilestones, projects } from '../db/schema'
 import { slugLibre } from './alta-cliente-reglas'
 import type { CuentaCobroConfig } from './cuentas-cobro'
-import { createCuentaCobro, type CuentaCobro } from './cuentas-cobro-db'
-
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+import { createCuentasCobroEn, type CuentaCobro, type Tx } from './cuentas-cobro-db'
 
 export type Alta = {
   /** El id de una ficha que ya existe, o los datos de la nueva. */
@@ -96,24 +93,20 @@ export async function crearAltaEn(tx: Tx, alta: Alta, config: CuentaCobroConfig,
     )
   }
 
-  const cuentas: CuentaCobro[] = []
-  for (const c of alta.cuentas) {
-    cuentas.push(
-      await createCuentaCobro(
-        {
-          clientId: clienteId,
-          projectId: proyectoId,
-          items: [{ description: `${c.concepto} · ${proyecto.titulo}`.slice(0, 300), quantity: 1, unitCents: Math.round(c.monto * 100) }],
-          concept: c.detalle.slice(0, 500),
-          city: alta.ciudad,
-          contractRef: c.contrato ?? null,
-          dueAt: c.vence,
-          notes: c.notas ?? null,
-        },
-        ahora,
-        { tx, config }
-      )
-    )
-  }
+  const cuentas = await createCuentasCobroEn(
+    tx,
+    alta.cuentas.map((c) => ({
+      clientId: clienteId,
+      projectId: proyectoId,
+      items: [{ description: `${c.concepto} · ${proyecto.titulo}`.slice(0, 300), quantity: 1, unitCents: Math.round(c.monto * 100) }],
+      concept: c.detalle.slice(0, 500),
+      city: alta.ciudad,
+      contractRef: c.contrato ?? null,
+      dueAt: c.vence,
+      notes: c.notas ?? null,
+    })),
+    config,
+    ahora
+  )
   return { clienteId, proyectoId, cuentas }
 }

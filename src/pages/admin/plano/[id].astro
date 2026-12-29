@@ -1,7 +1,11 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import { eq } from 'drizzle-orm'
+import { db } from '../../../db'
+import { payments } from '../../../db/schema'
 import { jsonEnScript } from '../../../lib/json-script'
 import { calibrar } from '../../../lib/plano/aprende'
+import { correoDeInvitacion } from '../../../lib/plano/conversion'
 import { cargarReglas, configDe, esEditable, horasDe, hoyCO, propuesta, snapshotDe, todasLasHoras, versiones } from '../../../lib/plano/db'
 import { diferencias } from '../../../lib/plano/diff'
 import { gastoMensualReciente, trabajosComprometidos } from '../../../lib/plano/encaje-db'
@@ -72,6 +76,18 @@ const datos: DatosConstructor = {
   calibraciones: calibrar(todas),
 }
 
+// Aceptada y todavía sin proyecto. No se mira solo que falte el proyecto: una
+// convertida cuyo proyecto se borró no debe volver a crearlo.
+const porConvertir = p.estado === 'aceptada' && !p.projectId && !isDemo
+let anticipoPagado = false
+let invitacion: string | null = null
+if (porConvertir) {
+  const [pago] = p.anticipoPaymentId ? await db.select({ status: payments.status }).from(payments).where(eq(payments.id, p.anticipoPaymentId)).limit(1) : []
+  anticipoPagado = pago?.status === 'approved'
+  const aceptada = vs.find((v) => v.version === p.aceptadaVersion)
+  invitacion = aceptada ? correoDeInvitacion(snapshotDe(aceptada)) : null
+}
+
 const ESTADO: Record<string, string> = {
   borrador: 'Borrador',
   enviada: 'Enviada',
@@ -104,6 +120,20 @@ const enviada = p.estado !== 'borrador'
           <p class="font-mono text-[10.5px] text-ink-300 break-all">Constancia {datos.aceptacion.huella}</p>
           {p.projectId && (
             <a href={`/admin/projects/${p.projectId}`} class="text-[12px] text-cyan hover:underline">Ver el proyecto creado →</a>
+          )}
+          {porConvertir && (
+            <div class="mt-3">
+              <p class="pl-sub mb-2">
+                {anticipoPagado
+                  ? 'El anticipo ya entró por la pasarela, pero el proyecto no se alcanzó a crear. No quedó nada a medias.'
+                  : p.moneda === 'COP'
+                    ? 'Si el cliente paga el anticipo en línea, el proyecto se crea solo. Si te pagó por transferencia, créalo aquí.'
+                    : 'En dólares el anticipo llega por fuera del sitio: cuando lo recibas, crea el proyecto aquí.'}
+              </p>
+              <button type="button" class="pl-btn" data-accion="convertir" data-invitacion={invitacion}>
+                {anticipoPagado ? 'Crear el proyecto' : 'Ya me pagaron el anticipo: crear el proyecto'}
+              </button>
+            </div>
           )}
         </div>
       </div>

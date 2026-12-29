@@ -93,6 +93,7 @@ const RUTAS_DE_MAQUINA = new Set([
   '/api/payments/webhook',
   '/api/managed/webhook',
   '/api/security/csp-report',
+  '/api/security/ingest',
 ])
 
 export function esRutaDeMaquina(canonicalPath: string): boolean {

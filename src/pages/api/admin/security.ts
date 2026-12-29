@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '../../../db'
-import { securityAnomalies } from '../../../db/schema'
+import { securityAnomalies, securityReports } from '../../../db/schema'
 import { blockIp, unblockIp, BLOCK_TTL_STEPS_SEC } from '../../../lib/security/blocklist'
 import { blockAllAttackerIps } from '../../../lib/security/autoblock'
 import { clientIp } from '../../../lib/device-info'
@@ -60,6 +60,12 @@ export const POST: APIRoute = async ({ request }) => {
     const id = Number(body.id)
     if (!Number.isInteger(id)) return json(400, { error: 'id inválido' })
     await db.update(securityAnomalies).set({ acknowledged: true }).where(eq(securityAnomalies.id, id))
+    return json(200, { ok: true })
+  }
+
+  if (action === 'ack-reporte') {
+    if (typeof body.id !== 'string' || !body.id) return json(400, { error: 'id inválido' })
+    await db.update(securityReports).set({ acknowledged: true }).where(eq(securityReports.id, body.id))
     return json(200, { ok: true })
   }
 

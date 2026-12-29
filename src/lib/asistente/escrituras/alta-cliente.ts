@@ -87,9 +87,7 @@ export const esquemaAlta = z.object({
         yaPagado: z.boolean().optional().describe('true solo si Mike dijo que ese pago ya entró'),
       })
     )
-    // Cada pago son tres consultas dentro de la transacción, que en Turso tiene
-    // los segundos contados.
-    .max(8)
+    .max(12)
     .optional()
     .describe('Cómo paga, tal como lo dijo Mike. No calcules mitades ni restos: un pago sin porcentaje ni valor es "el resto". Si Mike no dijo cómo le pagan, omite este campo y el servidor usa su regla según el monto'),
   invitarAlPortal: z.boolean().optional().describe('true solo si Mike pidió invitarlo al portal. Deja la casilla marcada en la tarjeta; sin su correo no se puede'),

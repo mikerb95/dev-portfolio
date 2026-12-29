@@ -372,6 +372,13 @@
       "when": 1798473507571,
       "tag": "0052_dapper_bill_hollister",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1798516640713,
+      "tag": "0053_previous_purple_man",
+      "breakpoints": true
     }
   ]
 }

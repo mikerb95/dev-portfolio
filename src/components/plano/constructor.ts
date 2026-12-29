@@ -224,6 +224,22 @@ export function montarConstructor(raiz: HTMLElement, d: DatosConstructor) {
       location.reload()
       return
     }
+    if (a === 'convertir') {
+      const correo = t.dataset.invitacion
+      const aviso = correo ? ` A ${correo} le llega la invitación a su portal.` : ''
+      if (!confirm(`¿Crear el proyecto? Hazlo solo si el anticipo ya te llegó. Quedan listos el proyecto con sus hitos, las cuentas en borrador de lo que falta y la ficha del cliente, si no la tenía.${aviso}`)) return
+      t.setAttribute('disabled', '')
+      try {
+        const r = await fetch('/api/admin/plano?action=convert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: d.id }) })
+        const j = await r.json()
+        if (!r.ok) throw new Error(j.error)
+        location.href = `/admin/projects/${j.projectId}`
+      } catch (e) {
+        alert(e instanceof Error && e.message ? e.message : 'No se pudo crear el proyecto.')
+        t.removeAttribute('disabled')
+      }
+      return
+    }
     if (a === 'guardar-horas') return guardarHoras(t)
     if (soloLectura) return
 

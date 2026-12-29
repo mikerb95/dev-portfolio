@@ -747,6 +747,33 @@ export const securityAnomalies = sqliteTable('security_anomalies', {
   acknowledged: integer('acknowledged', { mode: 'boolean' }).notNull().default(false),
 })
 
+// Proyectos que reportan sus avisos de seguridad aquí (docs/plan-skill-micro-siem.md
+// §5). Quien no está en esta tabla no puede reportar, y estar es decisión de cada
+// proyecto. El secreto es aparte del de cómputo: uno puede revocarse sin el otro.
+export const securitySites = sqliteTable('security_sites', {
+  projectId: integer('project_id').primaryKey().references(() => projects.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(), // HMAC, cifrado con AES-256-GCM (lib/crypto.ts)
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+})
+
+// Lo que reportan, nivel "solo aviso": tipo, gravedad y hora. Sin columna para IP,
+// ruta ni texto libre a propósito: lo que no se puede guardar no se puede filtrar.
+export const securityReports = sqliteTable('security_reports', {
+  // `${projectId}:${id del aviso}`. El reintento de un aviso choca aquí, y un
+  // proyecto no puede pisar el aviso de otro.
+  id: text('id').primaryKey(),
+  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  severity: text('severity', { enum: ['alta', 'critica'] }).notNull(),
+  at: integer('at', { mode: 'timestamp' }).notNull(),
+  receivedAt: integer('received_at', { mode: 'timestamp' }).notNull(),
+  acknowledged: integer('acknowledged', { mode: 'boolean' }).notNull().default(false),
+}, (t) => ({
+  // El tope por hora cuenta por proyecto en cada aviso que llega.
+  proyectoIdx: index('security_reports_project_idx').on(t.projectId, t.receivedAt),
+}))
+
 // ── LAB · Fingerprinting (demo educativa) ───────────────────────────────────
 // Sala efímera: se crea con QR, expira sola (≤2h) y el cron la purga junto con
 // sus dispositivos. Nada de esto sobrevive a la demo - es el punto ético.

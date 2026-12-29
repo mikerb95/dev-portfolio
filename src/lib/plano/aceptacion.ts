@@ -102,8 +102,9 @@ export type Anticipo = { payment: Payment; monto: number; moneda: string }
  * datos de pago aparte.
  */
 export async function anticipo(p: Propuesta): Promise<Anticipo | { error: string; status: number }> {
-  if (p.estado !== 'aceptada' && p.estado !== 'convertida') return { status: 409, error: 'Primero hay que aceptar la propuesta.' }
-  if (!p.aceptadaVersion) return { status: 409, error: 'Primero hay que aceptar la propuesta.' }
+  // Ya es un proyecto: el anticipo llegó, por la pasarela o confirmado a mano.
+  if (p.estado === 'convertida') return { status: 409, error: 'El anticipo ya está pagado.' }
+  if (p.estado !== 'aceptada' || !p.aceptadaVersion) return { status: 409, error: 'Primero hay que aceptar la propuesta.' }
   const v = await version(p.id, p.aceptadaVersion)
   if (!v) return { status: 409, error: 'No se encontró la versión aceptada.' }
   const s = snapshotDe(v)

@@ -63,11 +63,12 @@ function unico(valores: string[], clave: (v: string) => string): string | undefi
 }
 
 /**
- * Lo que Mike ya pegó en el chat, para no hacérselo escribir dos veces. Corre
- * en el navegador, con los mismos patrones con que se ocultan esos datos antes
- * de mandarlos al modelo, y solo cuando hay un único candidato: con dos
- * correos en la conversación, acertar sería suerte. La tarjeta los marca como
- * tomados de ahí y Mike los confirma al aprobar.
+ * Lo que Mike ya pegó en el chat, para no hacérselo escribir dos veces. Eso sí
+ * lo leyó la IA (el chat va entero); lo que se evita es pedírselo otra vez.
+ * Corre en el navegador, con los mismos patrones con que se ocultan esos datos
+ * en las consultas, y solo cuando hay un único candidato: con dos correos en la
+ * conversación, acertar sería suerte. La tarjeta los marca como tomados de ahí
+ * y Mike los confirma al aprobar.
  */
 export function tomarDelChat(textos: readonly string[]): TomadoDelChat {
   const todos = textos.map(extraerDatosPersonales)

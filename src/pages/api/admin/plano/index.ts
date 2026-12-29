@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { recordAdminEvent } from '../../../../lib/security/events'
+import { convertir } from '../../../../lib/plano/conversion'
 import {
   configDe,
   congelarDesdeConfig,
@@ -38,7 +39,7 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
 
 /**
  * POST sin acción: crea un borrador (opcionalmente con una configuración).
- * POST ?action=version|send|discard|reopen con `id`: transiciona.
+ * POST ?action=version|send|discard|reopen|convert con `id`: transiciona.
  */
 export const POST: APIRoute = async ({ request, url }) => {
   const action = url.searchParams.get('action')
@@ -85,6 +86,16 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   if (action === 'reopen') {
     return (await reabrir(id)) ? json(200, { ok: true }) : json(409, { error: 'solo se reabre una propuesta descartada' })
+  }
+
+  // El anticipo llegó por fuera de la pasarela, o entró por ella y el proyecto
+  // no se alcanzó a crear: lo confirma Mike y se crea aquí mismo.
+  if (action === 'convert') {
+    if (p.estado !== 'aceptada' || p.projectId) return json(409, { error: 'solo se crea el proyecto de una propuesta aceptada que aún no lo tiene' })
+    const r = await convertir(p, { manual: true })
+    if (!r.convertida) return json(500, { error: `No se pudo crear el proyecto y no quedó nada a medias (${r.motivo}).` })
+    await recordAdminEvent(request, 'plano.convertida')
+    return json(200, { ok: true, projectId: r.projectId })
   }
 
   return json(400, { error: 'acción desconocida' })

@@ -2,9 +2,10 @@
 import AdminLayout from '../../layouts/AdminLayout.astro'
 import { and, desc, eq, gte, inArray, notInArray, or, sql } from 'drizzle-orm'
 import { db } from '../../db'
-import { securityEvents, securityAnomalies } from '../../db/schema'
+import { projects, securityEvents, securityAnomalies, securityReports, securitySites } from '../../db/schema'
 import { THREAT_CATEGORY_LABELS } from '../../lib/security/classify'
 import { listActiveBlocks } from '../../lib/security/blocklist'
+import { TIPOS_DE_AVISO } from '../../lib/security/reporte'
 import { ADMIN_ACCESS_FAILURE_RULES, AUDIT_CATEGORIES, AUDIT_RULE_LABELS } from '../../lib/security/audit'
 
 // Panel privado de observabilidad de seguridad (micro-SIEM). Solo lectura +
@@ -82,6 +83,25 @@ const anomalies = await db
   .where(eq(securityAnomalies.acknowledged, false))
   .orderBy(desc(securityAnomalies.at))
   .limit(20)
+
+// Otros proyectos que reportan aquí. Con `.catch`: si sus tablas todavía no existen
+// en esta base (la demo va por su lado), el resto del panel tiene que abrir igual.
+const sitios = await db
+  .select({ id: projects.id, title: projects.title, activo: securitySites.active })
+  .from(securitySites)
+  .innerJoin(projects, eq(projects.id, securitySites.projectId))
+  .orderBy(projects.title)
+  .catch(() => [])
+const reportes = await db
+  .select({ id: securityReports.id, title: projects.title, kind: securityReports.kind, severity: securityReports.severity, at: securityReports.at })
+  .from(securityReports)
+  .innerJoin(projects, eq(projects.id, securityReports.projectId))
+  .where(eq(securityReports.acknowledged, false))
+  .orderBy(desc(securityReports.at))
+  .limit(20)
+  .catch(() => [])
+const sinReporte = (await db.select({ id: projects.id, title: projects.title }).from(projects).orderBy(projects.title))
+  .filter((p) => !sitios.some((s) => s.id === p.id))
 
 // Explorador con filtros (?cat=&sev=&ip=) sobre los últimos 7 días. El de IP
 // lo usa el enlace del diálogo de aprobación del analista.
@@ -194,6 +214,65 @@ const fmtTtl = (sec: number) => (sec < 3600 ? `${Math.round(sec / 60)}min` : sec
         </ul>
       </div>
     )}
+
+    <!-- Otros proyectos que reportan sus avisos (docs/plan-skill-micro-siem.md §5) -->
+    <section id="proyectos" class="rounded-2xl glass p-5 scroll-mt-20">
+      <h2 class="text-base font-medium text-ink-50">Otros proyectos</h2>
+      <p class="mt-1 text-[12.5px] text-ink-300 leading-relaxed">
+        Los que eligieron avisar cuando les pasa algo serio. Llega el tipo de ataque, la gravedad y la hora: nunca IP, rutas ni datos de sus clientes.
+      </p>
+
+      {reportes.length > 0 && (
+        <ul class="mt-4 space-y-2">
+          {reportes.map((r) => (
+            <li class="reporte-row flex items-center justify-between gap-3 rounded-xl bg-white/[.04] px-4 py-3">
+              <div class="min-w-0">
+                <p class="text-[13.5px] text-ink-50">{r.title}: {TIPOS_DE_AVISO[r.kind] ?? r.kind}</p>
+                <p class="mt-0.5 flex items-center gap-2 text-[12px] text-ink-300">
+                  <span class={`w-1.5 h-1.5 rounded-full shrink-0 ${r.severity === 'critica' ? SEV_DOT.critical : SEV_DOT.high}`}></span>
+                  {r.severity === 'critica' ? 'Crítico' : 'Grave'}, <span class="rel-time" data-ts={r.at.getTime()}></span>
+                </p>
+              </div>
+              <button type="button" data-reporte={r.id}
+                class="shrink-0 h-9 px-3 text-[12px] rounded-full bg-white/[.04] border border-white/10 text-ink-100 hover:bg-white/[.08] transition-colors disabled:opacity-50">Ya lo atendí</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {sitios.length > 0 && (
+        <ul class="mt-4 divide-y divide-white/5">
+          {sitios.map((s) => (
+            <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+              <span class="text-[13px] text-ink-100">{s.title}{!s.activo && <span class="text-ink-300"> (en pausa)</span>}</span>
+              <span class="flex gap-1.5">
+                <button type="button" data-clave={s.id} data-nombre={s.title}
+                  class="h-9 px-3 rounded-full text-[12px] border border-white/10 bg-white/[.03] text-ink-100 hover:bg-white/[.06] disabled:opacity-50">Cambiar clave</button>
+                <button type="button" data-pausa={s.id} data-activo={s.activo ? '1' : '0'}
+                  class="h-9 px-3 rounded-full text-[12px] border border-white/10 bg-white/[.03] text-ink-100 hover:bg-white/[.06] disabled:opacity-50">{s.activo ? 'Pausar' : 'Reanudar'}</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {sinReporte.length > 0 && (
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <select id="nuevo-sitio" aria-label="Proyecto que va a reportar" class="h-9 px-2.5 rounded-lg bg-ink-900 border border-white/10 text-[13px] text-ink-50 max-w-full">
+            {sinReporte.map((p) => <option value={p.id}>{p.title}</option>)}
+          </select>
+          <button type="button" data-clave="nuevo"
+            class="h-9 px-3.5 rounded-full text-[12px] border border-cyan/30 bg-cyan/10 text-ink-50 hover:bg-cyan/15 disabled:opacity-50">Generar clave</button>
+        </div>
+      )}
+      <p id="sitio-error" role="alert" hidden class="mt-3 text-[12.5px] text-red-400"></p>
+
+      <div id="sitio-clave" hidden class="mt-4 rounded-xl bg-cyan/[.06] p-4">
+        <p class="text-[12.5px] text-ink-50">Copia esto ahora en las variables de entorno del proyecto en Vercel. <strong class="font-medium">No se vuelve a mostrar.</strong></p>
+        <pre class="mt-2 p-3 rounded-lg bg-ink-900 text-[12px] font-mono text-ink-50 overflow-x-auto select-all" data-env></pre>
+        <button type="button" data-listo class="mt-3 h-9 px-3.5 rounded-full text-[12px] border border-white/10 bg-white/[.03] text-ink-100 hover:bg-white/[.06]">Ya lo copié</button>
+      </div>
+    </section>
 
     <div class="grid md:grid-cols-2 gap-4">
       <!-- Categorías -->
@@ -442,6 +521,61 @@ const fmtTtl = (sec: number) => (sec < 3600 ? `${Math.round(sec / 60)}min` : sec
         if (await post({ action: 'ack', id: Number(btn.dataset.id) })) {
           btn.closest('.anomaly-row')?.remove()
         } else btn.disabled = false
+      })
+    })
+
+    // ----- Otros proyectos
+    document.querySelectorAll<HTMLButtonElement>('[data-reporte]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true
+        if (await post({ action: 'ack-reporte', id: btn.dataset.reporte })) btn.closest('.reporte-row')?.remove()
+        else btn.disabled = false
+      })
+    })
+
+    const errorSitio = document.getElementById('sitio-error')
+    /** Llama a /sitios con el botón apagado; si algo falla lo dice y devuelve null. */
+    async function sitio(btn: HTMLButtonElement, method: string, cuerpo: Record<string, unknown>) {
+      btn.disabled = true
+      if (errorSitio) errorSitio.hidden = true
+      try {
+        const res = await fetch('/api/admin/security/sitios', {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cuerpo),
+        })
+        const datos = await res.json().catch(() => ({}))
+        if (res.ok) return datos
+        throw new Error(datos.error ?? `No se pudo guardar (error ${res.status}).`)
+      } catch (e) {
+        if (errorSitio) {
+          errorSitio.textContent = e instanceof Error ? e.message : 'No se pudo guardar.'
+          errorSitio.hidden = false
+        }
+        return null
+      } finally {
+        btn.disabled = false
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-clave]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nuevo = btn.dataset.clave === 'nuevo'
+        if (!nuevo && !confirm(`¿Cambiar la clave de "${btn.dataset.nombre}"? La actual deja de valer ya, y no podrá avisar hasta que pongas la nueva en su Vercel.`)) return
+        const projectId = Number(nuevo ? document.querySelector<HTMLSelectElement>('#nuevo-sitio')?.value : btn.dataset.clave)
+        const datos = await sitio(btn, 'POST', { projectId })
+        const caja = document.getElementById('sitio-clave')
+        if (!datos || !caja) return
+        caja.querySelector('[data-env]')!.textContent = `CODEBYMIKE_PROYECTO=${datos.slug}\nCODEBYMIKE_SECRETO=${datos.secreto}`
+        caja.hidden = false
+      })
+    })
+    // Se recarga al cerrar y no antes: recargar borraría la clave de la pantalla.
+    document.querySelector('[data-listo]')?.addEventListener('click', () => location.reload())
+
+    document.querySelectorAll<HTMLButtonElement>('[data-pausa]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (await sitio(btn, 'PATCH', { projectId: Number(btn.dataset.pausa), activo: btn.dataset.activo !== '1' })) location.reload()
       })
     })
 

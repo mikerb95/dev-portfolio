@@ -28,8 +28,8 @@ import {
 
 export type CuentaCobro = typeof invoices.$inferSelect
 
-/** La base, o una transacción abierta sobre ella. */
-export type Conexion = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+/** Una transacción abierta. */
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /** Estados en los que el documento ya no se toca. Igual que en facturas. */
 const IMMUTABLE = new Set(['paid', 'void'])
@@ -58,11 +58,12 @@ export async function loadEmisorYConfig(): Promise<{ emisor: Emisor; config: Cue
  * Se calcula del máximo existente, no de un contador aparte, para que no pueda
  * desincronizarse; la carrera la corta el UNIQUE de `number` y el llamador
  * reintenta. Mismo diseño que `nextInvoiceNumber`.
- *
- * Dentro de una transacción hay que leerlo con `tx`: leído por fuera no vería
- * la cuenta que se acaba de insertar y la segunda repetiría su número.
  */
-export async function nextCuentaCobroNumber(now = new Date(), tx: Conexion = db): Promise<string> {
+export async function nextCuentaCobroNumber(now = new Date()): Promise<string> {
+  return (await siguientesNumeros(1, now, db))[0]!
+}
+
+async function siguientesNumeros(cuantos: number, now: Date, tx: Tx | typeof db): Promise<string[]> {
   const prefix = `CC-${now.getFullYear()}-`
   const [row] = await tx
     .select({ max: sql<string | null>`max(${invoices.number})` })
@@ -71,7 +72,7 @@ export async function nextCuentaCobroNumber(now = new Date(), tx: Conexion = db)
 
   const lastSeq = row?.max ? Number(row.max.slice(prefix.length)) : 0
   const next = (Number.isFinite(lastSeq) ? lastSeq : 0) + 1
-  return `${prefix}${String(next).padStart(3, '0')}`
+  return Array.from({ length: cuantos }, (_, i) => `${prefix}${String(next + i).padStart(3, '0')}`)
 }
 
 // ── Escrituras ──────────────────────────────────────────────────────────────
@@ -115,53 +116,69 @@ const lineasDe = (id: number, items: CuentaCobroItem[]) =>
     sortOrder: i,
   }))
 
-/**
- * Crea una cuenta de cobro en borrador. Todavía sin snapshots: se congelan al
- * emitir. Con `tx` la crea dentro de una transacción abierta (el alta de un
- * cliente, la conversión de Plano); ahí conviene pasar también `config`, leída
- * antes, para no alargar el bloqueo de la base con otra consulta.
- */
-export async function createCuentaCobro(
-  input: SaveCuentaCobroInput,
-  now = new Date(),
-  opciones: { tx?: Conexion; config?: CuentaCobroConfig } = {}
-): Promise<CuentaCobro> {
-  const tx = opciones.tx ?? db
-  const config = opciones.config ?? (await loadEmisorYConfig()).config
+/** La fila de un borrador. Todavía sin snapshots: se congelan al emitir. */
+const filaDe = (input: SaveCuentaCobroInput, number: string, config: CuentaCobroConfig, now: Date) => ({
+  clientId: input.clientId,
+  projectId: input.projectId ?? null,
+  number,
+  docType: 'cuenta_cobro' as const,
+  status: 'draft' as const,
+  currency: 'COP', // el documento es colombiano por definición
+  ...totalesPara(input, config),
+  concept: input.concept ?? null,
+  city: input.city ?? null,
+  contractRef: input.contractRef ?? null,
+  periodStart: input.periodStart ?? null,
+  periodEnd: input.periodEnd ?? null,
+  ssPlanilla: input.ssPlanilla ?? null,
+  ssPeriodo: input.ssPeriodo ?? null,
+  notes: input.notes ?? null,
+  dueAt: input.dueAt ?? null,
+  createdAt: now,
+  updatedAt: now,
+})
+
+/** Crea una cuenta de cobro en borrador. */
+export async function createCuentaCobro(input: SaveCuentaCobroInput, now = new Date()): Promise<CuentaCobro> {
+  const { config } = await loadEmisorYConfig()
 
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const [cuenta] = await tx
+      const [cuenta] = await db
         .insert(invoices)
-        .values({
-          clientId: input.clientId,
-          projectId: input.projectId ?? null,
-          number: await nextCuentaCobroNumber(now, tx),
-          docType: 'cuenta_cobro',
-          status: 'draft',
-          currency: 'COP', // el documento es colombiano por definición
-          ...totalesPara(input, config),
-          concept: input.concept ?? null,
-          city: input.city ?? null,
-          contractRef: input.contractRef ?? null,
-          periodStart: input.periodStart ?? null,
-          periodEnd: input.periodEnd ?? null,
-          ssPlanilla: input.ssPlanilla ?? null,
-          ssPeriodo: input.ssPeriodo ?? null,
-          notes: input.notes ?? null,
-          dueAt: input.dueAt ?? null,
-          createdAt: now,
-          updatedAt: now,
-        })
+        .values(filaDe(input, await nextCuentaCobroNumber(now), config, now))
         .returning()
 
-      if (input.items.length) await tx.insert(invoiceItems).values(lineasDe(cuenta.id, input.items))
+      if (input.items.length) await db.insert(invoiceItems).values(lineasDe(cuenta.id, input.items))
       return cuenta
     } catch (e) {
       if (attempt === 4 || !esConflictoUnique(e)) throw e
     }
   }
   throw new Error('no se pudo asignar número de cuenta de cobro')
+}
+
+/**
+ * Varias cuentas en borrador dentro de una transacción abierta (el alta de un
+ * cliente, la conversión de Plano), en el orden en que llegan.
+ *
+ * Son tres consultas sean cuantas sean: Turso cierra las transacciones que se
+ * demoran, y un plan de Plano puede traer 24 cuotas. No reintenta el número
+ * porque dentro de la transacción nadie más puede tomarlo. `config` llega leída
+ * de antes por lo mismo, para no alargar el bloqueo.
+ */
+export async function createCuentasCobroEn(tx: Tx, inputs: SaveCuentaCobroInput[], config: CuentaCobroConfig, now = new Date()): Promise<CuentaCobro[]> {
+  if (!inputs.length) return []
+  const numeros = await siguientesNumeros(inputs.length, now, tx)
+  const filas = await tx
+    .insert(invoices)
+    .values(inputs.map((input, i) => filaDe(input, numeros[i]!, config, now)))
+    .returning()
+  // SQLite no promete devolver las filas en el orden en que se insertaron.
+  const cuentas = numeros.map((n) => filas.find((c) => c.number === n)!)
+  const lineas = inputs.flatMap((input, i) => lineasDe(cuentas[i]!.id, input.items))
+  if (lineas.length) await tx.insert(invoiceItems).values(lineas)
+  return cuentas
 }
 
 /** Reemplaza líneas, datos y totales de un borrador. */

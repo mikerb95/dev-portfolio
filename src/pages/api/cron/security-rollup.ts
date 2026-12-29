@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import { lt, sql } from 'drizzle-orm'
 import { getSession } from 'auth-astro/server'
 import { db } from '../../../db'
-import { securityEvents, rateLimitBuckets, blockedIps } from '../../../db/schema'
+import { securityEvents, rateLimitBuckets, blockedIps, securityReports } from '../../../db/schema'
 import { runAutoBlock } from '../../../lib/security/autoblock'
 import { invalidateBlocklistCache } from '../../../lib/security/blocklist'
 import {
@@ -39,6 +39,7 @@ import { purgarConversaciones } from '../../../lib/asistente/conversaciones'
 const SITE_URL = siteUrl()
 
 const EVENT_RETENTION_DAYS = 90
+const REPORT_RETENTION_DAYS = 180
 
 const HORA_MS = 3_600_000
 
@@ -119,6 +120,12 @@ async function runRollup() {
     console.error('[security-rollup] purga del asistente', e)
     return 0
   })
+
+  // 5d) Avisos que reportaron otros proyectos.
+  await db
+    .delete(securityReports)
+    .where(lt(securityReports.receivedAt, new Date(now.getTime() - REPORT_RETENTION_DAYS * 86_400_000)))
+    .catch((e) => console.error('[security-rollup] purga de avisos de proyectos', e))
 
   // 6) Alertas. El overflow del auto-block es crítico (posible ataque
   //    distribuido → hace falta la capa 0 / WAF). Las anomalías nuevas se

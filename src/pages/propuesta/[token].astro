@@ -55,6 +55,9 @@ if (p) {
       anticipoPagado = pago?.status === 'approved'
       anticipoPendiente = pago?.status === 'pending'
     }
+    // Con el proyecto creado el anticipo ya llegó, aunque no fuera por la
+    // pasarela: mostrar el botón de pago sería cobrarlo dos veces.
+    if (estado === 'convertida') anticipoPagado = true
     if (estado === 'abierta') await registrarVista(p)
   }
 }
