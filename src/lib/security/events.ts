@@ -105,7 +105,9 @@ async function insertar(input: SecurityEventInput, at: number, hits = 1): Promis
 
 /** Al cerrarse la ventana, suma de una vez los golpes que se contaron en memoria. */
 async function cerrarRafaga(r: Rafaga, ultimo: SecurityEventInput): Promise<void> {
-  await new Promise((listo) => setTimeout(listo, Math.max(0, r.at + DEDUPE_MS - Date.now())))
+  // Con tope: si el reloj del servidor se atrasa, la función no puede quedar viva minutos.
+  const falta = Math.min(DEDUPE_MS, Math.max(0, r.at + DEDUPE_MS - Date.now()))
+  await new Promise((listo) => setTimeout(listo, falta))
   const n = r.pendientes
   r.pendientes = 0
   r.cierre = null

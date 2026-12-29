@@ -28,6 +28,9 @@ import {
 
 export type CuentaCobro = typeof invoices.$inferSelect
 
+/** La base, o una transacción abierta sobre ella. */
+export type Conexion = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+
 /** Estados en los que el documento ya no se toca. Igual que en facturas. */
 const IMMUTABLE = new Set(['paid', 'void'])
 export const esInmutable = (status: string): boolean => IMMUTABLE.has(status)
@@ -55,10 +58,13 @@ export async function loadEmisorYConfig(): Promise<{ emisor: Emisor; config: Cue
  * Se calcula del máximo existente, no de un contador aparte, para que no pueda
  * desincronizarse; la carrera la corta el UNIQUE de `number` y el llamador
  * reintenta. Mismo diseño que `nextInvoiceNumber`.
+ *
+ * Dentro de una transacción hay que leerlo con `tx`: leído por fuera no vería
+ * la cuenta que se acaba de insertar y la segunda repetiría su número.
  */
-export async function nextCuentaCobroNumber(now = new Date()): Promise<string> {
+export async function nextCuentaCobroNumber(now = new Date(), tx: Conexion = db): Promise<string> {
   const prefix = `CC-${now.getFullYear()}-`
-  const [row] = await db
+  const [row] = await tx
     .select({ max: sql<string | null>`max(${invoices.number})` })
     .from(invoices)
     .where(like(invoices.number, `${prefix}%`))
@@ -109,18 +115,28 @@ const lineasDe = (id: number, items: CuentaCobroItem[]) =>
     sortOrder: i,
   }))
 
-/** Crea una cuenta de cobro en borrador. Todavía sin snapshots: se congelan al emitir. */
-export async function createCuentaCobro(input: SaveCuentaCobroInput, now = new Date()): Promise<CuentaCobro> {
-  const { config } = await loadEmisorYConfig()
+/**
+ * Crea una cuenta de cobro en borrador. Todavía sin snapshots: se congelan al
+ * emitir. Con `tx` la crea dentro de una transacción abierta (el alta de un
+ * cliente, la conversión de Plano); ahí conviene pasar también `config`, leída
+ * antes, para no alargar el bloqueo de la base con otra consulta.
+ */
+export async function createCuentaCobro(
+  input: SaveCuentaCobroInput,
+  now = new Date(),
+  opciones: { tx?: Conexion; config?: CuentaCobroConfig } = {}
+): Promise<CuentaCobro> {
+  const tx = opciones.tx ?? db
+  const config = opciones.config ?? (await loadEmisorYConfig()).config
 
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const [cuenta] = await db
+      const [cuenta] = await tx
         .insert(invoices)
         .values({
           clientId: input.clientId,
           projectId: input.projectId ?? null,
-          number: await nextCuentaCobroNumber(now),
+          number: await nextCuentaCobroNumber(now, tx),
           docType: 'cuenta_cobro',
           status: 'draft',
           currency: 'COP', // el documento es colombiano por definición
@@ -139,7 +155,7 @@ export async function createCuentaCobro(input: SaveCuentaCobroInput, now = new D
         })
         .returning()
 
-      if (input.items.length) await db.insert(invoiceItems).values(lineasDe(cuenta.id, input.items))
+      if (input.items.length) await tx.insert(invoiceItems).values(lineasDe(cuenta.id, input.items))
       return cuenta
     } catch (e) {
       if (attempt === 4 || !esConflictoUnique(e)) throw e

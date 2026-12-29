@@ -16,8 +16,10 @@ import { serverEnv } from '../env'
 import { avanzar, decidir, nuevaEjecucion, type Dependencias, type Ejecucion, type EventoBucle } from '../analista/bucle'
 import { costoUsd, MODELO, sumarUso, USO_CERO } from '../analista/costo'
 import { exigirApiKey } from '../analista/credencial'
-import { crearConversacion, guardarConversacion, MAX_TURNOS, reclamar } from './conversaciones'
+import { causaSinDatos } from '../db-errores'
+import { crearConversacion, guardarConversacion, MAX_TURNOS, obtenerConversacion, reclamar } from './conversaciones'
 import { ESCRITURAS, escritura } from './escrituras'
+import { hayErrores, type DatosTarjeta, type ErroresTarjeta } from './escrituras/campos'
 import { ejecutar, herramienta, HERRAMIENTAS } from './herramientas'
 import { fecha } from './herramientas/tipos'
 import { TOPE_ASISTENTE } from './presupuesto'
@@ -61,7 +63,12 @@ export function textoRechazo(comentario: string | null): string {
     : 'Mike no aprobó la propuesta. No la repitas igual: pregúntale qué quiere cambiar.'
 }
 
-function dependencias(emitir: (e: EventoBucle) => void): Dependencias {
+/**
+ * `datos` es lo que Mike escribió en la tarjeta que acaba de aprobar. Entra por
+ * aquí y no por la conversación a propósito: así llega a la escritura sin pasar
+ * por el historial, que es lo que lee el modelo y lo que se guarda en la base.
+ */
+function dependencias(emitir: (e: EventoBucle) => void, datos?: DatosTarjeta): Dependencias {
   const api = new Anthropic({ apiKey: exigirApiKey(serverEnv('ANTHROPIC_API_KEY')) })
   const tools = definiciones()
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
@@ -100,13 +107,18 @@ function dependencias(emitir: (e: EventoBucle) => void): Dependencias {
     async ejecutar(nombre, entrada) {
       const w = escritura(nombre)
       // Solo `decidir` llega aquí con una escritura, y solo tras el "Aprobar".
-      if (w) return w.ejecutar(entrada)
+      if (w) return w.ejecutar(entrada, datos)
       return ejecutar(nombre, entrada)
     },
     async prepararPropuesta(nombre, entrada) {
       const w = escritura(nombre)
       if (!w) return { ok: false, error: `${nombre} no es una acción que se pueda proponer.` }
-      return w.preparar(entrada)
+      try {
+        return await w.preparar(entrada)
+      } catch (err) {
+        // El bucle también la atraparía, pero con el mensaje crudo del error.
+        return { ok: false, error: `No se pudo preparar la propuesta: ${causaSinDatos(err)}` }
+      }
     },
     rechazo: textoRechazo,
     guardar: (e) => guardarConversacion(e),
@@ -149,6 +161,20 @@ export async function reclamarParaSeguir(id: string): Promise<Ejecucion | null> 
   return e
 }
 
+export type RevisionDatos = { estado: 'ok' } | { estado: 'cerrada' } | { estado: 'errores'; campos: ErroresTarjeta }
+
+/**
+ * Revisa lo que Mike escribió en la tarjeta SIN reclamar la propuesta: si algo
+ * está mal, la tarjeta sigue esperando y él lo corrige ahí mismo. Al revés, un
+ * correo mal escrito gastaría la propuesta y habría que pedirle otra a la IA.
+ */
+export async function revisarDatos(id: string, datos: DatosTarjeta): Promise<RevisionDatos> {
+  const e = await obtenerConversacion(id)
+  if (e?.estado !== 'esperando_aprobacion' || !e.propuesta) return { estado: 'cerrada' }
+  const campos = await escritura(e.propuesta.herramienta ?? '')?.validarDatos?.(e.propuesta.entrada, datos)
+  return hayErrores(campos) ? { estado: 'errores', campos } : { estado: 'ok' }
+}
+
 /** Reclama la propuesta pendiente para decidirla (atómico). null si ya se decidió. */
 export async function reclamarDecision(id: string): Promise<Ejecucion | null> {
   exigirApiKey(serverEnv('ANTHROPIC_API_KEY'))
@@ -174,7 +200,12 @@ export async function seguir(e: Ejecucion, pregunta: string, emitir: (e: EventoB
   return avanzar(e, deps)
 }
 
-/** Aplica la decisión de Mike y retoma. Nunca lanza. */
-export function continuarDecision(e: Ejecucion, aprobado: boolean, emitir: (e: EventoBucle) => void): Promise<Ejecucion> {
-  return decidir(e, aprobado, dependencias(emitir))
+/** Aplica la decisión de Mike, con lo que escribió en la tarjeta, y retoma. Nunca lanza. */
+export function continuarDecision(
+  e: Ejecucion,
+  aprobado: boolean,
+  emitir: (e: EventoBucle) => void,
+  datos?: DatosTarjeta
+): Promise<Ejecucion> {
+  return decidir(e, aprobado, dependencias(emitir, datos))
 }

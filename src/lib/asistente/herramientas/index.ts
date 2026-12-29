@@ -9,6 +9,7 @@
 //
 // Importa `src/db`: solo servidor.
 
+import { causaSinDatos } from '../../db-errores'
 import { HERRAMIENTAS_BANDEJA } from './bandeja'
 import { HERRAMIENTAS_DOCUMENTACION } from './documentacion'
 import { HERRAMIENTAS_NEGOCIO } from './negocio'
@@ -45,6 +46,6 @@ export async function ejecutar(nombre: string, entrada: unknown): Promise<Result
   try {
     return await h.ejecutar(parsed.data)
   } catch (err) {
-    return fallo(`La consulta falló: ${err instanceof Error ? err.message : String(err)}`)
+    return fallo(`La consulta falló: ${causaSinDatos(err)}`)
   }
 }

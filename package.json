@@ -32,6 +32,7 @@
     "analista:prueba-real": "tsx scripts/analista-prueba-real.ts",
     "asistente": "tsx agents/asistente/index.ts",
     "medidor:build": "node scripts/build-medidor.mjs",
+    "micro-siem:build": "node scripts/build-micro-siem.mjs",
     "seo:indexnow": "node scripts/submit-indexnow.mjs",
     "og:generate": "node scripts/og/generate.mjs",
     "sustentacion:check": "node scripts/sustentacion-check.mjs",

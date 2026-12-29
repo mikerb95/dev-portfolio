@@ -7,12 +7,17 @@
 // escribir; `ejecutar` vuelve a preparar (entre la propuesta y el clic pudo
 // cambiar la base) y solo entonces escribe.
 //
+// Una escritura puede además pedir datos en la propia tarjeta (campos.ts): lo
+// que Mike escribe ahí llega a `validarDatos` y a `ejecutar`, nunca al modelo.
+//
 // Importa `src/db`: solo servidor.
 
 import type { z } from 'zod'
 import type { PropuestaPreparada, ResultadoHerramienta } from '../../analista/bucle'
+import { causaSinDatos } from '../../db-errores'
 import { fmtMoney } from '../../money'
 import type { VistaCambio } from './cambio'
+import type { DatosTarjeta, ErroresTarjeta } from './campos'
 import {
   crearCuentaCobroAprobada,
   DESCRIPCION_CREAR_CUENTA,
@@ -44,14 +49,18 @@ export type Escritura = {
   esquema: z.ZodObject<z.ZodRawShape>
   /** Revisa y calcula sin escribir: lo que Mike ve antes de decidir. */
   preparar: (entrada: unknown) => Promise<PropuestaPreparada>
+  /**
+   * Revisa lo que Mike escribió en la tarjeta, antes de dar la propuesta por
+   * decidida: un NIT mal tecleado se corrige en su campo y la tarjeta sigue
+   * abierta. Solo la tienen las escrituras cuya tarjeta pide datos.
+   */
+  validarDatos?: (entrada: unknown, datos: DatosTarjeta) => Promise<ErroresTarjeta | null>
   /** Escribe. Solo después de la aprobación. Nunca lanza. */
-  ejecutar: (entrada: unknown) => Promise<ResultadoHerramienta>
+  ejecutar: (entrada: unknown, datos?: DatosTarjeta) => Promise<ResultadoHerramienta>
 }
 
-const fallo = (que: string, err: unknown): ResultadoHerramienta => ({
-  ok: false,
-  error: `No se pudo ${que}: ${err instanceof Error ? err.message : String(err)}`,
-})
+// Este texto lo lee el modelo: sin los parámetros de la consulta que falló.
+const fallo = (que: string, err: unknown): ResultadoHerramienta => ({ ok: false, error: `No se pudo ${que}: ${causaSinDatos(err)}` })
 
 const cuentaCobro: Escritura = {
   nombre: NOMBRE_CREAR_CUENTA,
