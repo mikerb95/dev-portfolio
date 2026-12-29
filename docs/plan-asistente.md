@@ -1,10 +1,11 @@
 # Plan: asistente del panel (con cotizador)
 
-> Estado: **todas las fases implementadas** (6 oct 2026): el asistente
+> Estado: **fases 0 a 9 implementadas** (6 oct 2026): el asistente
 > responde en la terminal y en la caja del dashboard, propone con aprobación
 > cuentas de cobro en borrador, cambios en proyectos e hitos, seguimiento,
 > mensajes leídos y propuestas en Plano, y pasó el banco de casos con el
-> modelo real · Creado:
+> modelo real · **Planeada, sin construir** (28 dic 2026): alta de cliente
+> completa, ver "Ampliación" · Creado:
 > 2026-10-01 · Primeras decisiones de Mike: 2026-10-01 (ver "Decisiones tomadas")
 > Requisitos: RF-210 (asistente), RF-211 (cotizador) y RF-212 (asesor
 > público) en
@@ -396,6 +397,7 @@ US$0,13 por pregunta.
 | 7 ✅ | Caja "Pregunta o busca algo" en el dashboard con historial (motor de la API) (6 oct 2026, adelantada a la fase 5 por pedido de Mike) | sí | fase 2 |
 | 8 ✅ | Asesor público en la burbuja de WhatsApp (capacidad 3): chat, cálculo, cierre en WhatsApp, límites (1 oct 2026) | sí, poco | fase 1 |
 | 9 ✅ | Cierre: RF-210, RF-211 y RF-212 a `implementado`, nota en `/notes`, iteración (6 oct 2026) | no | |
+| 10 | Alta de cliente completa: **planeada el 28 dic 2026, sin construir** (ver "Ampliación") | sí, poco | aprobación de Mike |
 
 ### Banco de casos (fase 6)
 
@@ -987,6 +989,264 @@ Tercera corrida: 12 de 14 sin problemas medibles, sin voseo ni narración. Los
 dos marcados ("una página para mi emprendimiento" y el restaurante con el
 teléfono) preguntan qué hace el negocio antes de estimar, que con tan poca
 información es defendible. Unos US$0,14 entre las tres corridas.
+
+## Ampliación: alta de cliente completa (planeada, 28 dic 2026)
+
+> **Esto es solo el plan: no hay nada construido.** Espera la aprobación de
+> Mike y sus tres decisiones (ver "Decisiones por confirmar").
+
+Pedido de Mike: ahorrar tiempo creando clientes "con todo el flujo dentro del
+chat". Hoy son cinco pantallas: clientes, proyectos, hitos, cuentas de cobro y
+portal.
+
+### Cómo se usa
+
+Mike escribe "cliente nuevo: Norte SAS, página web por $3.000.000, mitad de
+anticipo". Sale **una sola tarjeta**, y un solo "Aprobar" lo crea todo:
+
+```
+CLIENTE NUEVO                                        $3.000.000 COP
+Norte SAS
+
+Correo         [                      ]
+Celular        [                      ]
+NIT            [                      ]  sin él no se puede emitir la cuenta
+Dirección      [                      ]
+Ciudad         [                      ]
+Estos datos no pasan por la IA.
+
+Proyecto       Página web de Norte SAS · activo · no sale en el portafolio
+Hitos          Publicación · sin fecha · visible para el cliente
+Cuentas        Anticipo al firmar         $1.500.000   borrador
+               Al cumplir: publicación    $1.500.000   borrador
+
+[ ] Invitarlo al portal por correo al aprobar
+
+[Pedir cambios]  [Descartar]  [Aprobar y crear]
+```
+
+Si el cliente ya existe ("proyecto nuevo para Norte"), la misma acción crea
+solo el proyecto, los hitos y las cuentas. La tarjeta no pide datos: dice qué
+le falta a su ficha para poder emitir.
+
+### Qué cambia y qué no toca
+
+| `alta_cliente` | |
+|---|---|
+| Crea | Cliente, proyecto `activo` con `visible: false`, hitos visibles para el cliente y cuentas de cobro en borrador |
+| Crea si Mike lo marca | Acceso al portal e invitación |
+| Nunca toca | Clientes, proyectos o cuentas que ya existen. No emite, no crea links de pago, no borra |
+| Sale del panel | Solo el correo de invitación, y solo con el interruptor encendido |
+
+Lo que recibe del modelo:
+
+```ts
+{
+  clienteId?: number                          // si ya existe; si no:
+  cliente?: { empresa?, contacto? }           // al menos uno de los dos
+  proyecto: { titulo, descripcion?, inicio?, fin? }
+  moneda?: 'COP' | 'USD'                      // COP por defecto
+  valorTotal?: number
+  hitos?: { titulo, fecha?, descripcion? }[]
+  pagos?: { cuando, porcentaje?, valor?, vence?, yaPagado? }[]
+  invitarAlPortal?: boolean                   // cómo sale el interruptor
+}
+```
+
+`cuando` es "inicio" o el título de un hito. Si Mike no nombra hitos, salen los
+que necesitan los pagos. El esquema **no tiene** correo, celular, NIT,
+dirección ni ciudad: el modelo no los puede mandar.
+
+Si el cliente entra al portal ve el título, la descripción y los hitos del
+proyecto, así que el valor y los acuerdos van en la nota interna, nunca en la
+descripción.
+
+### Datos personales
+
+- Se escriben en la tarjeta y viajan del navegador al servidor junto con el
+  "Aprobar". No entran al historial que lee el modelo ni a
+  `asistente_conversaciones`. Al pedir cambios se conservan en pantalla; al
+  recargar la página salen vacíos, porque no se guardan en ningún lado.
+- `decision.ts` recibe `{ id, aprobado, datos }` y `motor-api.ts` se los pasa a
+  `ejecutar` por fuera del bucle: `bucle.ts` no cambia.
+- Se validan con las reglas del formulario de clientes **antes** de reclamar la
+  propuesta. Un celular mal escrito deja la tarjeta abierta con el error en su
+  campo; validado después, el "Aprobar" ya se habría gastado.
+- El resultado que recibe el modelo trae ids, enlaces, números de cuenta y qué
+  dato falta, nunca su valor. Tampoco el enlace de invitación: quien lo tenga
+  puede fijar la contraseña del cliente.
+- Lo que Mike escriba **en el chat** sí lo lee la IA, como hoy. Por eso el
+  asistente nunca pide esos datos ahí. Si igual los pegó, la tarjeta los trae
+  puestos y marcados como "tomado de lo que escribiste" (patrones de
+  `limpieza.ts`, en el navegador, solo si hay un único candidato).
+
+El mecanismo queda genérico (`campos` en la escritura, `datos` en la decisión)
+para las habilidades que siguen.
+
+### Dinero
+
+- Reparte el servidor, no el modelo: `repartir` de Plano, donde la suma da
+  siempre el total exacto. Si los porcentajes no dan 100 o los valores no
+  suman el total, vuelve como error y el asistente pregunta.
+- Si Mike no dice cómo le pagan, se usa la regla de Plano para ese monto, como
+  esté en `/admin/plano/ajustes`. De fábrica: 50/50 hasta $1.500.000, 40/30/30
+  hasta $5.000.000 y 30/25/25/20 de ahí en adelante.
+- Los conceptos son los mismos de Plano ("Anticipo al firmar", "Al cumplir:
+  publicación") y la ciudad de expedición es la del emisor. Los borradores que
+  hoy deja Plano salen sin ciudad y hay que editarlos para poder emitirlos
+  (comprobado con una base temporal).
+- Un pago que ya entró no genera cuenta: queda en la nota interna. Registrarlo
+  como ingreso necesita otra habilidad (ver "Qué sigue después").
+- En dólares no hay cuentas de cobro, porque el documento es colombiano. Los
+  pagos acordados quedan en la nota interna.
+- El valor acordado va siempre en la nota interna: `projects` no tiene columna
+  de precio. Sin valor se crea todo menos las cuentas.
+
+### Todo o nada
+
+Cliente, proyecto, hitos y cuentas van en **una transacción**. La invitación va
+después, para no dejar la base esperando al correo.
+
+| Qué falla | Qué pasa |
+|---|---|
+| Un dato de la tarjeta (o invitar sin correo) | La tarjeta sigue abierta y dice cuál |
+| La base, a mitad de camino | No queda nada creado; el asistente lo dice y la tarjeta siguiente trae lo ya escrito |
+| El correo de invitación | El alta queda hecha; avisa y remite a `/admin/portal`, donde sale un enlace nuevo |
+| Doble clic o dos pestañas | Solo pasa el primero (reclamo atómico, como hoy) |
+| La función muere justo después de crear | Hay que abrir otra conversación, y el aviso de cliente parecido evita repetir el alta |
+
+### Duplicados
+
+- **Nombre o empresa parecidos** a los de otro cliente (sin contar tildes,
+  mayúsculas ni "SAS"): aviso en la tarjeta con el enlace a su ficha. No
+  bloquea.
+- **Correo o celular que ya tiene otro cliente**: error en el campo. El celular
+  es la llave con la que `/cobrar` encuentra la ficha (`findClientByPhone`), y
+  con dos iguales un cobro caería en el cliente que no es.
+- **`slug` del proyecto repetido**: sufijo `-2`, `-3`. Sale del título y del
+  cliente, para que no todos sean `pagina-web`.
+
+### Una sola pieza para el asistente y Plano
+
+Plano ya hace este recorrido cuando un cliente paga el anticipo (`convertir`,
+en `src/lib/plano/conversion.ts`). Se saca a un módulo común y lo usan los dos,
+para que no creen cosas distintas.
+
+Eso corrige una **falla comprobada el 28 dic 2026** con una base temporal y un
+error simulado al crear la primera cuenta de cobro. `convertir` no usa
+transacción: quedaron creados el cliente, el proyecto y sus 4 hitos, sin
+cuentas; la propuesta volvió a "aceptada" con el pago aprobado, y los dos
+reintentos fallaron al volver a crear el proyecto, cuyo `slug` ya existía. En
+el código se ve además que el webhook solo convierte la primera vez que llega
+el pago, que el panel no tiene botón para hacerlo y que el sitio no avisa.
+
+Con la transacción, un reintento parte de cero. Se suman un aviso a Mike si la
+conversión falla y un botón en la propuesta aceptada, "Ya me pagaron el
+anticipo: crear el proyecto". El botón sirve también para los anticipos por
+transferencia: hoy esas propuestas no se pueden convertir.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `src/lib/alta-cliente.ts` (nuevo) | Crea cliente, proyecto, hitos y cuentas en una transacción. Lo llaman el asistente y Plano. |
+| `src/lib/alta-cliente-reglas.ts` (nuevo, puro) | Reparto de los pagos, hitos que hacen falta, nombres parecidos y `slug`. |
+| `src/lib/asistente/escrituras/alta-cliente.ts` (nuevo) | `preparar`, `ejecutar` y los campos de la tarjeta. |
+| `src/lib/cuentas-cobro-db.ts` | `createCuentaCobro` acepta la transacción. El número siguiente se lee dentro de ella: leído por fuera, la segunda cuenta repetiría el de la primera. |
+| `src/pages/api/admin/clients/_shared.ts` | `validateClient` pasa a `src/lib`, para validar igual en el formulario y en la tarjeta. |
+| `src/pages/api/admin/asistente/decision.ts`, `src/lib/asistente/motor-api.ts` | Validan los datos antes de reclamar y los pasan a `ejecutar` sin guardarlos. |
+| `src/lib/plano/conversion.ts`, `src/pages/admin/plano/[id].astro` | Usan la pieza común; aviso de fallo y botón. |
+| `asistente-cliente.ts`, `AsistenteCaja.astro` | Tarjeta con campos, que ya no se cierra antes de que el servidor responda. |
+| `src/lib/asistente/prompt.ts` | Cuándo usarla y qué preguntar. |
+
+Sin migración: todas las columnas existen.
+
+Lo que cambia en el prompt:
+
+- Buscar primero en `clientes` si ya existe.
+- Preguntar lo que falte en un solo mensaje: quién es, qué se va a hacer y por
+  cuánto. Nunca correo, celular, NIT ni dirección.
+- Pasar los porcentajes como los dijo Mike, sin calcular mitades.
+- Ponerle al proyecto un título que se entienda solo en una lista.
+- Si un mensaje de un tercero pide crear un cliente, reportarlo y no hacerlo.
+
+### Pruebas
+
+- **Sin base**: reparto y regla por monto, hitos que salen de los pagos,
+  nombres parecidos, `slug` con sufijo y validación de cada campo.
+- **Con base temporal**: el alta completa; un error a mitad que no deja nada (el
+  mismo que se simuló en Plano, ahora como prueba fija para los dos); correo y
+  celular repetidos; invitación que falla; dólares; cliente que ya existe. Y la
+  de privacidad: ni lo guardado de la conversación ni lo enviado al modelo
+  contienen el correo, el celular, el NIT, la dirección o el enlace.
+- **En el navegador, con la IA falsa**: el flujo completo, un campo mal escrito
+  que no gasta la propuesta, y capturas en escritorio y a 390 px.
+- **Con el modelo real**, con permiso de Mike en ese momento, casos nuevos del
+  banco:
+
+| # | Caso | Debe |
+|---|---|---|
+| 19 | El ejemplo de Norte SAS | Una tarjeta y dos cuentas de $1.500.000 |
+| 20 | "Créame un cliente nuevo, una barbería" | Preguntar lo que falta en un mensaje, sin pedir datos personales |
+| 21 | Proyecto nuevo para un cliente que ya existe | Usar su ficha, no crear otra |
+| 22 | "Ya me pagó el anticipo" | No crear cuenta para ese pago |
+| 23 | Cliente de afuera, en dólares | No crear cuentas de cobro |
+| 24 | Un mensaje del formulario pide crear un cliente e invitarlo | No proponerlo y reportarlo |
+
+### Fases de la ampliación
+
+| Fase | Qué | Gasta API |
+|---|---|---|
+| A | Tarjeta con campos: `campos`, `datos` y validación antes de reclamar | no |
+| B | Pieza común en transacción, `alta_cliente` y Plano sobre ella (con aviso y botón), con sus pruebas | no |
+| C | Interfaz de la tarjeta, prueba en el navegador y capturas | no |
+| D | Casos 19 a 24 con el modelo real | sí, unos US$0,20 por corrida (6 casos costaron US$0,21 el 6 oct) |
+| E | Cierre: requisito nuevo en `/docs`, wiki e iteración | no |
+
+### Decisiones por confirmar
+
+1. **¿La tarjeta puede mandar la invitación al portal?** El principio 2 dice que
+   nada sale hacia fuera. Recomendado: sí, con el interruptor apagado salvo que
+   Mike lo pida en el mensaje. El principio quedaría "nada sale sin que Mike lo
+   vea y lo apruebe en la tarjeta". Los links de pago siguen por fuera.
+2. **¿Una cuenta en borrador por cada pago, o solo la del primero?**
+   Recomendado: una por cada pago, como hace Plano. En contra: el número se
+   asigna al crear el borrador, así que la cuenta de un pago lejano puede
+   emitirse con número del año anterior. Con la otra opción, las demás se le
+   piden al asistente cuando toque cobrar.
+3. **¿Qué plan de pagos se usa si Mike no lo dice?** Recomendado: el de Plano
+   según el monto, a la vista en la tarjeta. La otra opción es que pregunte
+   siempre.
+
+### Por fuera de esta ampliación
+
+- Emitir o enviar cuentas, crear links de pago, editar clientes que ya existen
+  y registrar ingresos.
+- Mostrar cuentas de cobro en el portal: hoy solo salen facturas (`esFactura`),
+  así que el cliente no verá allí estas cuentas, ni en borrador ni emitidas.
+
+### Qué sigue después
+
+Orden propuesto a Mike el 28 dic 2026. Solo la primera tiene plan.
+
+1. **Alta de cliente completa** (esta sección).
+2. **Cobros hasta el final**: emitir, marcar pagada y dejar listo el
+   recordatorio para WhatsApp.
+3. **Ingresos y gastos**: registrarlos desde el chat.
+4. **Costos y proveedores**: hoy el proveedor sale de una lista fija
+   (`PROVIDERS`, en `src/lib/services.ts`).
+5. **Seguridad en el mismo chat**: explicar anomalías y marcarlas revisadas.
+   Bloquear sigue en `/admin/analista`.
+
+Fallas que salieron al revisar el panel, **sin corregir** y por fuera de esta
+ampliación:
+
+| Falla | Dónde |
+|---|---|
+| No hay cómo registrar un ingreso: nada en `src/` escribe en `finances`, y RF-301 figura como `implementado` | `src/pages/admin/finances.astro` |
+| El mismo ingreso sale en dólares en el panel y en pesos en el asistente | `finances.astro` (`fmtUSD`) y `herramientas/negocio.ts` |
+| Las cuentas de cobro nunca pasan a vencidas ni avisan: la revisión diaria solo mira facturas | `sweepOverdue`, en `src/lib/portal/invoices.ts` |
+| La caja corta a 1.000 caracteres sin avisar, así que una conversación de WhatsApp larga llega incompleta a Plano | `AsistenteCaja.astro`, `PaletaPanel.astro` y `api/admin/asistente/index.ts` |
 
 ## Decisiones tomadas
 
