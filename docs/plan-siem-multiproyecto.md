@@ -15,6 +15,11 @@ solo), no un sensor que únicamente reporta (§4 y RF-609); y lo que se envía s
 ingesta (§5), el alcance de los datos (§6) y la duda de la lista de bloqueo
 compartida (§7) siguen vigentes como están escritos.
 
+**El mismo día quedó hecha la recepción del nivel "solo aviso"**: endpoint, claves
+por proyecto y vista en el panel (RF-610). Difiere de §5 y §6 en lo que guarda: una
+fila por aviso con tipo, gravedad y hora en tablas propias (migración `0053`), sin
+`project_id` en `security_events`. Detalle en `plan-skill-micro-siem.md` §5.
+
 ## 1. El problema
 
 El micro-SIEM actual solo ve `codebymike.net`, y lo ve por dos puertas, las dos

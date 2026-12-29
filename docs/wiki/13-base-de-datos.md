@@ -18,7 +18,7 @@
 | **LAB** | `ci_runs`, `security_findings`, `chaos_flags`, `lab_experiments`, `load_test_runs`, `fp_rooms`, `fp_devices`, `cv_downloads` |
 | **Pagos** | `payments` (también los cobros de campo), `payment_events` |
 | **Auth admin** | `admin_sessions`, `webauthn_credentials`, `webauthn_challenges` |
-| **Micro-SIEM** | `security_events` (amenazas **y** auditoría), `security_rollups`, `blocked_ips`, `rate_limit_buckets`, `security_anomalies` |
+| **Micro-SIEM** | `security_events` (amenazas **y** auditoría), `security_rollups`, `blocked_ips`, `rate_limit_buckets`, `security_anomalies`; avisos de otros proyectos: `security_sites`, `security_reports` |
 | **Portal** | `client_users`, `client_invitations`, `portal_sessions`, `portal_audit_log`, `project_milestones`, `invoices`, `invoice_items`, `portal_threads`, `portal_messages`, `portal_message_reads`, `portal_documents`, `portal_notifications`, `portal_notification_prefs`, `portal_activity` |
 | **Presentaciones** | `decks`, `deck_slides`, `presentation_feedback`; heredadas sin código: `presentations`, `presentation_slides` |
 | **Capacitación** | `training_programs`, `training_resources`, `training_access_codes` |
@@ -56,7 +56,8 @@ npx drizzle-kit migrate    # aplica contra Turso
 - Si Turso está bloqueado por cuota, `drizzle-kit migrate` puede **fallar en
   silencio**: verificar después.
 - Última migración en la foto: `0050_breezy_iron_man.sql` (51 archivos). Después:
-  `0051` (hackatón) y `0052` (índice de `security_rollups` por cubeta y fecha).
+  `0051` (hackatón), `0052` (índice de `security_rollups` por cubeta y fecha) y
+  `0053` (`security_sites` y `security_reports`).
 
 ## Coste de lectura
 

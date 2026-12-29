@@ -188,12 +188,12 @@ Para regenerar esta tabla, ver el script descrito en
 | RF-607 | Bloqueo escalado con enforcement inline de honeypots | implementado | alta | src/lib/security/blocklist.ts (blockIpEscalated), src/middleware.ts, src/lib/security/sensor.ts (vieneDeNavegador), src/lib/security/autoblock.ts (esIpPropia) |
 | RF-608 | Bloqueo masivo con protección del operador | implementado | alta | src/lib/security/autoblock.ts (selectBulkBlockIps, blockAllAttackerIps), src/pages/api/admin/security.ts |
 | RF-609 | Sensor portable para proyectos vigilados | planeado | media | docs/plan-siem-multiproyecto.md (Fase 2) |
-| RF-610 | Ingesta de eventos de seguridad de terceros | planeado | media | docs/plan-siem-multiproyecto.md (Fases 3 y 4) |
+| RF-610 | Recepción de avisos de seguridad de otros proyectos | parcial | media | src/pages/api/security/ingest.ts, src/lib/security/reporte.ts, src/pages/api/admin/security/sitios.ts |
 | RF-611 | Blocklist compartida entre proyectos vigilados | planeado | media | docs/plan-siem-multiproyecto.md (secciones 6 y 7, Fase 7) |
 | RF-612 | Rastro de auditoría del panel, separado de las amenazas | implementado | alta | src/lib/security/audit.ts (AUDIT_CATEGORIES), src/lib/security/events.ts (recordAdminEvent), src/pages/admin/security.astro, src/pages/security.astro, src/lib/p |
 | RF-613 | Analista de IA del micro-SIEM con aprobación humana | implementado | media | src/lib/analista/ (bucle.ts: bucle propio con pausa ante bloquear_origen |
 | RF-614 | Bloqueo inmediato por ataque: 24 h a la primera ruta, 7 días a la segunda | implementado | alta | src/lib/security/bloqueo-politica.ts, src/lib/security/bloqueo-ataque.ts, src/lib/security/buscadores.ts, src/middleware.ts |
-| RF-615 | Skill para instalar el micro-SIEM en cualquier proyecto | planeado | alta | docs/plan-skill-micro-siem.md |
+| RF-615 | Skill para instalar el micro-SIEM en cualquier proyecto | parcial | alta | docs/plan-skill-micro-siem.md, scripts/build-micro-siem.mjs, instrumentacion/micro-siem.mjs |
 
 ### Sistema
 

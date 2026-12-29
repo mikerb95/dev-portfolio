@@ -9,8 +9,10 @@ lenguaje, y que al invocarla **pregunta** si ese proyecto quiere reportar sus
 anomalías críticas a codebymike. La parte de recibir esos reportes continúa
 `docs/plan-siem-multiproyecto.md`, que sigue siendo la referencia de la ingesta.
 
-**Estado al 28 dic 2026: está hecha la Fase 1 (corregir el motor). La skill, el
-motor portable, los adaptadores y el reporte todavía no existen en código.**
+**Estado al 28 dic 2026.** Existen en código: el motor corregido (Fase 1), su
+versión portable **solo en JavaScript** (parte de la 2) y la recepción del nivel
+"solo aviso" (parte de la 4). **No existen**: los motores de Python y Java, los
+adaptadores de la tabla de §4 y la skill.
 
 Este repositorio es público: aquí se habla de tipos de proyecto. Qué sitio tiene
 instalado qué, o qué le falta, no se escribe en este archivo.
@@ -59,10 +61,12 @@ opcional. Tres aportan ideas; ninguna se instala ni se copia tal cual:
 
 - ✅ **Fase 1** (28 dic 2026): corregir el motor en este repo. Detalle en §6.
 - **Fase 2**: motor portable y adaptadores para todos los stacks (§4), con el
-  mismo archivo de casos corriendo en cada lenguaje.
+  mismo archivo de casos corriendo en cada lenguaje. ✅ JavaScript
+  (`npm run micro-siem:build`); faltan Python, Java y los adaptadores.
 - **Fase 3**: la skill (§7) en `~/.claude/skills/micro-siem/`.
 - **Fase 4**: el reporte a codebymike (§5): ingesta, alta de proyectos y vista en
   `/admin/security`. Cubre las fases 3 a 5 de `plan-siem-multiproyecto.md`.
+  ✅ Nivel "solo aviso" (migración `0053`); falta "con detalle".
 - **Fase 5**: piloto en un proyecto real, una semana solo observando. Hasta que
   termine, la skill se considera sin probar fuera de casa.
 - **Fase 6**: artículo en `/notes` como caso de estudio.
@@ -158,10 +162,21 @@ texto lo revisa un abogado.
 - **Un proyecto comprometido puede mentir**, pero solo sobre sí mismo: firma con
   su propio secreto y nada de lo que envía bloquea a nadie en otro sitio.
 
-La recepción (`POST /api/security/ingest`) **no existe todavía**. Se construye
-como dice `plan-siem-multiproyecto.md` §5: copia estructural de la de cómputo,
-con firma HMAC, ventana de cinco minutos contra repeticiones y tope de tamaño
-antes de leer.
+### La recepción, como quedó
+
+`POST /api/security/ingest`, hermana de la de cómputo: firma HMAC con clave por
+proyecto, cinco minutos de ventana contra repeticiones, tope de tamaño antes de
+leer y 20 avisos por hora y proyecto. El cuerpo es `{ id, tipo, gravedad, hora }`,
+con cabeceras `x-siem-project`, `x-siem-timestamp` y `x-siem-signature`.
+
+- Los tipos son una **lista cerrada** (`src/lib/security/reporte.ts`) y la tabla
+  no tiene dónde guardar una IP, una ruta ni un texto. Si un proyecto manda de más
+  por error, se descarta.
+- El `id` lo pone el origen y hace el aviso idempotente: puede reintentar sin que
+  el celular suene dos veces. Si este lado falla responde 503, y el origen guarda
+  el aviso y lo reintenta.
+- La clave se genera, cambia o pausa en `/admin/security`, sección "Otros
+  proyectos". Se muestra una sola vez.
 
 ## 6. Fase 1: qué se corrigió en este sitio ✅
 
@@ -238,9 +253,29 @@ regla saltó; y los registros son texto hostil si los lee una IA.
 
 La skill no despliega, no hace commits y no aplica migraciones sin permiso.
 
+### Lo aprendido al instalarlo a mano la primera vez
+
+Para que la skill lo traiga resuelto:
+
+- **La consulta de la dirección lleva datos personales** más seguido de lo que
+  parece (documentos, celulares). Por defecto se guarda solo la ruta, y la consulta
+  únicamente en un ataque, con números largos y correos tapados.
+- **En sitios estáticos con funciones, el sensor no ve las páginas.** Unas rutas
+  trampa en la configuración de la plataforma llevan a una función lo que solo
+  piden los escáneres. Una prueba debe comprobar que ninguna tapa una página real.
+- **Las señales de la propia app valen más que las firmas**: contraseña mala,
+  documento que no existe, y sobre todo una entrada correcta justo después de
+  varios fallos. Esa revisión tiene que esperar a que la ráfaga de fallos termine
+  de escribirse, o un ataque rápido que acierta pasa inadvertido.
+- **Una copia nueva del sitio puede convivir con una pantalla vieja**: el panel no
+  debe romperse si la pieza de seguridad no cargó.
+- **Poca carga cambia el diseño**: con poco tráfico bastan umbrales fijos por hora
+  evaluados al escribir, sin cron ni estadística.
+
 ## 8. Fase 5: piloto
 
-- Un proyecto con tráfico real y dueño disponible. Lo elige Mike.
+- Un proyecto con tráfico real y dueño disponible. Elegido por Mike el 28 dic
+  2026; su plan y sus datos viven en su propio repositorio.
 - Una semana solo observando. Se mide: visitantes legítimos que habría bloqueado
   (meta: ninguno), ataques vistos, latencia añadida y costo en su base de datos.
 - Lo que falle se corrige en la skill, no solo en el proyecto.
@@ -249,6 +284,5 @@ La skill no despliega, no hace commits y no aplica migraciones sin permiso.
 
 - Cuánto se cobra el soporte y en cuánto se responde. Sin eso, el nivel "con
   detalle" promete algo que no está definido.
-- Qué proyecto es el piloto.
 - La lista de bloqueo compartida entre proyectos (RF-611) queda fuera de esta
   skill hasta resolver la duda de `plan-siem-multiproyecto.md` §7.

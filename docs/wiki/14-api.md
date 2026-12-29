@@ -76,6 +76,7 @@ profundidad). Formas de respuesta de los endpoints clave congeladas con Zod en
 | `/api/lab/proceso` | Métricas de CPU y memoria del proceso para las pruebas de carga de k6. |
 | `/api/lab/ingest` | Ingesta de CI/SAST/DAST/k6 (token de máquina). |
 | `/api/computo/ingest` | Lotes firmados del medidor de clientes. |
+| `/api/security/ingest` | Avisos firmados de los proyectos que eligieron reportar su seguridad: tipo, gravedad y hora. |
 | `/api/cv/capture`, `/api/cv/download` | Descarga del CV con huella y token. |
 | `/api/marketing/{suscribir,confirmar,baja}` | Doble opt-in y baja. |
 | `/api/capacitacion/acceso` | Canje del código de grupo. |

@@ -20,7 +20,7 @@ hace aceptable es su **alcance mínimo** y sus **frenos**, no la llave.
 | **PIN de público** | La sala | PIN corto (4 caracteres, 6 h) | Ver el deck en sincronía | - |
 | **Código de grupo** | Asistentes a una capacitación | Código canjeado por un pase firmado (30 días) | Material restringido del banco | - |
 | **Links firmados** | Clientes | Token en la URL | `/propuesta/<token>`, `/acuerdo/<token>`, `/mis-pagos?r&t`, `/c/<code>`, invitaciones, reset | - |
-| **Máquinas** | Crons, CI, medidores, webhooks | Bearer o firma | `/api/cron/*`, `/api/lab/ingest`, `/api/computo/ingest`, webhooks | - |
+| **Máquinas** | Crons, CI, medidores, webhooks | Bearer o firma | `/api/cron/*`, `/api/lab/ingest`, `/api/computo/ingest`, `/api/security/ingest`, webhooks | - |
 
 ## Admin en detalle
 
@@ -118,6 +118,7 @@ que la demo no lo ve.
 | Crons (`/api/cron/*`) | `Authorization: Bearer CRON_SECRET`, comparado con `timingSafeEqual` (`lib/cron-auth.ts`). |
 | CI → `/api/lab/ingest` | `LAB_INGEST_TOKEN` (la ingesta filtra rama y URL). |
 | Medidores de clientes → `/api/computo/ingest` | Lotes firmados (`lib/computo/firma.ts`). |
+| Otros proyectos → `/api/security/ingest` | La misma firma, con una clave aparte por proyecto (`security_sites`). |
 | Wompi → `/api/payments/webhook` | Firma de evento verificada (`WOMPI_EVENTS_SECRET`). |
 | Managed Agents → `/api/managed/webhook` | `ANTHROPIC_WEBHOOK_SIGNING_KEY` (503 si falta). |
 

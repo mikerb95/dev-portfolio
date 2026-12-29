@@ -2973,7 +2973,19 @@ export const ITERACIONES: Iteracion[] = [
         fecha: '2026-12-28', tags: ['seguridad', 'skill', 'fase-67'],
         dod: [
           ok('Plan en docs/plan-skill-micro-siem.md, con los tres niveles de reporte decididos.'),
-          pend('Motor portable, adaptadores, skill, reporte y piloto (RF-615).'),
+          ok('Motor portable en JavaScript, generado desde el de este sitio y con los mismos casos.'),
+          pend('Motores de Python y Java, los demás adaptadores, la skill y el piloto (RF-615).'),
+        ],
+      },
+      {
+        id: 'PF-MS-04', titulo: 'Como Mike, quiero enterarme cuando a otro proyecto mío le pasa algo grave, solo si ese proyecto lo eligió',
+        tipo: 'historia', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-28', tags: ['seguridad', 'reporte', 'fase-67'],
+        dod: [
+          ok('Recepción firmada, con una clave por proyecto y sin avisos repetidos (RF-610).'),
+          ok('Solo se guarda el tipo de ataque, la gravedad y la hora: lo demás se descarta.'),
+          ok('Clave, pausa y avisos por atender en /admin/security, recorrido en e2e/siem-proyectos.spec.ts.'),
+          pend('Aplicar la migración 0053 (dos tablas).'),
         ],
       },
     ],

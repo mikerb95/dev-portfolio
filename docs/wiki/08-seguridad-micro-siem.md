@@ -1,9 +1,9 @@
 # 08 · Seguridad y micro-SIEM
 
 Plan: [`docs/plan-security-observability.md`](../plan-security-observability.md)
-(fases 0-6 implementadas, jul 2026). Multiproyecto (pendiente):
+(fases 0-6 implementadas, jul 2026). Multiproyecto (en parte):
 [`docs/plan-siem-multiproyecto.md`](../plan-siem-multiproyecto.md). Skill para
-instalarlo en otros proyectos (planeada; el motor ya se corrigió para eso):
+instalarlo en otros proyectos (planeada; ya existe el motor portable en JavaScript):
 [`docs/plan-skill-micro-siem.md`](../plan-skill-micro-siem.md). Artículos:
 `/notes/construyendo-un-micro-siem-para-mi-portfolio`,
 `/notes/bloqueo-escalado-de-ips-sin-desconectarme-a-mi-mismo`,
@@ -15,7 +15,8 @@ Un sistema de defensa que puede tumbar el sitio que protege es una superficie de
 ataque nueva. Por eso el sensor, el rate limiter, la blocklist y el registro de
 eventos **dejan pasar el request si fallan**. Excepciones deliberadas (fallan
 cerradas porque son **autorización**): revocación de sesiones admin y PIN de
-Cotiza.
+Cotiza. Tampoco es fail-open la recepción de avisos de otros proyectos: sin firma
+válida se rechaza.
 
 ## Capas
 
@@ -142,6 +143,22 @@ pulso de la portada, de las anomalías y del bloqueo masivo. Una categoría nuev
 de rastro se añade ahí, o se publicará como ataque (y su gráfico delataría
 cuándo se usa el panel). Las acciones del panel usan `recordAdminEvent` con
 `await`; el resto `recordSecurityEvent`, que nunca lanza.
+
+### 7. Avisos de otros proyectos (RF-610)
+
+Un proyecto que lo eligió manda a `POST /api/security/ingest` sus avisos graves:
+**tipo de ataque, gravedad y hora**, firmados con su propia clave. Se ven en
+`/admin/security`, sección "Otros proyectos", y suenan en el celular una sola vez.
+
+- `security/reporte.ts` tiene la lista cerrada de tipos; lo demás se descarta, y la
+  tabla `security_reports` no tiene columna para una IP, una ruta ni un texto.
+- La clave se genera, cambia o pausa en el mismo panel (`security_sites`, cifrada).
+- Tope de 20 avisos por hora y proyecto; se borran a los 180 días.
+- Qué proyectos reportan no se dice en ninguna vista pública ni en este repo.
+
+El motor que se copia a esos proyectos es `instrumentacion/micro-siem.mjs`. Se
+genera con `npm run micro-siem:build` desde `classify.ts` y `red.ts`, y una prueba
+falla si se separa del original.
 
 ## Otras defensas
 

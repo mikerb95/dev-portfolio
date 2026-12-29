@@ -553,22 +553,26 @@ Queda:
 
 ### Skill del micro-SIEM para otros proyectos (`docs/plan-skill-micro-siem.md`, 28 dic 2026)
 
-Hecha la Fase 1: el motor de este sitio quedó corregido y con pruebas. Falta:
+Hecho: el motor de este sitio corregido, su versión portable en JavaScript y la
+recepción de avisos "solo aviso" de otros proyectos. Falta:
 
 - [ ] Aplicar la migración `0052` (un índice en `security_rollups`) en las dos
       bases Turso. Sin ella todo funciona, solo se leen más filas.
-- [ ] Fases 2 a 6: motor portable y adaptadores, la skill, el reporte a
-      codebymike, el piloto y el artículo.
-- [ ] Decisiones de Mike: proyecto piloto, y precio y tiempo de respuesta del
-      soporte.
+- [ ] Aplicar la migración `0053` (dos tablas) en las dos bases. Sin ella no se
+      puede generar la clave de un proyecto ni recibir avisos; el resto del panel
+      abre igual.
+- [ ] Motores de Python y Java, los demás adaptadores, la skill, el nivel "con
+      detalle", una semana de piloto y el artículo.
+- [ ] Decisión de Mike: precio y tiempo de respuesta del soporte.
 - [ ] Hacia finales de enero de 2027: revisar los umbrales de anomalías con un
       mes de tráfico real (se eligieron con una semana).
 
 ### SIEM multiproyecto (`docs/plan-siem-multiproyecto.md`)
 
-Fases 0 y 1 hechas (la 1 es el `waitUntil` del sensor, 6 oct 2026). Faltan las
-2 a 8: sensor portable, migración, endpoint de ingesta firmado, alta de
-proyectos vigilados, instalación en un sitio real una semana, y el artículo.
+Fases 0 y 1 hechas (la 1 es el `waitUntil` del sensor, 6 oct 2026), y la
+recepción firmada con alta de proyectos, en su nivel "solo aviso" (28 dic 2026).
+Lo que falta se sigue en el apartado de arriba, salvo la lista de bloqueo
+compartida (RF-611).
 
 ### ✅ Tests que fallaban por reloj (6 oct 2026)
 

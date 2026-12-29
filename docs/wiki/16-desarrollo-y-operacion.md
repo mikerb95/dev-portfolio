@@ -35,6 +35,7 @@ npm run seed:demo         # recrea y siembra la base demo (Turso)
 npm run analista          # analista del SIEM en terminal (Agent SDK)
 npm run asistente         # asistente del panel en terminal
 npm run medidor:build     # genera medidor.mjs/.cjs desde medidor.ts
+npm run micro-siem:build  # genera instrumentacion/micro-siem.mjs (motor portable)
 npm run og:generate       # imágenes OG
 npm run seo:indexnow      # envío manual a IndexNow
 npm run bpmn:export       # exporta los BPMN
