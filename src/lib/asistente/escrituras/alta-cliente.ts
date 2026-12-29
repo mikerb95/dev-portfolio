@@ -24,7 +24,7 @@ import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../../../db'
 import { clients, clientUsers, projects } from '../../../db/schema'
-import { crearAltaEn, type AltaCreada } from '../../alta-cliente'
+import { crearAltaEn, type Alta, type AltaCreada } from '../../alta-cliente'
 import { clienteParecido, montoTexto, normalizarNombre, notaDeAlta, planDeAlta, slugProyecto, type PlanAlta } from '../../alta-cliente-reglas'
 import { validateClient } from '../../clientes'
 import { findClientByPhone } from '../../cobros-db'
@@ -36,7 +36,7 @@ import { cargarReglas } from '../../plano/db'
 import { audit } from '../../portal/audit'
 import { inviteUser, isValidEmail } from '../../portal/invitations'
 import { extraerCifras } from '../guardia'
-import { dinero } from '../herramientas/tipos'
+import { centavos, dinero } from '../herramientas/tipos'
 import { hayErrores, type CampoTarjeta, type DatosTarjeta, type ErroresTarjeta } from './campos'
 
 export const NOMBRE_ALTA_CLIENTE = 'alta_cliente'
@@ -351,7 +351,7 @@ export async function crearAltaAprobada(entrada: unknown, datos: DatosTarjeta = 
   if (!p.ok) return p
   const { entrada: e, plan, moneda, emisor } = p
 
-  let cliente: Parameters<typeof crearAltaEn>[1]['cliente']
+  let cliente: Alta['cliente']
   let ficha: { name: string; company: string | null; billingInfo: string | null } | null = null
   let correo: string | null = null
   const invita = !e.clienteId && datos.invitar === true
@@ -408,13 +408,15 @@ export async function crearAltaAprobada(entrada: unknown, datos: DatosTarjeta = 
   const pagosCobrables = porCobrar(plan, moneda)
   const falta = ficha ? faltantes(p, parseDeudor(ficha.name, ficha.company, ficha.billingInfo)) : p.vista.faltantesParaEmitir
   const n = creada.cuentas.length
-  const cuentas = n === 0 ? '' : n === 1 ? ' y 1 cuenta en borrador' : ` y ${n} cuentas en borrador`
+  const cuentas = n === 1 ? '1 cuenta en borrador' : `${n} cuentas en borrador`
 
   return {
     ok: true as const,
     datos: {
       hecho: true as const,
-      resumen: e.clienteId ? `Proyecto "${e.proyecto.titulo}" creado para ${p.nombre}${n ? `, con${cuentas.slice(2)}` : ''}` : `${p.nombre} creado con su proyecto${cuentas}`,
+      resumen: e.clienteId
+        ? `Proyecto "${e.proyecto.titulo}" creado para ${p.nombre}${n ? `, con ${cuentas}` : ''}`
+        : `${p.nombre} creado con su proyecto${n ? ` y ${cuentas}` : ''}`,
       enlace: `/admin/projects/${creada.proyectoId}`,
       clienteId: creada.clienteId,
       proyectoId: creada.proyectoId,
@@ -423,7 +425,7 @@ export async function crearAltaAprobada(entrada: unknown, datos: DatosTarjeta = 
         id: c.id,
         numero: c.number,
         concepto: pagosCobrables[i]!.concepto,
-        valor: dinero(c.totalCents / 100, 'COP'),
+        valor: centavos(c.totalCents, 'COP'),
         enlace: `/admin/cuentas-cobro/${c.id}`,
       })),
       faltantesParaEmitir: falta,

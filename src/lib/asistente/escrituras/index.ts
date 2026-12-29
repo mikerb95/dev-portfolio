@@ -16,6 +16,7 @@ import type { z } from 'zod'
 import type { PropuestaPreparada, ResultadoHerramienta } from '../../analista/bucle'
 import { causaSinDatos } from '../../db-errores'
 import { fmtMoney } from '../../money'
+import { crearAltaAprobada, DESCRIPCION_ALTA_CLIENTE, esquemaAlta, NOMBRE_ALTA_CLIENTE, prepararAlta, validarDatosAlta } from './alta-cliente'
 import type { VistaCambio } from './cambio'
 import type { DatosTarjeta, ErroresTarjeta } from './campos'
 import {
@@ -86,6 +87,32 @@ const cuentaCobro: Escritura = {
   },
 }
 
+const altaCliente: Escritura = {
+  nombre: NOMBRE_ALTA_CLIENTE,
+  descripcion: DESCRIPCION_ALTA_CLIENTE,
+  esquema: esquemaAlta as unknown as z.ZodObject<z.ZodRawShape>,
+  async preparar(entrada) {
+    const p = await prepararAlta(entrada)
+    if (!p.ok) return p
+    const { rotulo, cliente, proyecto, total } = p.vista
+    return {
+      ok: true,
+      origen: `${rotulo}: ${cliente.nombre}`,
+      motivo: total ? `${proyecto.titulo}, por ${total}` : proyecto.titulo,
+      vista: p.vista,
+    }
+  },
+  validarDatos: validarDatosAlta,
+  async ejecutar(entrada, datos) {
+    try {
+      const r = await crearAltaAprobada(entrada, datos)
+      return r.ok ? { ok: true, datos: r.datos } : { ok: false, error: r.error }
+    } catch (err) {
+      return fallo('crear el alta', err)
+    }
+  },
+}
+
 /**
  * Las escrituras de la fase 5 comparten tarjeta (antes y después), así que
  * también comparten cómo se convierten en propuesta: el `origen` es la línea
@@ -127,7 +154,9 @@ function deCambio(
 const esquema = (e: unknown) => e as z.ZodObject<z.ZodRawShape>
 
 export const ESCRITURAS: Escritura[] = [
+  // La primera es la que asume el bucle si una propuesta vieja no dice cuál era.
   cuentaCobro,
+  altaCliente,
   deCambio(NOMBRE_ACTUALIZAR_PROYECTO, DESCRIPCION_ACTUALIZAR_PROYECTO, esquema(esquemaProyecto), 'actualizar el proyecto', (e) => prepararProyecto(e), actualizarProyectoAprobado),
   deCambio(NOMBRE_ACTUALIZAR_HITO, DESCRIPCION_ACTUALIZAR_HITO, esquema(esquemaHito), 'actualizar el hito', prepararHito, actualizarHitoAprobado),
   deCambio(
