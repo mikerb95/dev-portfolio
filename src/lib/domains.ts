@@ -29,11 +29,27 @@ export function extractDomain(input?: string | null): string | null {
   return lastTwo
 }
 
+export type ConsultaRdap = {
+  dominio: string
+  vence: Date | null
+  /** Dónde está registrado, como lo escribe el registro ("NAMECHEAP INC"). */
+  registrador: string | null
+  /** Estados del registro ("client transfer prohibited", "redemption period"…). */
+  estados: string[]
+}
+
+/** El nombre visible de una tarjeta vCard en JSON (RFC 7095): ["fn", {}, "text", "Nombre"]. */
+function nombreDeTarjeta(entidad: any): string | null {
+  const campos: any[] = Array.isArray(entidad?.vcardArray?.[1]) ? entidad.vcardArray[1] : []
+  const fn = campos.find((c) => Array.isArray(c) && c[0] === 'fn')?.[3]
+  return typeof fn === 'string' && fn.trim() ? fn.trim() : null
+}
+
 /**
- * Consulta la fecha de expiración real de un dominio vía RDAP.
- * Devuelve la fecha de expiración o null si no se pudo determinar.
+ * Pregunta al registro por un dominio: cuándo vence, dónde está registrado y en
+ * qué estado está. null si no respondió (red, TLD sin RDAP o dominio inexistente).
  */
-export async function fetchDomainExpiry(domainOrInput: string): Promise<Date | null> {
+export async function consultarRdap(domainOrInput: string): Promise<ConsultaRdap | null> {
   const domain = extractDomain(domainOrInput)
   if (!domain) return null
 
@@ -49,14 +65,28 @@ export async function fetchDomainExpiry(domainOrInput: string): Promise<Date | n
     const data: any = await res.json()
     const events: any[] = Array.isArray(data?.events) ? data.events : []
     const exp = events.find((e) => e?.eventAction === 'expiration' && e?.eventDate)
-    if (!exp) return null
-    const d = new Date(exp.eventDate)
-    return isNaN(d.getTime()) ? null : d
+    const d = exp ? new Date(exp.eventDate) : null
+    const entidades: any[] = Array.isArray(data?.entities) ? data.entities : []
+    const registrador = entidades.find((e) => Array.isArray(e?.roles) && e.roles.includes('registrar'))
+    return {
+      dominio: domain,
+      vence: d && !isNaN(d.getTime()) ? d : null,
+      registrador: nombreDeTarjeta(registrador),
+      estados: Array.isArray(data?.status) ? data.status.filter((x: unknown): x is string => typeof x === 'string').slice(0, 12) : [],
+    }
   } catch {
     return null
   } finally {
     clearTimeout(timeout)
   }
+}
+
+/**
+ * Consulta la fecha de expiración real de un dominio vía RDAP.
+ * Devuelve la fecha de expiración o null si no se pudo determinar.
+ */
+export async function fetchDomainExpiry(domainOrInput: string): Promise<Date | null> {
+  return (await consultarRdap(domainOrInput))?.vence ?? null
 }
 
 export type DomainAlertState = 'overdue' | 'critical' | 'soon' | 'ok'

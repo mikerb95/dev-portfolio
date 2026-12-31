@@ -154,6 +154,7 @@ export function armar(f: Filas, ahora: number): Tablero {
   }
 
   // ── Dominios, llaves y servicios ─────────────────────────────────────────
+  const conFechaYa = new Set(f.servicios.filter((s) => s.categoria === 'domain' && s.vence).map(sitioServicio))
   for (const s of f.servicios) {
     const esDominio = s.categoria === 'domain'
     const tipo: Tipo = esDominio ? 'dominio' : s.categoria === 'token' ? 'llave' : 'servicio'
@@ -164,6 +165,9 @@ export function armar(f: Filas, ahora: number): Tablero {
     const conFecha = !!s.vence
     // Un servicio gratis o por uso sin fecha no es un vencimiento ni un hueco.
     if (!conFecha && !esDominio && !(recurrente && (s.costo ?? 0) > 0) && tipo !== 'llave') continue
+    // El mismo dominio anotado dos veces (el registro y su renovación): si una
+    // de las dos filas tiene la fecha, está cubierto.
+    if (!conFecha && esDominio && sitio && conFechaYa.has(sitio)) continue
 
     const c = carril(s.projectId, sitio)
     const ficha = f.rdap[String(s.id)]

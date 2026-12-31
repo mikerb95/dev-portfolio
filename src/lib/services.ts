@@ -3,7 +3,7 @@ import { encryptJson } from './crypto'
 
 export const SERVICE_CATEGORIES = [
   'hosting', 'database', 'auth', 'cdn', 'email', 'storage',
-  'dns', 'domain', 'monitoring', 'payment', 'repository', 'subscription', 'other',
+  'dns', 'domain', 'monitoring', 'payment', 'repository', 'subscription', 'token', 'other',
 ] as const
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number]
 
@@ -11,7 +11,7 @@ export const CATEGORY_LABELS: Record<ServiceCategory, string> = {
   hosting: 'Hosting', database: 'Base de datos', auth: 'Autenticación',
   cdn: 'CDN', email: 'Email', storage: 'Almacenamiento', dns: 'DNS',
   domain: 'Dominio', monitoring: 'Monitoreo', payment: 'Pagos',
-  repository: 'Repositorio', subscription: 'Suscripción', other: 'Otro',
+  repository: 'Repositorio', subscription: 'Suscripción', token: 'Llave o token', other: 'Otro',
 }
 
 // Proveedores sugeridos (texto libre; no es un enum estricto)

@@ -101,7 +101,7 @@ export function consecuencia(v: Vencimiento, estado: Estado | null, dias: number
       if (estado === 'ok') return 'El alojamiento lo renueva solo, entre 30 y 14 días antes de la fecha.'
       return `Ya debía estar renovado y no pasó. El ${f} el navegador empieza a mostrar "sitio no seguro".`
     case 'sitio':
-      return v.salud === 'caido' ? 'Nadie puede entrar mientras siga así.' : 'Abre, pero tarda más de lo normal. Suele ser el aviso previo a una caída.'
+      return v.salud === 'caido' ? 'Nadie puede entrar mientras siga así.' : 'Abre, pero tarda más del límite que le pusiste en Monitoreo.'
     case 'servicio':
       if (estado === 'overdue') return 'Si no se pagó, el servicio puede estar cortado o por cortarse.'
       return v.auto ? `El ${f} se cobra solo${v.detalle ? `: ${v.detalle}` : ''}.` : `Si no lo pagas antes del ${f}, se corta.`
