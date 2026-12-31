@@ -17,13 +17,11 @@ export type Estado = {
   /** Recorrido a medias que ya no se reabre solo: se ofrece como «Seguir». */
   pausada: { id: string; paso: number } | null
   hechas: string[]
-  /** La tarjeta de bienvenida se cerró a mano. */
-  tarjetaOculta: boolean
   /** Terminado con un clic que cambió de página: falta contarlo en la siguiente. */
   reciente: string | null
 }
 
-export const VACIO: Estado = { activa: null, pausada: null, hechas: [], tarjetaOculta: false, reciente: null }
+export const VACIO: Estado = { activa: null, pausada: null, hechas: [], reciente: null }
 
 /** Pasado esto, un globo que reaparece solo desconcierta más de lo que ayuda. */
 export const VIGENCIA_MS = 24 * 60 * 60 * 1000
@@ -64,7 +62,6 @@ export function leerEstado(crudo: string | null | undefined, ahora: number): Est
     activa,
     pausada,
     hechas: Array.isArray(v.hechas) ? [...new Set(v.hechas.filter(texto))] : [],
-    tarjetaOculta: v.tarjetaOculta === true,
     reciente: texto(v.reciente) ? v.reciente : null,
   }
 }

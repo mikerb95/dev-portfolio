@@ -35,10 +35,16 @@ export type Escena =
 export type Explicador = 'roles' | 'viaje-pago' | 'versiones'
 
 /** Qué cuenta como "ya lo hizo", además de llegar al lugar del paso siguiente. */
-export type Avance =
-  | { tipo: 'clic'; selector: string }
-  | { tipo: 'aparece'; selector: string }
-  | { tipo: 'lleno'; selector: string }
+export type Avance = {
+  /**
+   * `clic`: tocó el botón. `lleno`: eligió un valor en el campo. `envio`: envió el
+   * formulario, que el navegador solo deja salir si está completo.
+   */
+  tipo: 'clic' | 'lleno' | 'envio'
+  selector: string
+  /** La acción cambia o recarga la página: el cierre se muestra en la siguiente. */
+  navega?: boolean
+}
 
 export type Paso = {
   /** Ruta sin idioma. `[id]` casa con cualquier segmento. */
@@ -76,6 +82,8 @@ export type Recorrido = {
   resumen: string
   roles: readonly RolAyuda[]
   pasos: readonly Paso[]
+  /** Dónde felicitar cuando el último paso sale de la página (p. ej. al volver de pagar). */
+  cierreEn?: string
 }
 
 export type Datos = Record<string, string | number>

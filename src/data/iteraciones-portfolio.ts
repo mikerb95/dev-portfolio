@@ -2963,7 +2963,7 @@ export const ITERACIONES: Iteracion[] = [
         dod: [
           ok('Se evalúan los últimos 60 minutos y no la hora cerrada (RF-605).'),
           ok('Un aviso abierto ya no calla los de otras categorías.'),
-          pend('Aplicar la migración 0052 (un índice).'),
+          ok('Migración 0052 (un índice) aplicada.'),
           pend('Revisar los umbrales con un mes de tráfico real.'),
         ],
       },
@@ -2985,7 +2985,7 @@ export const ITERACIONES: Iteracion[] = [
           ok('Recepción firmada, con una clave por proyecto y sin avisos repetidos (RF-610).'),
           ok('Solo se guarda el tipo de ataque, la gravedad y la hora: lo demás se descarta.'),
           ok('Clave, pausa y avisos por atender en /admin/security, recorrido en e2e/siem-proyectos.spec.ts.'),
-          pend('Aplicar la migración 0053 (dos tablas).'),
+          ok('Migración 0053 (dos tablas) aplicada.'),
         ],
       },
     ],

@@ -556,11 +556,10 @@ Queda:
 Hecho: el motor de este sitio corregido, su versión portable en JavaScript y la
 recepción de avisos "solo aviso" de otros proyectos. Falta:
 
-- [ ] Aplicar la migración `0052` (un índice en `security_rollups`) en las dos
-      bases Turso. Sin ella todo funciona, solo se leen más filas.
-- [ ] Aplicar la migración `0053` (dos tablas) en las dos bases. Sin ella no se
-      puede generar la clave de un proyecto ni recibir avisos; el resto del panel
-      abre igual.
+- [x] Migraciones `0051` (hackatón), `0052` y `0053` aplicadas en las dos bases
+      Turso el 31 dic 2026.
+- [ ] Generar la clave de cada proyecto que vaya a reportar, en `/admin/security`,
+      y ponerla en su Vercel.
 - [ ] Motores de Python y Java, los demás adaptadores, la skill, el nivel "con
       detalle", una semana de piloto y el artículo.
 - [ ] Decisión de Mike: precio y tiempo de respuesta del soporte.
