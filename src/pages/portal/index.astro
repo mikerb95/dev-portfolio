@@ -3,6 +3,8 @@ import PortalLayout from '../../layouts/PortalLayout.astro'
 import MilestoneTimeline from '../../components/portal/MilestoneTimeline.astro'
 import HealthCard from '../../components/portal/HealthCard.astro'
 import ActivityFeed from '../../components/portal/ActivityFeed.astro'
+import Pista from '../../components/ayuda/Pista.astro'
+import PrimerosPasos from '../../components/ayuda/PrimerosPasos.astro'
 import {
   clientProjects,
   computeProgress,
@@ -15,8 +17,13 @@ import { unreadThreadCount } from '../../lib/portal/threads'
 import { clientActivity } from '../../lib/portal/activity'
 import { formatMoney } from '../../lib/portal/format'
 import { urlSegura } from '../../lib/safe-url'
+import { puede } from '../../lib/portal/permisos'
+import { datosBienvenida } from '../../lib/portal/primeros-pasos'
+import { contextoPortal } from '../../lib/portal/ayuda'
 
-const { user, client } = Astro.locals.portal!
+const { user, client, impersonatedBy } = Astro.locals.portal!
+// Mirando como cliente, la bienvenida no es para quien está mirando.
+const conBienvenida = !impersonatedBy
 
 const projects = await clientProjects(client.id)
 
@@ -25,7 +32,7 @@ const projects = await clientProjects(client.id)
 const requested = Number(Astro.url.searchParams.get('p'))
 const current = projects.find((p) => p.id === requested) ?? projects[0] ?? null
 
-const [milestones, health, invoices, unreadThreads, actividad] = await Promise.all([
+const [milestones, health, invoices, unreadThreads, actividad, bienvenida] = await Promise.all([
   current ? projectMilestonesFor(client.id, current.id) : Promise.resolve([]),
   current ? projectHealth(client.id, current.id) : Promise.resolve(null),
   clientInvoiceSummary(client.id),
@@ -33,14 +40,16 @@ const [milestones, health, invoices, unreadThreads, actividad] = await Promise.a
   // Últimas 15 de TODO el cliente, no solo del proyecto mostrado: el feed
   // incluye facturas y avisos que no cuelgan de ninguno.
   clientActivity(client.id, { limit: 15 }),
+  conBienvenida ? datosBienvenida(client.id, user.id) : null,
 ])
 
 const progress = computeProgress(milestones)
 const firstName = (user.name ?? '').split(' ')[0]
-const canSeeMessages = user.role !== 'billing'
+const canSeeMessages = puede(user.role, 'mensajes')
 ---
 
 <PortalLayout title={firstName ? `Hola, ${firstName}` : 'Tu portal'} section="inicio">
+  {bienvenida && <PrimerosPasos contexto={contextoPortal(Astro.locals)} datos={bienvenida} />}
   {projects.length === 0 ? (
     <div class="glass rounded-2xl p-10 text-center">
       <p class="text-ink-100 mb-1">Todavía no hay proyectos publicados en tu portal.</p>
@@ -50,7 +59,7 @@ const canSeeMessages = user.role !== 'billing'
     <>
       <!-- Tarjetas resumen -->
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-7">
-        <a href="/portal/facturas" class="glass rounded-2xl p-4 lift block">
+        <a href="/portal/facturas" data-ayuda="por-pagar" class="glass rounded-2xl p-4 lift block">
           <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Por pagar</p>
           <p data-live="invoices-value" class="mt-2 text-[24px] font-medium tracking-tight text-ink-50">
             {invoices.dueCount === 0 ? (
@@ -68,7 +77,7 @@ const canSeeMessages = user.role !== 'billing'
         </a>
 
         {canSeeMessages && (
-          <a href="/portal/mensajes" class="glass rounded-2xl p-4 lift block">
+          <a href="/portal/mensajes" data-ayuda="mensajes" class="glass rounded-2xl p-4 lift block">
             <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Mensajes</p>
             <p data-live="threads-value" class="mt-2 text-[24px] font-medium tracking-tight text-ink-50">
               {unreadThreads === 0 ? <span class="text-ink-200">Sin novedades</span> : `${unreadThreads} sin leer`}
@@ -79,8 +88,8 @@ const canSeeMessages = user.role !== 'billing'
           </a>
         )}
 
-        <div class="glass rounded-2xl p-4">
-          <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Avance</p>
+        <div data-ayuda="avance" class="glass rounded-2xl p-4">
+          <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300"><Pista id="avance">Avance</Pista></p>
           <p data-live="progress-value" class="mt-2 text-[24px] font-medium tracking-tight text-ink-50">
             {progress.total === 0 ? <span class="text-ink-200">-</span> : `${progress.pct}%`}
           </p>
@@ -162,8 +171,8 @@ const canSeeMessages = user.role !== 'billing'
               </div>
             )}
 
-            <div class="mt-7">
-              <h3 class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300 mb-4">Línea de tiempo</h3>
+            <div class="mt-7" data-ayuda="hitos">
+              <h3 class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300 mb-4"><Pista id="hitos" datos={{ siguiente: progress.next?.title }}>Línea de tiempo</Pista></h3>
               <MilestoneTimeline milestones={milestones} />
             </div>
           </div>
@@ -173,11 +182,12 @@ const canSeeMessages = user.role !== 'billing'
 
             <div
               class="glass rounded-2xl p-4"
+              data-ayuda="actividad"
               data-live-activity
               data-last={actividad.items[0]?.at.toISOString() ?? ''}
             >
               <div class="flex items-baseline justify-between mb-3.5">
-                <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Actividad</p>
+                <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300"><Pista id="actividad">Actividad</Pista></p>
                 {actividad.items.length > 0 && (
                   <a href="/portal/actividad" class="text-[11px] text-ink-300 hover:text-cyan transition-colors">
                     Ver todo
@@ -199,6 +209,7 @@ const canSeeMessages = user.role !== 'billing'
                 href={urlSegura(current.previewUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-ayuda="producto"
                 class="glass rounded-2xl p-4 block lift group"
               >
                 <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Tu producto</p>

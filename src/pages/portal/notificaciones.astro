@@ -27,7 +27,7 @@ const ICON_COLOR: Record<string, string> = {
       <p class="text-ink-300 text-sm">Aquí te avisaré de facturas, respuestas, avances y entregables.</p>
     </div>
   ) : (
-    <div class="glass rounded-2xl divide-y divide-white/5 overflow-hidden">
+    <div data-ayuda="avisos-lista" class="glass rounded-2xl divide-y divide-white/5 overflow-hidden">
       {notifications.map((n) => {
         const Wrapper = n.href ? 'a' : 'div'
         return (

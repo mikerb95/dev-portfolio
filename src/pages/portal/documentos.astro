@@ -3,6 +3,7 @@ import PortalLayout from '../../layouts/PortalLayout.astro'
 import { CATEGORY_LABELS, clientDocuments, MAX_UPLOAD_BYTES } from '../../lib/portal/documents'
 import { clientProjects } from '../../lib/portal/projects'
 import { formatBytes, formatDate } from '../../lib/portal/format'
+import Pista from '../../components/ayuda/Pista.astro'
 
 const { user, client } = Astro.locals.portal!
 
@@ -38,16 +39,17 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024
   {docs.length === 0 ? (
     <div class="glass rounded-2xl p-10 text-center">
       <p class="text-ink-100 mb-1">Todavía no hay documentos compartidos.</p>
-      <p class="text-ink-300 text-sm">Aquí aparecerán contratos, entregables y actas, con su historial de versiones.</p>
+      <p class="text-ink-300 text-sm">Aquí aparecerán contratos, entregables y actas, siempre en su última versión.</p>
+      <p class="mt-4"><button type="button" data-ayuda-empezar="portal-documento" class="text-[13px] text-cyan hover:underline">Muéstrame cómo subir uno</button></p>
     </div>
   ) : (
-    <div class="glass rounded-2xl overflow-hidden">
+    <div data-ayuda="documentos-lista" class="glass rounded-2xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-white/5 text-ink-300 text-left text-[11px] font-mono uppercase tracking-wider">
               <th class="px-4 py-3 font-medium">Documento</th>
-              <th class="px-4 py-3 font-medium">Categoría</th>
+              <th class="px-4 py-3 font-medium"><Pista id="categoria">Categoría</Pista></th>
               <th class="px-4 py-3 font-medium">Proyecto</th>
               <th class="px-4 py-3 font-medium">Tamaño</th>
               <th class="px-4 py-3 font-medium">Fecha</th>
@@ -62,7 +64,7 @@ const maxMb = MAX_UPLOAD_BYTES / 1024 / 1024
                     <span class="text-ink-50 text-[13px]">{d.title}</span>
                     {d.version > 1 && (
                       <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/[.06] text-ink-200">
-                        v{d.version}
+                        <Pista id="version" datos={{ version: d.version }}>v{d.version}</Pista>
                       </span>
                     )}
                   </div>

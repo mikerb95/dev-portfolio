@@ -4,6 +4,8 @@ import { clientInvoice, INVOICE_STATUS_LABELS, isPayable } from '../../../lib/po
 import { formatMoney, formatDate } from '../../../lib/portal/format'
 import { audit } from '../../../lib/portal/audit'
 import { clientIp } from '../../../lib/device-info'
+import { puede } from '../../../lib/portal/permisos'
+import Pista from '../../../components/ayuda/Pista.astro'
 
 const { user, client } = Astro.locals.portal!
 
@@ -25,7 +27,7 @@ audit({
 })
 
 // `billing` y `owner` pagan; `member` ve la factura pero no la paga.
-const canPay = isPayable(invoice.status) && (user.role === 'owner' || user.role === 'billing')
+const canPay = isPayable(invoice.status) && puede(user.role, 'pagar')
 
 const billing = (() => {
   try {
@@ -51,6 +53,7 @@ const STATUS_STYLE: Record<string, string> = {
     </a>
     <a
       href={`/api/portal/facturas/${invoice.id}/pdf`}
+      data-ayuda="factura-pdf"
       class="inline-flex items-center gap-1.5 text-[12px] text-ink-200 hover:text-cyan transition-colors"
     >
       <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
@@ -59,7 +62,7 @@ const STATUS_STYLE: Record<string, string> = {
   </div>
 
   <div class="grid gap-5 lg:grid-cols-[1fr_300px] items-start">
-    <div class="glass rounded-2xl p-5 md:p-7">
+    <div data-ayuda="factura-detalle" class="glass rounded-2xl p-5 md:p-7">
       <div class="flex flex-wrap items-start justify-between gap-3 pb-5 border-b border-white/5">
         <div>
           <p class="font-mono text-[18px] text-ink-50">{invoice.number}</p>
@@ -127,14 +130,14 @@ const STATUS_STYLE: Record<string, string> = {
         </table>
       </div>
 
-      <div class="mt-5 pt-4 border-t border-white/5 space-y-1.5 max-w-[280px] ml-auto">
+      <div data-ayuda="factura-total" class="mt-5 pt-4 border-t border-white/5 space-y-1.5 max-w-[280px] ml-auto">
         <div class="flex justify-between text-[13px]">
           <span class="text-ink-200">Subtotal</span>
           <span class="font-mono text-ink-50">{formatMoney(invoice.subtotalCents, invoice.currency)}</span>
         </div>
         {invoice.taxCents > 0 && (
           <div class="flex justify-between text-[13px]">
-            <span class="text-ink-200">Impuestos</span>
+            <span class="text-ink-200"><Pista id="impuestos">Impuestos</Pista></span>
             <span class="font-mono text-ink-50">{formatMoney(invoice.taxCents, invoice.currency)}</span>
           </div>
         )}
@@ -152,7 +155,7 @@ const STATUS_STYLE: Record<string, string> = {
       )}
     </div>
 
-    <div class="space-y-3">
+    <div data-ayuda="factura-pago" class="space-y-3">
       {invoice.status === 'paid' ? (
         <div class="rounded-2xl border border-lime/25 bg-lime/[.07] p-5 text-center">
           <p class="text-[14px] font-medium text-lime">Factura pagada</p>
@@ -181,7 +184,7 @@ const STATUS_STYLE: Record<string, string> = {
           </button>
           <p id="pay-error" class="hidden mt-2 text-[12px] text-ember" role="alert" />
           <p class="mt-3 text-[11px] leading-relaxed text-ink-300">
-            Pago seguro procesado por la pasarela. No guardo datos de tu tarjeta.
+            <Pista id="pago-seguro">Pago seguro</Pista> procesado por la pasarela. No guardo datos de tu tarjeta.
           </p>
         </div>
       ) : (

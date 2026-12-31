@@ -7,7 +7,11 @@
 // defensivo que enmascararía el fallo.
 import '../styles/global.css'
 import { unreadCount } from '../lib/portal/notifications'
+import { puede, type AreaPortal } from '../lib/portal/permisos'
+import { contextoPortal } from '../lib/portal/ayuda'
 import AmbientBlobs from '../components/AmbientBlobs.astro'
+import AyudaBoton from '../components/ayuda/AyudaBoton.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
 
 interface Props {
   title: string
@@ -24,17 +28,16 @@ const isDemo = Astro.locals.portalDemo === true || esRespaldo
 
 const unread = await unreadCount(user.id)
 
-const NAV = [
-  { slug: 'inicio', label: 'Inicio', href: '/portal', roles: ['owner', 'member', 'billing'] },
-  { slug: 'facturas', label: 'Facturas', href: '/portal/facturas', roles: ['owner', 'member', 'billing'] },
-  // `billing` no ve mensajes ni documentos: quien lleva la contabilidad de la
-  // empresa cliente no tiene por qué leer las conversaciones técnicas ni los
-  // entregables. El menú lo refleja; los endpoints lo imponen.
-  { slug: 'mensajes', label: 'Mensajes', href: '/portal/mensajes', roles: ['owner', 'member'] },
-  { slug: 'documentos', label: 'Documentos', href: '/portal/documentos', roles: ['owner', 'member'] },
-] as const
+// Quién ve qué sale de src/lib/portal/permisos.ts. El menú lo refleja; los
+// endpoints lo imponen.
+const NAV: { slug: string; label: string; href: string; area: AreaPortal }[] = [
+  { slug: 'inicio', label: 'Inicio', href: '/portal', area: 'proyecto' },
+  { slug: 'facturas', label: 'Facturas', href: '/portal/facturas', area: 'facturas' },
+  { slug: 'mensajes', label: 'Mensajes', href: '/portal/mensajes', area: 'mensajes' },
+  { slug: 'documentos', label: 'Documentos', href: '/portal/documentos', area: 'documentos' },
+]
 
-const nav = NAV.filter((item) => (item.roles as readonly string[]).includes(user.role))
+const nav = NAV.filter((item) => puede(user.role, item.area))
 
 const initials = (user.name ?? user.email)
   .split(/[\s@.]+/)
@@ -96,6 +99,7 @@ const initials = (user.name ?? user.email)
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
+            <AyudaBoton />
             <a
               id="portal-bell"
               href="/portal/notificaciones"
@@ -143,7 +147,7 @@ const initials = (user.name ?? user.email)
           </div>
         </div>
 
-        <nav class="flex items-center gap-1 -mb-px overflow-x-auto no-scrollbar" aria-label="Secciones del portal">
+        <nav data-ayuda="menu" class="flex items-center gap-1 -mb-px overflow-x-auto no-scrollbar" aria-label="Secciones del portal">
           {nav.map((item) => (
             <a
               href={item.href}
@@ -199,9 +203,11 @@ const initials = (user.name ?? user.email)
     <footer class="border-t border-white/5 mt-8">
       <div class="max-w-[1100px] mx-auto px-4 md:px-6 py-5 flex flex-wrap items-center justify-between gap-2">
         <p class="text-[11px] font-mono text-ink-300">CodeByMike · Portal de clientes</p>
-        <a href="/contact" class="text-[11px] text-ink-300 hover:text-cyan transition-colors">¿Necesitas ayuda?</a>
+        <a href="/contact" data-ayuda-abrir class="text-[11px] text-ink-200 hover:text-cyan transition-colors">¿Necesitas ayuda?</a>
       </div>
     </footer>
+
+    <AyudaRaiz contexto={contextoPortal(Astro.locals)} />
 
     <!--
       `is:inline` a propósito: los scripts de página que Astro empaqueta son

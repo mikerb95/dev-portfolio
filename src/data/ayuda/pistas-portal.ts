@@ -6,6 +6,8 @@
 
 import type { Datos, Pista } from './tipos'
 
+const EQUIPO = ['owner', 'member'] as const
+
 const n = (d: Datos, k: string): number | null => (typeof d[k] === 'number' ? (d[k] as number) : null)
 const minutos = (min: number) =>
   min < 1 ? 'menos de un minuto' : min < 90 ? `unos ${Math.round(min)} minutos` : `unas ${Math.round(min / 60)} horas`
@@ -82,10 +84,12 @@ export const PISTAS_PORTAL: Readonly<Record<string, Pista>> = {
 
   // ── Mensajes ──
   'proyecto-mensaje': {
+    roles: EQUIPO,
     titulo: 'Proyecto',
     que: 'Sirve para que la conversación quede junto a ese proyecto. Si es algo general, déjalo sin elegir.',
   },
   'conversacion-cerrada': {
+    roles: EQUIPO,
     titulo: 'Cerrada',
     que: 'El tema quedó resuelto. Puedes leerla cuando quieras.',
     hacer: 'Si vuelve a pasar, responde ahí mismo.',
@@ -93,10 +97,12 @@ export const PISTAS_PORTAL: Readonly<Record<string, Pista>> = {
 
   // ── Documentos ──
   categoria: {
+    roles: EQUIPO,
     titulo: 'Categoría',
     que: 'Contrato: acuerdos firmados. Entregable: lo que te entrego. Acta: lo que se acordó en una reunión. Factura: solo las emito yo.',
   },
   version: {
+    roles: EQUIPO,
     titulo: 'Versiones',
     que: 'Cuando reemplazo un documento, aquí queda el más reciente. Los anteriores no se borran: quedan guardados.',
     aqui: (d) => (n(d, 'version') ? `Este va en la versión ${d.version}.` : null),
@@ -106,12 +112,14 @@ export const PISTAS_PORTAL: Readonly<Record<string, Pista>> = {
 
   // ── Cuenta ──
   roles: {
+    roles: ['owner'],
     titulo: 'Qué puede hacer cada rol',
     que: 'Administrador: todo. Miembro: proyectos, mensajes y documentos; ve las facturas sin pagarlas. Facturación: solo facturas y pagos.',
     explicador: 'roles',
     recorrido: 'portal-invitar',
   },
   'invitacion-pendiente': {
+    roles: ['owner'],
     titulo: 'Invitación pendiente',
     que: 'Ya se le envió el correo, pero todavía no ha creado su contraseña. El enlace sirve 72 horas.',
     hacer: 'Si se venció, invita otra vez al mismo correo: la nueva reemplaza a la anterior.',

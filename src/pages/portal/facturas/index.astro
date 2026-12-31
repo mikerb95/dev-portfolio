@@ -2,8 +2,11 @@
 import PortalLayout from '../../../layouts/PortalLayout.astro'
 import { clientInvoices, clientInvoiceSummary, INVOICE_STATUS_LABELS, isPayable } from '../../../lib/portal/invoices'
 import { formatMoney, formatDate, daysUntil } from '../../../lib/portal/format'
+import { puede } from '../../../lib/portal/permisos'
+import Pista from '../../../components/ayuda/Pista.astro'
 
-const { client } = Astro.locals.portal!
+const { user, client } = Astro.locals.portal!
+const puedePagar = puede(user.role, 'pagar')
 
 const [rows, summary] = await Promise.all([clientInvoices(client.id), clientInvoiceSummary(client.id)])
 const now = new Date()
@@ -29,7 +32,7 @@ const STATUS_STYLE: Record<string, string> = {
 ---
 
 <PortalLayout title="Facturas" section="facturas">
-  <div class="grid gap-3 sm:grid-cols-3 mb-7">
+  <div data-ayuda="facturas-resumen" class="grid gap-3 sm:grid-cols-3 mb-7">
     <div class="glass rounded-2xl p-4">
       <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Pendiente de pago</p>
       <p class="mt-2 text-[24px] font-medium tracking-tight text-ink-50">
@@ -40,7 +43,7 @@ const STATUS_STYLE: Record<string, string> = {
       </p>
     </div>
     <div class="glass rounded-2xl p-4">
-      <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Vencidas</p>
+      <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300"><Pista id="vencidas" datos={{ vencidas: summary.overdueCount }}>Vencidas</Pista></p>
       <p class:list={['mt-2 text-[24px] font-medium tracking-tight', summary.overdueCount > 0 ? 'text-ember' : 'text-ink-50']}>
         {summary.overdueCount}
       </p>
@@ -63,7 +66,7 @@ const STATUS_STYLE: Record<string, string> = {
       <p class="text-ink-300 text-sm">Cuando emita la primera, aparecerá aquí y te avisaré por correo.</p>
     </div>
   ) : (
-    <div class="glass rounded-2xl overflow-hidden">
+    <div data-ayuda="facturas-lista" class="glass rounded-2xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
@@ -73,7 +76,7 @@ const STATUS_STYLE: Record<string, string> = {
               <th class="px-4 py-3 font-medium">Emitida</th>
               <th class="px-4 py-3 font-medium">Vence</th>
               <th class="px-4 py-3 font-medium text-right">Total</th>
-              <th class="px-4 py-3 font-medium">Estado</th>
+              <th class="px-4 py-3 font-medium"><Pista id="estado-factura">Estado</Pista></th>
               <th class="px-4 py-3 font-medium" />
             </tr>
           </thead>
@@ -81,7 +84,7 @@ const STATUS_STYLE: Record<string, string> = {
             {tableRows.map((inv) => (
                 <tr class="text-ink-100 hover:bg-white/[.02] transition-colors">
                   <td class="px-4 py-3">
-                    <a href={`/portal/facturas/${inv.id}`} class="font-mono text-[13px] text-ink-50 hover:text-cyan transition-colors">
+                    <a href={`/portal/facturas/${inv.id}`} data-ayuda="factura-ver" class="font-mono text-[13px] text-ink-50 hover:text-cyan transition-colors">
                       {inv.number}
                     </a>
                   </td>
@@ -102,9 +105,10 @@ const STATUS_STYLE: Record<string, string> = {
                     </span>
                   </td>
                   <td class="px-4 py-3 text-right">
-                    {isPayable(inv.status) ? (
+                    {isPayable(inv.status) && puedePagar ? (
                       <a
                         href={`/portal/facturas/${inv.id}`}
+                        data-ayuda="factura-pagar"
                         class="inline-flex items-center h-7 px-3 rounded-full bg-cyan text-ink-950 text-[12px] font-semibold hover:bg-cyan-glow transition-colors"
                       >
                         Pagar

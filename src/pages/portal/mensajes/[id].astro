@@ -2,6 +2,7 @@
 import PortalLayout from '../../../layouts/PortalLayout.astro'
 import { markThreadRead, renderBody, threadWithMessages } from '../../../lib/portal/threads'
 import { formatDateTime } from '../../../lib/portal/format'
+import Pista from '../../../components/ayuda/Pista.astro'
 
 const { user, client } = Astro.locals.portal!
 
@@ -40,7 +41,11 @@ const rendered = messages.map((m) => ({
     <p class="mb-4 text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">{thread.projectTitle}</p>
   )}
 
-  <div class="space-y-3 mb-6">
+  {thread.status === 'closed' && (
+    <p class="mb-4 text-[13px] text-ink-200">Esta conversación está <Pista id="conversacion-cerrada">cerrada</Pista>.</p>
+  )}
+
+  <div data-ayuda="hilo" class="space-y-3 mb-6">
     {rendered.map((m) => (
       <div class:list={['flex gap-3', m.authorType === 'client' && 'flex-row-reverse']}>
         <span

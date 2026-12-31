@@ -5,6 +5,7 @@
 // incluyendo cuando está en rojo.
 import type { ServiceHealth } from '../../lib/portal/projects'
 import { relativeTime } from '../../lib/portal/format'
+import Pista from '../ayuda/Pista.astro'
 
 interface Props {
   health: ServiceHealth
@@ -22,7 +23,7 @@ const STATUS = {
 const s = STATUS[health.status]
 ---
 
-<div class:list={['rounded-2xl border p-4', s.border, s.bg]}>
+<div data-ayuda="salud" class:list={['rounded-2xl border p-4', s.border, s.bg]}>
   <div class="flex items-center justify-between gap-2">
     <p class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300">Estado del servicio</p>
     <span class:list={['inline-flex items-center gap-1.5 text-[11px] font-mono', s.color]}>
@@ -36,14 +37,14 @@ const s = STATUS[health.status]
       <p class="text-[20px] font-medium tracking-tight text-ink-50 font-mono">
         {health.uptimePct === null ? '-' : `${health.uptimePct}%`}
       </p>
-      <p class="text-[11px] text-ink-300">Uptime · 30 días</p>
+      <p class="text-[11px] text-ink-300"><Pista id="uptime" datos={{ pct: health.uptimePct }}>Uptime · 30 días</Pista></p>
     </div>
     <div>
       <p class="text-[20px] font-medium tracking-tight text-ink-50 font-mono">
         {health.avgLatencyMs === null ? '-' : `${health.avgLatencyMs}`}
         {health.avgLatencyMs !== null && <span class="text-[12px] text-ink-300"> ms</span>}
       </p>
-      <p class="text-[11px] text-ink-300">Respuesta media</p>
+      <p class="text-[11px] text-ink-300"><Pista id="respuesta" datos={{ ms: health.avgLatencyMs }}>Respuesta media</Pista></p>
     </div>
   </div>
 

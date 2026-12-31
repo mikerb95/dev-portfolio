@@ -1,0 +1,122 @@
+---
+// La tarjeta de bienvenida del portal. La primera vez pregunta si la persona
+// quiere que se lo muestren; después es la lista corta de lo que le falta. Nunca
+// abre nada sola, y «Ahora no» la quita para siempre en este navegador.
+//
+// El servidor marca lo que ya sabe (escribió, tiene equipo) y el navegador el
+// resto, según los recorridos que la persona terminó.
+import type { ContextoAyuda } from '../../data/ayuda/tipos'
+import { PRIMEROS_PASOS } from '../../data/ayuda/portal'
+import { claveEstado } from '../../lib/ayuda/estado'
+import type { DatosBienvenida } from '../../lib/portal/primeros-pasos'
+
+interface Props {
+  contexto: ContextoAyuda
+  datos: DatosBienvenida
+}
+
+const { contexto, datos } = Astro.props
+const pasos = PRIMEROS_PASOS.filter((p) => p.roles.includes(contexto.rol)).map((p) => ({
+  ...p,
+  hecho: p.dato ? datos[p.dato] : false,
+}))
+---
+
+<section
+  id="bienvenida"
+  hidden
+  data-clave={claveEstado(contexto.superficie, contexto.usuario)}
+  data-efimero={contexto.efimero ? 'si' : undefined}
+  aria-label="Primeros pasos"
+  class="bienvenida glass rounded-2xl mb-7"
+>
+  <div class="bv-pregunta">
+    <div class="bv-escena" data-bv-escena aria-hidden="true"></div>
+    <div>
+      <h2 class="text-[18px] font-medium tracking-tight text-ink-50">¿Te muestro el portal?</h2>
+      <p class="mt-1.5 text-[14px] leading-relaxed text-ink-100 max-w-[46ch]">
+        Te señalo cada parte en la pantalla y te digo para qué sirve. Toma un minuto y puedes salir cuando quieras.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" data-ayuda-empezar="portal-conocer" class="h-9 px-4 rounded-full bg-cyan text-ink-950 text-[13px] font-semibold hover:bg-cyan-glow transition-colors">Sí, muéstrame</button>
+        <button type="button" data-bv-cerrar class="h-9 px-4 rounded-full text-[13px] text-ink-100 hover:text-ink-50 hover:bg-white/[.06] transition-colors">Ahora no</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bv-lista">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-[15px] font-medium text-ink-50">Para sacarle provecho a tu portal</h2>
+      <div class="flex items-center gap-2">
+        <span data-bv-cuenta class="text-[12px] text-ink-200 tabular-nums"></span>
+        <button type="button" data-bv-cerrar aria-label="Quitar esta lista" class="w-8 h-8 grid place-items-center rounded-lg text-ink-100 hover:text-ink-50 hover:bg-white/[.06] transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <ul class="bv-pasos">
+      {pasos.map((p) => (
+        <li>
+          <button type="button" data-ayuda-empezar={p.recorrido} data-hecho={p.hecho ? 'si' : undefined}>
+            <span class="bv-marca" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+            <span>{p.texto}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<!-- En línea y aquí mismo: decide antes del primer pintado si la tarjeta se ve.
+     Con un módulo diferido aparecería tarde y empujaría toda la página. -->
+<script is:inline>
+  window.cbmBienvenida = function () {
+    var t = document.getElementById('bienvenida')
+    if (!t) return
+    try {
+      var caja = t.dataset.efimero ? sessionStorage : localStorage
+      var hechas = (JSON.parse(caja.getItem(t.dataset.clave) || '{}') || {}).hechas
+      if (!Array.isArray(hechas)) hechas = []
+      var pasos = t.querySelectorAll('.bv-pasos [data-ayuda-empezar]')
+      var n = 0
+      pasos.forEach(function (b) {
+        if (hechas.indexOf(b.dataset.ayudaEmpezar) >= 0) b.dataset.hecho = 'si'
+        if (b.dataset.hecho) n++
+      })
+      t.querySelector('[data-bv-cuenta]').textContent = n + ' de ' + pasos.length
+      t.dataset.modo = hechas.length ? 'lista' : 'pregunta'
+      t.hidden = n === pasos.length || caja.getItem(t.dataset.clave + ':tarjeta') === 'no'
+    } catch (e) {
+      // Sin almacenamiento no se puede recordar un «Ahora no»: mejor no insistir.
+      t.hidden = true
+    }
+  }
+  window.cbmBienvenida()
+</script>
+<script>
+  import '../../lib/ayuda/ui/bienvenida'
+</script>
+
+<style is:global>
+  .bienvenida { padding: 20px; }
+  .bienvenida[hidden], .bienvenida[data-modo='lista'] .bv-pregunta, .bienvenida[data-modo='pregunta'] .bv-lista { display: none; }
+  .bv-pregunta { display: grid; grid-template-columns: minmax(0, 270px) 1fr; align-items: center; gap: 26px; }
+  /* El alto queda reservado: la escena llega después y no puede mover el texto. */
+  .bv-escena { aspect-ratio: 320 / 132; }
+  .bv-pasos { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 10px -8px -6px; }
+  .bv-pasos button { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 10px; font-size: 13.5px; color: var(--color-ink-50); cursor: pointer; transition: background .2s; }
+  .bv-pasos button:hover { background: rgb(var(--rgb-luz) / .06); }
+  .bv-marca { display: grid; place-items: center; width: 19px; height: 19px; border: 1.5px solid rgb(var(--rgb-luz) / .28); border-radius: 50%; transition: background .3s, border-color .3s; }
+  .bv-pasos button:hover .bv-marca { border-color: var(--color-cyan); }
+  .bv-marca svg { width: 12px; height: 12px; fill: none; stroke: var(--sobre-acento); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .bv-marca path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .45s .15s ease-out; }
+  .bv-pasos [data-hecho] { color: var(--color-ink-100); }
+  .bv-pasos [data-hecho] .bv-marca { border-color: transparent; background: var(--color-lime); }
+  .bv-pasos [data-hecho] path { stroke-dashoffset: 0; }
+  @media (max-width: 639px) {
+    .bv-pregunta { grid-template-columns: 1fr; gap: 16px; }
+    .bv-escena { max-width: 300px; }
+    .bv-pasos { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bienvenida * { transition: none !important; } }
+</style>

@@ -1,0 +1,24 @@
+---
+// El botón «Ayuda» de la cabecera. Si el script no llegara a cargar, el enlace
+// del pie sigue llevando a la página de contacto.
+---
+
+<button
+  type="button"
+  data-ayuda-abrir
+  aria-haspopup="dialog"
+  aria-label="Ayuda"
+  class="ayuda-boton group inline-flex items-center gap-1.5 h-9 px-2 sm:pr-3 rounded-lg text-[13px] text-ink-100 hover:text-ink-50 hover:bg-white/[.06] transition-colors"
+>
+  <span aria-hidden="true" class="grid place-items-center w-[19px] h-[19px] rounded-full border border-white/25 text-[11px] font-semibold group-hover:border-cyan group-hover:text-cyan transition-colors">?</span>
+  <span aria-hidden="true" class="hidden sm:inline">Ayuda</span>
+</button>
+
+<style is:global>
+  /* Al decir «Ahora no», el botón se señala una vez: es donde quedó la ayuda. */
+  .ayuda-boton[data-senalado] { animation: ayuda-senal 1.1s ease-out 2; }
+  @keyframes ayuda-senal { 0% { box-shadow: 0 0 0 0 rgb(var(--rgb-cian) / .5); } 70%, 100% { box-shadow: 0 0 0 14px rgb(var(--rgb-cian) / 0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ayuda-boton[data-senalado] { animation: none; outline: 2px solid var(--color-cyan); }
+  }
+</style>

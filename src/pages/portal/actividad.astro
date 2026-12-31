@@ -54,7 +54,7 @@ const filtros = Object.entries(ACTIVITY_LABELS) as [keyof typeof ACTIVITY_LABELS
   </div>
 
   <!-- Filtros por tipo -->
-  <div class="flex items-center gap-1.5 mb-5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filtrar por tipo">
+  <div data-ayuda="actividad-filtros" class="flex items-center gap-1.5 mb-5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filtrar por tipo">
     <a
       href={href({ tipo: null, desde: null })}
       role="tab"
@@ -81,7 +81,7 @@ const filtros = Object.entries(ACTIVITY_LABELS) as [keyof typeof ACTIVITY_LABELS
     ))}
   </div>
 
-  <div class="glass rounded-2xl p-5 md:p-6">
+  <div data-ayuda="actividad-lista" class="glass rounded-2xl p-5 md:p-6">
     <ActivityFeed
       items={items}
       empty={tipo ? 'No hay actividad de este tipo todavía.' : 'Todavía no hay actividad que mostrar.'}

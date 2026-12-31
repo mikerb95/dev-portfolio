@@ -6,22 +6,18 @@ import { clientTeam } from '../../lib/portal/team'
 import { describeDevice } from '../../lib/device-info'
 import { formatDateTime, relativeTime } from '../../lib/portal/format'
 import { suscritoPorEmail } from '../../lib/marketing/db'
+import { NOMBRE_ROL, puede } from '../../lib/portal/permisos'
+import Pista from '../../components/ayuda/Pista.astro'
 
 const { user, client, sessionId } = Astro.locals.portal!
 
 const [sessions, prefs, team, novedades] = await Promise.all([
   listSessions(user.id),
   getPrefs(user.id),
-  user.role === 'owner' ? clientTeam(client.id) : Promise.resolve([]),
+  puede(user.role, 'equipo') ? clientTeam(client.id) : Promise.resolve([]),
   // Fail-open: si la tabla de marketing no responde, la cuenta carga igual.
   suscritoPorEmail(user.email).catch(() => false),
 ])
-
-const ROLE_LABELS: Record<string, string> = {
-  owner: 'Administrador',
-  member: 'Miembro',
-  billing: 'Facturación',
-}
 
 const ROLE_HELP: Record<string, string> = {
   owner: 'Acceso completo, incluida la gestión de usuarios.',
@@ -46,7 +42,7 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
 <PortalLayout title="Mi cuenta" section="cuenta">
   <div class="space-y-5 max-w-[720px]">
     <!-- Perfil -->
-    <section class="glass rounded-2xl p-5">
+    <section data-ayuda="perfil" class="glass rounded-2xl p-5">
       <h2 class="text-[15px] font-medium text-ink-50 mb-4">Perfil</h2>
       <form id="profile" class="space-y-3">
         <div>
@@ -70,7 +66,7 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
     </section>
 
     <!-- Contraseña -->
-    <section class="glass rounded-2xl p-5">
+    <section data-ayuda="contrasena" class="glass rounded-2xl p-5">
       <h2 class="text-[15px] font-medium text-ink-50 mb-1">Contraseña</h2>
       <p class="text-[12px] text-ink-300 mb-4">Al cambiarla se cerrarán tus sesiones en otros dispositivos.</p>
       <form id="password" class="space-y-3">
@@ -92,7 +88,7 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
     </section>
 
     <!-- Preferencias de correo -->
-    <section class="glass rounded-2xl p-5">
+    <section data-ayuda="avisos-correo" class="glass rounded-2xl p-5">
       <h2 class="text-[15px] font-medium text-ink-50 mb-1">Avisos por correo</h2>
       <p class="text-[12px] text-ink-300 mb-4">Todo sigue apareciendo en el portal; esto solo controla el correo.</p>
       <div class="space-y-2.5">
@@ -118,7 +114,7 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
     <!-- Novedades (marketing): aparte de los avisos porque no es lo mismo.
          Los avisos son del servicio contratado; esto es publicidad y por eso
          arranca desmarcado (Ley 1581: autorización previa y expresa). -->
-    <section class="glass rounded-2xl p-5">
+    <section data-ayuda="novedades" class="glass rounded-2xl p-5">
       <label class="flex items-center justify-between gap-3">
         <span>
           <span class="block text-[15px] font-medium text-ink-50">Novedades y promociones</span>
@@ -130,12 +126,12 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
     </section>
 
     <!-- Equipo (solo owner) -->
-    {user.role === 'owner' && (
-      <section class="glass rounded-2xl p-5">
+    {puede(user.role, 'equipo') && (
+      <section data-ayuda="equipo" class="glass rounded-2xl p-5">
         <div class="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-[15px] font-medium text-ink-50">Equipo de {client.company ?? client.name}</h2>
-            <p class="text-[12px] text-ink-300">Personas con acceso al portal.</p>
+            <p class="text-[12px] text-ink-300">Personas con acceso al portal, según su <Pista id="roles">rol</Pista>.</p>
           </div>
           <button id="btn-invite" class="shrink-0 h-9 px-4 rounded-full bg-cyan text-ink-950 text-[13px] font-semibold hover:bg-cyan-glow transition-colors">
             Invitar
@@ -152,8 +148,8 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
                 </p>
                 <p class="text-[11px] text-ink-300 truncate">{m.email}</p>
                 <p class="text-[11px] font-mono text-ink-300 mt-0.5">
-                  {ROLE_LABELS[m.role]}
-                  {m.status === 'invited' && <span class="text-ember"> · invitación pendiente</span>}
+                  {NOMBRE_ROL[m.role]}
+                  {m.status === 'invited' && <span class="text-ember"> · <Pista id="invitacion-pendiente">invitación pendiente</Pista></span>}
                   {m.status === 'disabled' && <span class="text-ink-300"> · desactivado</span>}
                   {m.lastLoginAt && <span> · visto {relativeTime(m.lastLoginAt)}</span>}
                 </p>
@@ -167,6 +163,7 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
                 <button
                   class="toggle-user shrink-0 h-8 px-3 rounded-full bg-white/[.03] border border-white/10 text-[12px] text-ink-100 hover:bg-white/[.06] transition-colors"
                   data-id={m.id}
+                  data-ayuda="equipo-acceso"
                   data-action={m.status === 'disabled' ? 'enable' : 'disable'}
                 >
                   {m.status === 'disabled' ? 'Reactivar' : 'Desactivar'}
@@ -180,8 +177,8 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
     )}
 
     <!-- Sesiones -->
-    <section class="glass rounded-2xl p-5">
-      <h2 class="text-[15px] font-medium text-ink-50 mb-1">Dispositivos conectados</h2>
+    <section data-ayuda="dispositivos" class="glass rounded-2xl p-5">
+      <h2 class="text-[15px] font-medium text-ink-50 mb-1"><Pista id="dispositivos">Dispositivos conectados</Pista></h2>
       <p class="text-[12px] text-ink-300 mb-4">Si no reconoces alguno, ciérralo y cambia tu contraseña.</p>
       <div class="divide-y divide-white/5">
         {sessionRows.map((s) => (
@@ -223,7 +220,10 @@ const prefRows = Object.entries(NOTIFICATION_LABELS).map(([type, label]) => ({
           <input type="text" id="inv-name" name="name" maxlength="120" class="input-base w-full" />
         </div>
         <div>
-          <label for="inv-role" class="block text-[12px] font-medium text-ink-100 mb-1.5">Rol</label>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <label for="inv-role" class="text-[12px] font-medium text-ink-100">Rol</label>
+            <Pista id="roles" punto />
+          </div>
           <select id="inv-role" name="role" class="input-base w-full">
             <option value="member" selected>Miembro</option>
             <option value="billing">Facturación</option>

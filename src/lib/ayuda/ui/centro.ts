@@ -15,6 +15,10 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
   if (document.querySelector('.ay-centro')) return
   const ayuda = await cargarAyuda(c.superficie)
   const alm = almacen(c)
+  // Con un recorrido abierto, la ayuda lo deja en pausa: dos capas a la vez
+  // explicando cosas distintas no ayudan a nadie. Va antes de leer el avance,
+  // para que aparezca aquí mismo como «Seguir donde ibas».
+  if (alm.leer().activa) (await motorRecorridos(c)).pausarActivo()
   const rs = recorridosPara(ayuda.recorridos, c)
   const ruta = location.pathname.replace(/\/+$/, '') || '/'
   const aqui = recorridosDeAqui(rs, { pagina: ruta, panel: null })
@@ -25,8 +29,7 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
   const seguir = pausada && rs.find((r) => r.id === pausada.id && r.pasos[pausada.paso])
   const hayMapa = zonasDe(ayuda.zonas, ruta, c.rol).some((z) => visible(z.selector))
   const contacto = ayuda.contacto(c.rol)
-  // Solo se ofrecen los términos de las secciones que este rol ve.
-  const palabras = Object.values(ayuda.pistas)
+  const palabras = Object.values(ayuda.pistas).filter((p) => !p.roles || p.roles.includes(c.rol))
 
   const fila = (r: Recorrido) => `
     <li><button type="button" class="ay-fila" data-recorrido="${esc(r.id)}"${hechas.includes(r.id) ? ' data-hecho' : ''}>
@@ -99,9 +102,6 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
     if (cierre === 'nada') origen?.focus({ preventScroll: true })
   })
 
-  // Con un recorrido abierto, la ayuda lo deja en pausa: dos capas a la vez
-  // explicando cosas distintas no ayudan a nadie.
-  if (alm.leer().activa) (await motorRecorridos(c)).pausarActivo()
   d.showModal()
   // En celular, enfocar el campo sube el teclado y tapa la lista.
   if (window.innerWidth >= 640) campo.focus()

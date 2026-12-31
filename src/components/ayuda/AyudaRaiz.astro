@@ -1,0 +1,20 @@
+---
+// Conecta una página con la ayuda guiada: deja el contexto (quién mira y qué
+// puede hacer) y carga el lanzador, que baja lo demás solo si alguien lo pide.
+//
+// El contexto NO es un permiso: solo decide qué se ofrece. Lo que de verdad
+// impide hacer algo sigue siendo cada endpoint.
+import type { ContextoAyuda } from '../../data/ayuda/tipos'
+
+interface Props {
+  contexto: ContextoAyuda
+}
+
+// `<` escapado: ningún dato puede cerrar la etiqueta del script.
+const json = JSON.stringify(Astro.props.contexto).replace(/</g, '\\u003c')
+---
+
+<script type="application/json" id="ayuda-contexto" is:inline set:html={json} />
+<script>
+  import '../../lib/ayuda/ui/lanzador'
+</script>

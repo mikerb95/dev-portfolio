@@ -105,6 +105,8 @@ export type Pista = {
   resalta?: string
   /** Recorrido que enseña a hacerlo. */
   recorrido?: string
+  /** Quién ve la pantalla donde está: el buscador no ofrece lo que no le toca. */
+  roles?: readonly RolAyuda[]
 }
 
 /** Un pedazo de pantalla en el mapa «¿Qué es cada cosa?». */

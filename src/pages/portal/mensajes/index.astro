@@ -3,6 +3,7 @@ import PortalLayout from '../../../layouts/PortalLayout.astro'
 import { clientThreads } from '../../../lib/portal/threads'
 import { clientProjects } from '../../../lib/portal/projects'
 import { relativeTime } from '../../../lib/portal/format'
+import Pista from '../../../components/ayuda/Pista.astro'
 
 const { user, client } = Astro.locals.portal!
 
@@ -45,11 +46,12 @@ const rows = threads.map((t) => ({ ...t, previewText: preview(t.lastBody) }))
       >
         Escribir la primera
       </button>
+      <p class="mt-4"><button type="button" data-ayuda-empezar="portal-mensaje" class="text-[13px] text-cyan hover:underline">Muéstrame cómo funciona</button></p>
     </div>
   ) : (
-    <div class="glass rounded-2xl divide-y divide-white/5 overflow-hidden">
+    <div data-ayuda="conversaciones" class="glass rounded-2xl divide-y divide-white/5 overflow-hidden">
       {rows.map((t) => (
-        <a href={`/portal/mensajes/${t.id}`} class="block px-4 py-4 hover:bg-white/[.02] transition-colors">
+        <a href={`/portal/mensajes/${t.id}`} data-ayuda="conversacion" class="block px-4 py-4 hover:bg-white/[.02] transition-colors">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
@@ -100,7 +102,10 @@ const rows = threads.map((t) => ({ ...t, previewText: preview(t.lastBody) }))
 
         {projects.length > 0 && (
           <div>
-            <label for="projectId" class="block text-[12px] font-medium text-ink-100 mb-1.5">Proyecto (opcional)</label>
+            <div class="flex items-center gap-1.5 mb-1.5">
+              <label for="projectId" class="text-[12px] font-medium text-ink-100">Proyecto (opcional)</label>
+              <Pista id="proyecto-mensaje" punto />
+            </div>
             <select id="projectId" name="projectId" class="input-base w-full">
               <option value="">Sin proyecto concreto</option>
               {projects.map((p) => <option value={p.id}>{p.title}</option>)}
@@ -142,6 +147,13 @@ const rows = threads.map((t) => ({ ...t, previewText: preview(t.lastBody) }))
   document.getElementById('btn-new')?.addEventListener('click', open)
   document.getElementById('btn-new-empty')?.addEventListener('click', open)
   document.getElementById('cancel')?.addEventListener('click', () => dlg.close())
+
+  // La ayuda enlaza aquí con el diálogo ya abierto («Escríbeme por Mensajes»).
+  // Se quita de la URL para que recargar no lo vuelva a abrir.
+  if (new URLSearchParams(location.search).has('nueva')) {
+    history.replaceState(null, '', location.pathname)
+    open()
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
