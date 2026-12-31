@@ -1,0 +1,139 @@
+/* Explicadores del laboratorio. Se descargan con ellos, no con las fichas. */
+
+.ax-origen { margin: 0 0 8px !important; font-size: 11.5px !important; line-height: 1.35 !important; color: var(--color-ink-200) !important; }
+.ax-dice { margin: 8px 0 0 !important; min-height: 2.8em; font-size: 12.5px !important; line-height: 1.4 !important; color: var(--color-ink-50) !important; }
+.ax-fichitas { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.ax-fichitas button {
+  display: inline-flex; align-items: center; gap: 6px; height: 25px; padding: 0 9px; border: 1px solid rgb(var(--rgb-luz) / .13); border-radius: 99px;
+  background: rgb(var(--rgb-luz) / .03); font: 500 11.5px/1 var(--font-sans); color: var(--color-ink-100); cursor: pointer; transition: background .25s, border-color .25s, color .25s;
+}
+.ax-fichitas button[aria-pressed="true"] { border-color: rgb(var(--rgb-cian-linea) / .6); background: rgb(var(--rgb-cian) / .13); color: var(--color-ink-50); }
+:is(.ax-fichitas button, .mu-casos button, .re-pagar):focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+
+/* ── Multitud ── */
+.ax-multitud canvas { display: block; width: 100%; aspect-ratio: 2.15; }
+.ax-multitud .ax-dice { min-height: 1.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── La letra en dos equipos ── */
+.ax-trazo svg, .ax-onda svg, .ax-cookies > svg { display: block; width: 100%; height: auto; overflow: visible; font: 500 11px/1 var(--font-sans); }
+.ax-trazo text, .ax-cookies text { fill: var(--color-ink-100); }
+.tr-marco { fill: rgb(var(--rgb-luz) / .03); stroke: rgb(var(--rgb-luz) / .12); }
+.tr-px { fill: var(--color-ink-50); }
+.tr-distintos rect { fill: none; stroke: var(--color-ember); stroke-width: 1.4; opacity: 0; transition: opacity .5s; }
+[data-todos] .tr-distintos rect { opacity: .85; }
+.tr-mira { fill: none; stroke: var(--color-cyan); stroke-width: 2; transition: transform .35s cubic-bezier(.4, 0, .1, 1); }
+.tr-muestra-fondo { fill: rgb(var(--rgb-luz) / .04); stroke: rgb(var(--rgb-luz) / .2); }
+.tr-muestra { fill: var(--color-ink-50); transition: fill-opacity .3s; }
+.tr-valor { font-variant-numeric: tabular-nums; font-weight: 600; fill: var(--color-ink-50) !important; }
+.tr-juicio { font-weight: 600; fill: var(--color-lime) !important; }
+[data-distinto] .tr-juicio { fill: var(--color-ember) !important; }
+
+/* ── La onda ── */
+.ax-onda path { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.on-a { stroke: var(--color-cyan); }
+.on-b { stroke: var(--color-violet); }
+.on-ventana { fill: rgb(var(--rgb-luz) / .07); stroke: rgb(var(--rgb-luz) / .5); stroke-width: 1.2; }
+.on-haz { stroke: rgb(var(--rgb-luz) / .22) !important; stroke-width: 1 !important; stroke-dasharray: 3 4; }
+.on-lupa { fill: rgb(var(--rgb-luz) / .05); stroke: rgb(var(--rgb-luz) / .22); }
+.on-aumento { margin: 5px 0 0 !important; font-size: 11.5px !important; text-align: right; color: var(--color-ink-200) !important; }
+.on-sumas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 7px 0 0; }
+.on-sumas div { display: grid; gap: 2px; padding: 7px 10px; border-radius: 9px; background: rgb(var(--rgb-luz) / .04); }
+.on-sumas dt { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--color-ink-100); }
+.on-sumas dt::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-cyan); }
+.on-sumas .b dt::before { background: var(--color-violet); }
+.on-sumas dd { margin: 0; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink-50); }
+
+/* ── Las fuentes ── */
+.fu-banco { position: relative; display: grid; gap: 7px; padding-bottom: 16px; }
+.fu-fila { display: grid; gap: 1px; justify-items: start; }
+.fu-nombre { font-size: 11px; line-height: 1.3; color: var(--color-ink-200); }
+.fu-texto { font-size: 21px; line-height: 1.25; white-space: nowrap; color: var(--color-ink-50); }
+.fu-fila.base .fu-texto { opacity: .55; }
+.fu-regla { position: absolute; left: 0; bottom: 0; height: 7px; border: 1.6px solid var(--color-cyan); border-top: 0; transition: width .5s cubic-bezier(.3, .9, .2, 1), border-color .3s; }
+.fu-regla.base { bottom: 0; width: var(--base); height: 100%; border: 0; border-inline-end: 1px dashed rgb(var(--rgb-luz) / .3); }
+.fu-regla.prueba { width: var(--prueba); }
+[data-cambia="no"] .fu-regla.prueba { border-color: rgb(var(--rgb-luz) / .4); }
+.ax-fuentes .ax-fichitas i { width: 7px; height: 7px; border-radius: 50%; border: 1.4px solid rgb(var(--rgb-luz) / .3); transition: background .3s, border-color .3s; }
+.ax-fuentes [data-visto] i[data-esta="si"] { border-color: transparent; background: var(--color-lime); }
+.ax-fuentes [data-visto] i[data-esta="no"] { border-color: var(--color-ember); }
+
+/* ── Cookies y huella ── */
+.ck-marco { fill: rgb(var(--rgb-luz) / .03); stroke: rgb(var(--rgb-luz) / .13); }
+.ck-galleta { transform-box: fill-box; transform-origin: center; }
+.ck-galleta circle { fill: var(--color-ambar); }
+.ck-galleta .chispa { fill: rgb(var(--rgb-pozo) / .75); }
+.ck-nada { stroke: rgb(var(--rgb-luz) / .3); stroke-width: 2.4; stroke-linecap: round; opacity: 0; }
+.ck-flecha { fill: none; stroke: rgb(var(--rgb-luz) / .22); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.ck-cresta { fill: none; stroke: var(--color-cyan); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.ck-lector { stroke: var(--color-cyan-glow); stroke-width: 2; opacity: 0; }
+.ck-id { font-weight: 600; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.ck-cuantas { font-weight: 600; fill: var(--color-ink-50); }
+.ax-cookies .ck-boton { margin-top: 8px !important; }
+[data-fase="borrando"] .ck-galleta, [data-fase="igual"] .ck-galleta { animation: ck-fuera .6s calc(var(--i) * .1s) cubic-bezier(.5, 0, .9, .4) both; }
+@keyframes ck-fuera { 30% { transform: scale(1.12) rotate(calc(var(--giro) * .3)); } 100% { transform: translateY(26px) scale(0) rotate(var(--giro)); opacity: 0; } }
+:is([data-fase="borrando"], [data-fase="igual"]) .ck-nada { opacity: 1; transition: opacity .3s .7s; }
+[data-fase="borrando"] .ck-cresta { animation: ck-rehace 2.4s calc(var(--i) * .02s) ease-in-out both; }
+@keyframes ck-rehace { 0%, 12% { stroke-dashoffset: 0; } 34%, 42% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+[data-fase="borrando"] .ck-lector { animation: ck-lector 1.5s .95s ease-in-out both; }
+@keyframes ck-lector { 0% { transform: translateY(0); opacity: 0; } 10%, 90% { opacity: 1; } 100% { transform: translateY(112px); opacity: 0; } }
+[data-fase="borrando"] .ck-id { opacity: .25; }
+[data-fase="igual"] .ck-id { fill: var(--color-lime); }
+
+/* ── Mutantes ── */
+.ax-mutante code { font: 500 12.5px/1.3 var(--font-mono); color: var(--color-ink-50); }
+.mu-rotulo { margin: 0 0 4px !important; font-size: 11.5px !important; color: var(--color-ink-200) !important; }
+.mu-codigo { display: block; margin-bottom: 11px; padding: 7px 10px; border-radius: 9px; background: rgb(var(--rgb-luz) / .05); }
+.mu-mutantes { display: grid; gap: 4px; margin: 0 0 11px; padding: 0; list-style: none; }
+.mu-mutantes li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px; border-radius: 9px; background: rgb(var(--rgb-luz) / .03); font-size: 12px; transition: background .3s; }
+.mu-mutantes code { transition: opacity .3s; }
+.mu-mutantes span { min-height: 1.4em; color: var(--color-ink-100); }
+.mu-mutantes [data-estado="corre"] span { visibility: hidden; }
+.mu-mutantes [data-estado="cae"] { background: rgb(var(--rgb-lima) / .1); }
+.mu-mutantes [data-estado="cae"] code { opacity: .6; text-decoration: line-through; }
+.mu-mutantes [data-estado="cae"] span { color: var(--color-lime); }
+.mu-mutantes [data-estado="vive"] { background: rgb(var(--rgb-ember) / .14); animation: mu-vive .5s ease-out; }
+.mu-mutantes [data-estado="vive"] span { font-weight: 600; color: var(--color-ember); }
+@keyframes mu-vive { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+.mu-casos { display: flex; flex-wrap: wrap; gap: 5px; }
+.mu-casos button { height: 28px; padding: 0 10px; border: 1px dashed rgb(var(--rgb-luz) / .3); border-radius: 8px; background: none; font: 400 12px/1 var(--font-sans); color: var(--color-ink-200); cursor: pointer; transition: background .25s, border-color .25s, color .25s; }
+.mu-casos b { font-weight: 600; }
+.mu-casos [aria-pressed="true"] { border: 1px solid rgb(var(--rgb-cian-linea) / .5); background: rgb(var(--rgb-cian) / .11); color: var(--color-ink-50); }
+[data-falta] .mu-casos [data-c="2"] { animation: mu-llama 1.3s ease-out 3; }
+@keyframes mu-llama { 0% { box-shadow: 0 0 0 0 rgb(var(--rgb-cian) / .5); } 70%, 100% { box-shadow: 0 0 0 11px rgb(var(--rgb-cian) / 0); } }
+.mu-puntaje { margin: 10px 0 0 !important; font-size: 13.5px !important; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink-50) !important; }
+.ax-mutante .ax-dice { margin-top: 2px !important; color: var(--color-ink-100) !important; }
+/* Sin veredicto hasta que corran las tres: un 0 % a mitad de camino sería falso. */
+.ax-mutante :is(.mu-puntaje, .ax-dice) { transition: opacity .25s; }
+.ax-mutante[data-corre] :is(.mu-puntaje, .ax-dice) { opacity: 0; }
+
+/* ── Pago repetido ── */
+.re-banco { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; min-height: 84px; }
+.re-pagar { height: 38px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--background-color-cyan); font: 600 13px/1 var(--font-sans); color: var(--sobre-acento); cursor: pointer; transition: transform .12s; }
+.re-pagar:active { transform: scale(.93); }
+.re-via { position: relative; height: 92px; }
+.re-riel { position: absolute; inset: 50% 0 auto; height: 2px; background: repeating-linear-gradient(90deg, rgb(var(--rgb-luz) / .22) 0 4px, transparent 4px 9px); }
+.re-puerta { position: absolute; left: 50%; top: 50%; z-index: 1; display: grid; justify-items: center; gap: 1px; width: 44px; padding: 5px 0 6px; translate: -50% -50%; border: 1.5px solid rgb(var(--rgb-luz) / .28); border-radius: 11px; background: var(--color-ink-800); transition: border-color .25s; }
+.re-puerta svg { width: 20px; height: 20px; fill: none; stroke: var(--color-ink-50); stroke-width: 1.8; stroke-linecap: round; }
+.re-puerta b { font: 600 10.5px/1 var(--font-mono); color: var(--color-ink-100); }
+.re-puerta[data-dice="pasa"] { border-color: var(--color-lime); }
+.re-puerta[data-dice="ya"] { border-color: var(--color-cyan); }
+.re-puerta em { position: absolute; top: calc(100% + 5px); font: 500 11px/1 var(--font-sans); white-space: nowrap; color: var(--color-ink-100); }
+.re-bola { position: absolute; top: 50%; width: 14px; height: 14px; translate: 0 -50%; border-radius: 50%; background: var(--color-cyan); }
+/* De vuelta es un recibo: un papelito con dos renglones. */
+.re-bola.recibo { height: 17px; border-radius: 3px; background: linear-gradient(var(--color-ink-900), var(--color-ink-900)) 3px 5px / 8px 1.6px no-repeat, linear-gradient(var(--color-ink-900), var(--color-ink-900)) 3px 9px / 6px 1.6px no-repeat, var(--color-ink-50); }
+.re-caja { display: grid; justify-items: center; gap: 2px; min-width: 62px; padding: 8px 10px 9px; border: 1.5px solid rgb(var(--rgb-luz) / .16); border-radius: 12px; }
+.re-caja small { font-size: 11px; color: var(--color-ink-200); }
+.re-caja b { font-size: 24px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-lime); }
+.re-cuenta { margin: 6px 0 0 !important; font-size: 14px !important; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink-50) !important; }
+.ax-repetido .ax-dice { min-height: 0; margin-top: 2px !important; color: var(--color-ink-100) !important; }
+
+/* En el recorrido el globo ya trae su propio texto: aquí sobra lo de menos. */
+@media (max-width: 639px) {
+  .ay-globo :is(.ax-origen, .ax-fichitas) { display: none; }
+  .ay-globo .ax-multitud canvas { aspect-ratio: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ax-multitud, .ax-trazo, .ax-onda, .ax-fuentes, .ax-cookies, .ax-mutante, .ax-repetido) * { animation: none !important; transition: none !important; }
+  :is([data-fase="borrando"], [data-fase="igual"]) .ck-galleta { opacity: 0; }
+}

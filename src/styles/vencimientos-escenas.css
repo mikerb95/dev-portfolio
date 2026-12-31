@@ -1,0 +1,30 @@
+/* Las escenas de las fichas de Vencimientos (src/lib/vencimientos/ui/escenas.ts).
+   Clases de una letra porque se repiten decenas de veces en cada dibujo:
+   l línea · f superficie · s tapa lo de atrás · h relleno suave · p pleno ·
+   t/t2 tenue · g trazo grueso · x texto · c v a r n cian, lima, ámbar, ember, neutro. */
+.ez { display: block; width: 100%; height: auto; overflow: hidden; }
+.ez [data-a] { transform-box: fill-box; transform-origin: center; }
+.ez .c { --e: var(--rgb-cian-linea); }
+.ez .v { --e: var(--rgb-lima-linea); }
+.ez .a { --e: var(--rgb-ambar-linea); }
+.ez .r { --e: var(--rgb-ember-linea); }
+.ez .n { --e: var(--rgb-luz); }
+.ez .s { fill: var(--ez-fondo, var(--color-ink-950)); }
+.ez .f { fill: rgb(var(--rgb-luz) / .05); }
+.ez .h { fill: rgb(var(--e) / .18); }
+.ez .p { fill: rgb(var(--e)); }
+.ez .p.n { fill: rgb(var(--rgb-luz) / .5); }
+.ez .p.k2 { fill: var(--color-ink-50); }
+.ez .t { fill: rgb(var(--rgb-luz) / .28); }
+.ez .l { fill: none; stroke: rgb(var(--rgb-luz) / .34); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.ez .f.l { fill: rgb(var(--rgb-luz) / .05); }
+.ez .l.t2 { stroke: rgb(var(--rgb-luz) / .22); }
+.ez .l.i { stroke: var(--color-ink-100); }
+.ez .hereda { fill: none; }
+.ez .l.c, .ez .l.v, .ez .l.a, .ez .l.r { stroke: rgb(var(--e)); }
+.ez .l.g { stroke-width: 2; }
+.ez .x { font: 500 9.5px/1 var(--font-mono); fill: var(--color-ink-200); }
+.ez .x.k { fill: var(--color-ink-50); }
+.ez .x.v, .ez .x.r, .ez .x.a { fill: rgb(var(--e)); }
+.ez .x.xm { font-size: 12.5px; font-weight: 600; }
+.ez .x.xg { font-size: 19px; font-weight: 600; }

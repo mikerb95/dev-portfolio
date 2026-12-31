@@ -1,11 +1,21 @@
 // Piezas de DOM que comparten el recorrido, las pistas, el mapa y el centro.
 // Solo navegador.
 
+import type { Pantalla } from '../../../data/ayuda/tipos'
 import css from '../../../styles/ayuda.css?inline'
+// De `routing` y no del índice de i18n: el índice trae los dos diccionarios.
+import { delocalizePath } from '../../../i18n/routing'
+import { desplazador } from '../../motion/desplazador'
 import type { Caja } from '../geometria'
 import { ponerEstilos } from './estilos'
 
 ponerEstilos(css)
+
+/** La ruta como la nombran los datos de la ayuda: sin idioma ni barra al final. */
+export const rutaAqui = () => delocalizePath(location.pathname).replace(/\/+$/, '') || '/'
+
+/** Dedo y pantalla angosta: un portátil táctil sigue siendo un computador. */
+export const pantalla = (): Pantalla => (window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900 ? 'celular' : 'computador')
 
 export const reducido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -82,8 +92,18 @@ export function caja(el: Element, margen = 0): Caja {
   return { left: r.left - margen, top: r.top - margen, width: r.width + margen * 2, height: r.height + margen * 2 }
 }
 
-/** Alto de lo que quede fijo arriba (la cabecera), para no llevar nada debajo de ella. */
-export const cabecera = () => document.querySelector('header')?.getBoundingClientRect().height ?? 0
+/** La barra del sitio es el primer `header`; los demás son títulos de sección. */
+const barra = () => document.querySelector('header')
+export const enCabecera = (el: Element) => !!barra()?.contains(el)
+
+/** Hasta dónde llega lo que queda fijo arriba, para no llevar nada debajo de eso. */
+export const cabecera = () => {
+  const b = barra()
+  if (!b) return 0
+  const r = b.getBoundingClientRect()
+  // En las páginas públicas la barra flota separada del borde.
+  return getComputedStyle(b).position === 'fixed' ? r.bottom : r.height
+}
 
 /**
  * Trae `el` a la vista. En celular va arriba, porque la mitad de abajo es de la
@@ -98,11 +118,18 @@ export function traer(el: HTMLElement): void {
   const alto = Math.min(r.height, piso - techo)
   if (r.top >= techo - 4 && r.top + alto <= piso) return
   // Algo pegado arriba (el menú, la campana) siempre está a la vista.
-  if (el.closest('header')) return
+  if (enCabecera(el)) return
+  const arriba = angosto || r.height > vh * 0.6
+  const lenis = desplazador()
+  if (lenis) {
+    const y = window.scrollY + r.top - (arriba ? techo + 8 : (vh - r.height) / 2)
+    lenis.scrollTo(Math.max(0, y), { duration: 0.9 })
+    return
+  }
   const previo = el.style.scrollMarginTop
   el.style.scrollMarginTop = `${techo + 8}px`
   el.scrollIntoView({
-    block: angosto || r.height > vh * 0.6 ? 'start' : 'center',
+    block: arriba ? 'start' : 'center',
     behavior: reducido() ? 'auto' : 'smooth',
   })
   el.style.scrollMarginTop = previo
@@ -113,5 +140,7 @@ export const icono = {
   ir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   hecho: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   buscar: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  celular: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.3h2"/></svg>',
+  computador: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>',
   mapa: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M10 9.5v10"/></svg>',
 }

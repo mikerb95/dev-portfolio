@@ -2994,12 +2994,12 @@ export const ITERACIONES: Iteracion[] = [
   {
     id: 'pf-ayuda-guiada',
     fase: 'Fase 68 · Que el portal se explique solo',
-    nombre: 'Ayuda guiada: el motor y el portal de clientes',
+    nombre: 'Ayuda guiada: el motor, el portal de clientes y el laboratorio',
     rango: '31 dic 2026',
     ghSince: '2026-12-31',
     ghUntil: '2026-12-31',
     resumen:
-      'Un cliente que entra al portal por primera vez no sabe qué puede hacer ahí ni qué pasa cuando paga. Se construyó una ayuda que se lo muestra sobre la pantalla real: señala, dibuja la acción y espera a que la persona la haga. El motor sirve para el resto del sitio, pero hoy solo está en el portal.',
+      'Un cliente que entra al portal por primera vez no sabe qué puede hacer ahí ni qué pasa cuando paga. Se construyó una ayuda que se lo muestra sobre la pantalla real: señala, dibuja la acción y espera a que la persona la haga. Después llegó al laboratorio, donde el reto era otro: explicar en dos idiomas algo que no se ve y que ocurre en dos aparatos a la vez.',
     historias: [
       {
         id: 'PF-AG-01', titulo: 'Como cliente, quiero que el portal me muestre cómo pagar, escribir o invitar a alguien sin tener que preguntar',
@@ -3013,13 +3013,59 @@ export const ITERACIONES: Iteracion[] = [
         ],
       },
       {
-        id: 'PF-AG-02', titulo: 'Como Mike, quiero la misma ayuda en el laboratorio, el panel y las páginas públicas',
+        id: 'PF-AG-03', titulo: 'Como visitante del laboratorio, quiero entender qué es una huella de navegador sin saber del tema',
+        tipo: 'historia', valor: 'medio', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['laboratorio', 'ayuda', 'fase-68'],
+        dod: [
+          ok('Cuatro recorridos y siete explicadores animados, en español e inglés (RF-511).'),
+          ok('El tablero avanza solo con lo que pasa en el celular, probado con dos navegadores separados.'),
+          ok('La ayuda nunca marca el consentimiento por la persona.'),
+          pend('Recorrido completo con un celular real.'),
+        ],
+      },
+      {
+        id: 'PF-AG-02', titulo: 'Como Mike, quiero la misma ayuda en el panel y las demás páginas públicas',
         tipo: 'historia', valor: 'medio', col: 'cola', par: 'MR', agente: 'Claude',
-        fecha: '2026-12-31', tags: ['laboratorio', 'panel', 'ayuda', 'fase-68'],
+        fecha: '2026-12-31', tags: ['panel', 'ayuda', 'fase-68'],
         dod: [
           ok('Plan por fases en docs/plan-ayuda-guiada.md.'),
-          pend('Laboratorio de huella con sus explicadores.'),
           pend('Propuestas, acuerdos, cobros, panel, demo y vitrinas.'),
+        ],
+      },
+    ],
+  },
+  // ───────────────────────────────────────────────────────────────────────
+  {
+    id: 'pf-vencimientos',
+    fase: 'Fase 69 · Que nada venza en silencio',
+    nombre: 'Vencimientos: una sola vista de lo que puede fallar por una fecha',
+    rango: '31 dic 2026',
+    ghSince: '2026-12-31',
+    ghUntil: '2026-12-31',
+    resumen:
+      'La página de dominios solo veía dominios, y con la fecha que alguien había escrito. Lo demás que vence estaba repartido en siete pantallas, y servicios, llaves y cuentas de cobro no avisaban nunca. Ahora hay una vista que lo junta, dice qué no está vigilando nadie y deja adelantar el tiempo para ver qué pasaría. El chequeo diario confirma las fechas con el registro y avisa a una hora en la que se puede hacer algo.',
+    historias: [
+      {
+        id: 'PF-VZ-01', titulo: 'Como Mike, quiero ver en un solo sitio todo lo que está por vencer o ya falló, y por dónde empezar',
+        tipo: 'historia', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['panel', 'vencimientos', 'motion', 'fase-69'],
+        dod: [
+          ok('Dominios, certificados, sitios, servicios, llaves, cobros, entregas y seguimientos, ordenados por gravedad (RF-410).'),
+          ok('Horizonte con el tiempo adelantable, que ejecuta la misma función del chequeo diario.'),
+          ok('Puntos ciegos: qué dominio, certificado, sitio o pago no vigila nadie, y cómo taparlo.'),
+          ok('Fichas animadas con cursor, teclado y dedo; sin JavaScript la página se lee completa.'),
+          ok('Recorrido en e2e/vencimientos.spec.ts, incluida la demo sin nada que escriba.'),
+        ],
+      },
+      {
+        id: 'PF-VZ-02', titulo: 'Como Mike, quiero que el celular me avise de todo lo que vence, con la fecha correcta y a una hora útil',
+        tipo: 'historia', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['alertas', 'ntfy', 'dominios', 'fase-69'],
+        dod: [
+          ok('Un mensaje al día, a las 8 a. m., y solo si algo empeoró (RF-305).'),
+          ok('La fecha de los dominios se confirma sola con el registro y se corrige si cambió.'),
+          ok('Los certificados avisan con menos de 14 días, cuando la renovación automática ya falló (RF-406).'),
+          pend('Ver la primera corrida con los dominios reales y un aviso real en el celular.'),
         ],
       },
     ],

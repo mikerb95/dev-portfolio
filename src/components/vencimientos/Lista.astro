@@ -1,0 +1,75 @@
+---
+// La versión en renglones de todo lo del Horizonte: lo mismo, para quien
+// prefiere leer, buscar o usa un lector de pantalla. Aquí se cambian las fechas.
+import IconoVz from './IconoVz.astro'
+import { diaDeFecha, diaDeInstante } from '../../lib/fecha-co'
+import { posicion } from '../../lib/vencimientos/horizonte'
+import { ICONO, ICONO_TIPO } from '../../lib/vencimientos/iconos'
+import { diasDe, estadoDe, gravedad, pideAccion, SEVERIDAD, umbralDe } from '../../lib/vencimientos/reglas'
+import { fechaDe, fechaDeDia, haceCuanto, NOMBRE_ESTADO, NOMBRE_TIPO, situacion } from '../../lib/vencimientos/textos'
+import { TIPOS, type Estado, type Marcas, type Vencimiento } from '../../lib/vencimientos/tipos'
+import type { Tablero } from '../../lib/vencimientos/armar'
+
+interface Props { tablero: Tablero; marcas: Marcas; ahora: number; soloLectura: boolean }
+const { tablero, marcas, ahora, soloLectura } = Astro.props
+const hoy = diaDeInstante(ahora)
+const titulos = new Map(tablero.carriles.map((c) => [c.clave, c.titulo]))
+
+const filas = tablero.vencimientos
+  .map((v) => ({ v, estado: (estadoDe(v, ahora) ?? 'ok') as Estado, dias: diasDe(v, ahora) }))
+  .sort((a, b) => Number(pideAccion(b.v, b.estado)) - Number(pideAccion(a.v, a.estado)) || (pideAccion(a.v, a.estado) ? gravedad(b.v, b.estado) - gravedad(a.v, a.estado) : 0) || (a.dias ?? 0) - (b.dias ?? 0))
+const cuantos = new Map(TIPOS.map((t) => [t, filas.filter((f) => f.v.tipo === t).length]))
+/** Lo que se ve de entrada; el resto, a un clic. */
+const DE_ENTRADA = 12
+
+/** Qué va a pasar con el celular, o qué pasó ya. */
+function aviso(v: Vencimiento, estado: Estado): { texto: string; tono: 'si' | 'no' | 'nunca' } {
+  const u = umbralDe(v)
+  if (v.tipo === 'sitio') return { texto: 'Avisa al caerse', tono: 'si' }
+  if (!u.avisa || !v.marca || v.vence == null) return { texto: 'Solo aquí', tono: 'nunca' }
+  const previa = marcas[v.marca]
+  if (previa && SEVERIDAD[previa] >= SEVERIDAD[estado] && estado !== 'ok') return { texto: 'Ya avisó', tono: 'si' }
+  if (estado !== 'ok' && SEVERIDAD[estado] >= SEVERIDAD[u.avisa]) return { texto: 'En el próximo chequeo', tono: 'no' }
+  const primero = diaDeFecha(v.vence) - (u.avisa === 'soon' ? u.pronto : u.avisa === 'critical' ? u.critico : -1)
+  return { texto: `Avisa el ${fechaDeDia(primero, hoy)}`, tono: 'no' }
+}
+---
+
+{filas.length > 0 && (
+  <section id="vz-lista" class="ls rounded-2xl glass" aria-labelledby="ls-titulo" data-lista>
+    <div class="ls-cab">
+      <h2 id="ls-titulo" class="text-[15px] font-medium text-ink-50">Todo en una lista</h2>
+      <div class="ls-filtros" role="group" aria-label="Filtrar por tipo">
+        <button type="button" class="ls-filtro" data-filtro="todo" aria-pressed="true">Todo<b>{filas.length}</b></button>
+        {TIPOS.filter((t) => cuantos.get(t)).map((t) => (
+          <button type="button" class="ls-filtro" data-filtro={t} aria-pressed="false"><IconoVz d={ICONO_TIPO[t]} t={13} />{NOMBRE_TIPO[t][cuantos.get(t) === 1 ? 'uno' : 'varios']}<b>{cuantos.get(t)}</b></button>
+        ))}
+      </div>
+    </div>
+    <ul class="ls-filas" style={`--x0:${posicion(0)};--x7:${posicion(7)};--x30:${posicion(30)}`}>
+      {filas.map(({ v, estado, dias }, i) => {
+        const a = aviso(v, estado)
+        const carril = titulos.get(v.carril) ?? ''
+        const x = posicion(v.vence == null ? 0 : (dias ?? 0))
+        return (
+          <li class="ls-fila" data-tipo={v.tipo} data-estado={estado} data-clave={v.clave} data-resto={i >= DE_ENTRADA ? '' : undefined} hidden={i >= DE_ENTRADA}>
+            <button type="button" class="ls-icono" data-ficha="vencimiento" data-ficha-id={v.clave} aria-label={`Más sobre ${v.nombre}`}><IconoVz d={ICONO_TIPO[v.tipo]} t={15} /></button>
+            <div class="ls-nombre"><b title={v.nombre}>{v.nombre}</b><span>{carril && carril !== v.nombre ? carril : NOMBRE_TIPO[v.tipo].uno}</span></div>
+            <div class="ls-linea" style={`--x:${x.toFixed(4)}`} aria-hidden="true"><i class="ls-hoy"></i><i class="ls-7"></i><i class="ls-30"></i><i class="ls-tramo"></i><i class="ls-punto"></i></div>
+            <div class="ls-fecha"><b data-ls-fecha>{v.vence != null ? fechaDe(v.vence, ahora) : v.salud === 'caido' ? 'Caído' : 'Lento'}</b><span><span data-ls-situacion>{situacion(v, dias, ahora)}</span><span class="sr-only">. {NOMBRE_ESTADO[estado]}</span></span></div>
+            <div class="ls-aviso" data-tono={a.tono}>
+              <IconoVz d={ICONO.campana} t={13} /><span>{a.texto}</span>
+              {v.tipo === 'dominio' && <button type="button" class="ls-registro" data-ficha="registro" data-ficha-id={v.clave} data-confirmado={v.comprobada ? '' : undefined}>{v.comprobada ? `confirmada ${haceCuanto(v.comprobada, ahora)}` : 'sin confirmar'}</button>}
+            </div>
+            <div class="ls-acciones">
+              {!soloLectura && v.tipo === 'dominio' && <button type="button" data-accion="consultar" data-id={v.clave} title="Comprobar la fecha con el registro" aria-label={`Comprobar la fecha de ${v.nombre}`}><IconoVz d={ICONO.comprobar} t={15} /></button>}
+              {!soloLectura && (v.tipo === 'dominio' || v.tipo === 'servicio' || v.tipo === 'llave') && <button type="button" data-accion="fecha" data-id={v.clave} title="Cambiar la fecha" aria-label={`Cambiar la fecha de ${v.nombre}`}><IconoVz d={ICONO.fecha} t={15} /></button>}
+              {v.enlace && <a href={v.enlace} title="Abrir" aria-label={`Abrir ${v.nombre}`}><IconoVz d={ICONO.salir} t={15} /></a>}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+    {filas.length > DE_ENTRADA && <button type="button" class="ls-mas" data-mas>Mostrar {filas.length - DE_ENTRADA} más</button>}
+  </section>
+)}

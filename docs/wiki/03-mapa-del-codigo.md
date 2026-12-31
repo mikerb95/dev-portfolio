@@ -94,7 +94,8 @@ aprobación, guardia de cifras, limpieza de PII, presupuesto), `analista/*`
 `monitors.ts` (motor de sondeo con SSL), `monitor-rollup.ts`, `latency.ts`,
 `slo.ts`, `vitals.ts`, `cron-auth.ts`, `cron-runs.ts`, `cron-silencio.ts`
 (detector de hombre muerto), `cron-largos.ts`, `notify.ts` (ntfy + Resend),
-`email.ts`, `backup.ts`, `domains.ts` (RDAP), `diagnostics.ts` (analizador de
+`email.ts`, `backup.ts`, `domains.ts` (RDAP), `vencimientos/*` (reglas, avisos,
+simulador y chequeo diario de lo que vence), `diagnostics.ts` (analizador de
 sitios), `indexnow.ts`, `resumen-semanal*.ts`, `pulso-publico.ts`,
 `pulso-panel.ts`, `fallback/*`, `safe-query.ts`, `ep-agenda*.ts`.
 
@@ -108,7 +109,9 @@ sitios), `indexnow.ts`, `resumen-semanal*.ts`, `pulso-publico.ts`,
 
 `lab/findings.ts` + `findings-store.ts` (SAST/DAST/a11y), `lab/mutation.ts`,
 `lab/load-test.ts`, `lab/pipeline-live.ts`, `contracts.ts` (Zod),
-`fingerprint.ts` + `fingerprint-client.ts`, `cv-downloads.ts`.
+`fingerprint.ts` + `fingerprint-client.ts`, `cv-downloads.ts`. La ayuda guiada
+del laboratorio está en `data/ayuda/lab*.ts` y `motion/ayuda/` (un archivo por
+explicador).
 
 ### Documentación y diagramas
 

@@ -277,12 +277,12 @@ export const CRONS: readonly Cron[] = [
     cadaMin: 1440,
     origen: 'vercel',
     hace: {
-      es: 'Vigila el vencimiento de los dominios y avisa, sin repetir el aviso.',
-      en: 'Watches domain expiry and warns once, without repeating itself.',
+      es: 'Confirma la fecha real de los dominios y avisa de lo que está por vencer, sin repetir el aviso.',
+      en: 'Confirms the real expiry date of each domain and warns about what is about to lapse, without repeating itself.',
     },
     siFalla: {
-      es: 'Un dominio puede vencer sin previo aviso.',
-      en: 'A domain can expire with no warning at all.',
+      es: 'Un dominio o un servicio puede vencer sin previo aviso.',
+      en: 'A domain or a service can lapse with no warning at all.',
     },
   },
   {

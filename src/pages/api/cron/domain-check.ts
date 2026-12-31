@@ -22,7 +22,7 @@ export const GET: APIRoute = conRegistro('domain-check', async ({ request }) => 
   }
 })
 
-// Botón "Probar aviso" de /admin/vencimientos. Esta ruta queda fuera del middleware
+// Botón de probar los avisos, en /admin/vencimientos. Esta ruta queda fuera del middleware
 // de /api/admin, así que validamos la sesión aquí mismo.
 export const PUT: APIRoute = async ({ request }) => {
   const session = await getSession(request)

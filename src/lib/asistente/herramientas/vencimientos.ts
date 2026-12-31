@@ -1,7 +1,7 @@
 // Herramienta de lectura: lo que está por vencer o ya venció entre los
 // servicios que se pagan (dominios, hosting, suscripciones). Responde "¿qué
-// dominios van a vencer?" con la misma regla de alerta que el dashboard y
-// /admin/domains (domainAlertState), para que no opinen distinto.
+// dominios van a vencer?" con las mismas reglas que el dashboard y
+// /admin/vencimientos (lib/vencimientos/reglas), para que no opinen distinto.
 //
 // Sin `secrets` ni `username`: la bóveda no sale hacia el modelo.
 //
@@ -11,15 +11,18 @@ import { and, asc, eq, isNotNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../../../db'
 import { clients, projects, projectServices } from '../../../db/schema'
-import { daysUntil, domainAlertState } from '../../domains'
+import { diasHasta } from '../../fecha-co'
+import { estadoDeFecha, proximoCobro } from '../../vencimientos/reglas'
+import type { Tipo } from '../../vencimientos/tipos'
 import { dinero, fecha, ok, type Herramienta } from './tipos'
 
-const ESTADO: Record<string, string> = { overdue: 'vencido', critical: 'vence en 7 días o menos', soon: 'vence en 30 días o menos', ok: 'al día' }
+const ESTADO: Record<string, string> = { overdue: 'vencido', critical: 'urgente', soon: 'se acerca', ok: 'al día' }
+const TIPO: Record<string, Tipo | undefined> = { domain: 'dominio', token: 'llave' }
 
 const vencimientosTool: Herramienta = {
   nombre: 'vencimientos',
   descripcion:
-    'Dominios y servicios pagos que vencen o se renuevan pronto (o que ya vencieron): fecha, días que faltan, si se renueva solo, costo y de qué proyecto o cliente son. Para "¿qué dominios vencen?" usa tipo "dominios".',
+    'Dominios, servicios pagos y llaves de API que vencen o se renuevan pronto (o que ya vencieron): fecha, días que faltan, si se renueva solo, costo y de qué proyecto o cliente son. Para "¿qué dominios vencen?" usa tipo "dominios".',
   esquema: z.object({
     tipo: z.enum(['dominios', 'todos']).optional().describe('Solo dominios o todos los servicios (por defecto "todos")'),
     dias: z.number().int().min(1).max(365).optional().describe('Hasta cuántos días hacia adelante (1-365, por defecto 60)'),
@@ -57,16 +60,22 @@ const vencimientosTool: Herramienta = {
       .orderBy(asc(projectServices.renewalDate))
       .limit(60)
 
-    const servicios = filas.map((s) => {
-      const estado = domainAlertState(s.renueva) ?? 'ok'
+    const ahora = Date.now()
+    const servicios = filas.flatMap((s) => {
+      const clase = TIPO[s.categoria] ?? 'servicio'
+      const auto = clase !== 'llave' && (s.autoRenueva ?? true)
+      // La fecha anotada de lo que se cobra solo se queda atrás apenas pasa el
+      // primer cobro: lo que interesa es el siguiente.
+      const renueva = clase === 'servicio' && auto ? new Date(proximoCobro(s.renueva!.getTime(), s.ciclo, ahora)) : s.renueva!
+      if (renueva > hasta) return []
       return {
         nombre: s.nombre,
         categoria: s.categoria,
         proveedor: s.proveedor,
-        renueva: fecha(s.renueva),
-        diasQueFaltan: Math.round(daysUntil(s.renueva!)),
-        estado: ESTADO[estado],
-        seRenuevaSolo: s.autoRenueva ?? true,
+        renueva: fecha(renueva),
+        diasQueFaltan: diasHasta(renueva.getTime(), ahora),
+        estado: ESTADO[estadoDeFecha(clase, renueva, ahora, s.ciclo, auto) ?? 'ok'],
+        seRenuevaSolo: auto,
         costo: s.costo != null ? dinero(s.costo, s.moneda ?? 'USD') : null,
         ciclo: s.ciclo,
         loPaga: s.paga === 'client_direct' ? 'el cliente directamente' : s.paga === 'client_reimbursable' ? 'Mike, y lo reembolsa el cliente' : 'Mike',
@@ -74,6 +83,7 @@ const vencimientosTool: Herramienta = {
         cliente: s.cliente,
       }
     })
+    servicios.sort((a, b) => a.diasQueFaltan - b.diasQueFaltan)
 
     return ok({
       filtro: tipo,
@@ -81,7 +91,7 @@ const vencimientosTool: Herramienta = {
       total: servicios.length,
       vencidos: servicios.filter((s) => s.diasQueFaltan < 0).length,
       servicios,
-      enlace: tipo === 'dominios' ? '/admin/domains' : '/admin/costs',
+      enlace: '/admin/vencimientos',
     })
   },
 }

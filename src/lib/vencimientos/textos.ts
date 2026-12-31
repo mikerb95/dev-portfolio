@@ -94,26 +94,26 @@ export function consecuencia(v: Vencimiento, estado: Estado | null, dias: number
     case 'dominio':
       if (estado === 'overdue') return 'El sitio y los correos pueden apagarse en cualquier momento. Todavía se puede recuperar.'
       return v.auto
-        ? `Se renueva solo si la tarjeta del registrador sigue vigente. Si el cobro falla, el ${f} se apagan el sitio y los correos.`
-        : `Nadie lo va a renovar por ti. Si llega el ${f} sin pagar, se apagan el sitio y los correos.`
+        ? 'Se renueva solo si la tarjeta del registrador sigue vigente. Si el cobro falla, ese día se apagan el sitio y los correos.'
+        : 'Nadie lo va a renovar por ti. Si llega el día sin pagar, se apagan el sitio y los correos.'
     case 'certificado':
       if (estado === 'overdue') return 'Quien entra ve una advertencia de sitio no seguro antes de la página.'
       if (estado === 'ok') return 'El alojamiento lo renueva solo, entre 30 y 14 días antes de la fecha.'
-      return `Ya debía estar renovado y no pasó. El ${f} el navegador empieza a mostrar "sitio no seguro".`
+      return 'Ya debía estar renovado y no pasó. Ese día el navegador empieza a mostrar "sitio no seguro".'
     case 'sitio':
       return v.salud === 'caido' ? 'Nadie puede entrar mientras siga así.' : 'Abre, pero tarda más del límite que le pusiste en Monitoreo.'
     case 'servicio':
       if (estado === 'overdue') return 'Si no se pagó, el servicio puede estar cortado o por cortarse.'
-      return v.auto ? `El ${f} se cobra solo${v.detalle ? `: ${v.detalle}` : ''}.` : `Si no lo pagas antes del ${f}, se corta.`
+      return v.auto ? `Se cobra solo${v.detalle ? `: ${v.detalle}` : ''}.` : `Si no lo pagas antes, se corta${v.detalle ? `. Cuesta ${v.detalle}` : ''}.`
     case 'llave':
       return estado === 'overdue'
         ? 'Lo que la usaba dejó de funcionar, y el proveedor no avisa.'
-        : `El ${f} deja de funcionar todo lo que la usa, y el proveedor no avisa.`
+        : 'Ese día deja de funcionar todo lo que la usa, y el proveedor no avisa.'
     case 'cobro':
       if (estado === 'overdue') return `Nadie la ha marcado como pagada${v.quien ? `. Le toca a ${v.quien}` : ''}.`
       return v.supuesta ? 'No tiene fecha límite escrita: se cuentan 30 días desde que la enviaste.' : `Tiene plazo hasta el ${f}.`
     case 'hito':
-      return dias != null && dias < 0 ? 'La fecha que le diste al cliente ya pasó.' : `Es la fecha que le diste al cliente: ${f}.`
+      return dias != null && dias < 0 ? 'La fecha que le diste al cliente ya pasó.' : 'Es la fecha que le diste al cliente.'
     case 'seguimiento':
       return v.detalle ? `Quedaste en: ${v.detalle}` : 'Quedaste en escribirle.'
   }

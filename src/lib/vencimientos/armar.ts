@@ -91,8 +91,14 @@ export type Celda = {
   /** Qué se sabe o qué falta, en una frase. */
   motivo: string
   /** Cómo se tapa el hueco. */
-  arreglo?: { texto: string; href?: string; hacer?: 'fecha' | 'consultar' | 'anotar'; id?: number }
+  arreglo?: { texto: string; href?: string; hacer?: 'fecha' | 'consultar' | 'anotar'; id?: number; sitio?: string }
 }
+// Lo pausado pesa menos que lo cubierto: una vigilancia apagada a propósito no
+// le quita mérito a otra que sí corre sobre el mismo sitio.
+const HUECO: Record<EstadoCelda, number> = { 'no-aplica': 0, pausado: 1, cubierto: 2, 'a-medias': 3, ciego: 4 }
+/** Con dos dominios o dos sitios en el mismo carril, la celda cuenta el que está peor. */
+const peorDe = (a: Celda, b: Celda): Celda => (HUECO[b.estado] >= HUECO[a.estado] ? b : a)
+
 export type FilaCobertura = { carril: Carril; celdas: Record<Vigilado, Celda> }
 
 /** Un sitio vigilado late en la línea de hoy aunque no tenga nada por vencer. */
@@ -102,7 +108,10 @@ export type Tablero = {
   vencimientos: Vencimiento[]
   carriles: (Carril & { pulso: Pulso })[]
   cobertura: FilaCobertura[]
+  /** Anotado pero sin fecha: no se puede dibujar, pero sí hay que poder ponérsela. */
+  sinFecha: SinFecha[]
 }
+export type SinFecha = { id: number; tipo: 'dominio' | 'servicio' | 'llave'; nombre: string; auto: boolean; ciclo: Ciclo | null }
 
 export function armar(f: Filas, ahora: number): Tablero {
   const proyectos = new Map(f.proyectos.map((p) => [p.id, p]))
@@ -154,10 +163,11 @@ export function armar(f: Filas, ahora: number): Tablero {
   }
 
   // ── Dominios, llaves y servicios ─────────────────────────────────────────
+  const sinFecha: SinFecha[] = []
   const conFechaYa = new Set(f.servicios.filter((s) => s.categoria === 'domain' && s.vence).map(sitioServicio))
   for (const s of f.servicios) {
     const esDominio = s.categoria === 'domain'
-    const tipo: Tipo = esDominio ? 'dominio' : s.categoria === 'token' ? 'llave' : 'servicio'
+    const tipo = esDominio ? 'dominio' : s.categoria === 'token' ? 'llave' : 'servicio'
     const sitio = esDominio ? sitioServicio(s) : null
     const recurrente = s.ciclo === 'monthly' || s.ciclo === 'quarterly' || s.ciclo === 'annual'
     // Una llave no se renueva sola aunque el formulario de costos traiga la casilla marcada.
@@ -175,7 +185,8 @@ export function armar(f: Filas, ahora: number): Tablero {
     const costo = s.costo ? fmtMoney(s.costo, s.moneda ?? 'USD', s.moneda === 'COP' ? 0 : 2) : null
     const vence = s.vence ? (tipo === 'servicio' && auto ? proximoCobro(s.vence.getTime(), s.ciclo, ahora) : s.vence.getTime()) : null
 
-    if (conFecha) {
+    if (!conFecha) sinFecha.push({ id: s.id, tipo, nombre: esDominio ? (sitio ?? s.nombre) : s.nombre, auto, ciclo: s.ciclo })
+    else {
       poner(tipo, s.id, {
         nombre: esDominio ? (sitio ?? s.nombre) : s.nombre,
         carril: c,
@@ -192,7 +203,8 @@ export function armar(f: Filas, ahora: number): Tablero {
     }
 
     if (esDominio) {
-      celdas(c).dominio = !conFecha
+      const fila = celdas(c)
+      fila.dominio = peorDe(fila.dominio, !conFecha
         ? {
             estado: 'ciego',
             motivo: `${sitio ?? s.nombre} está anotado, pero sin fecha: vencería sin aviso.`,
@@ -204,18 +216,18 @@ export function armar(f: Filas, ahora: number): Tablero {
               estado: 'a-medias',
               motivo: 'Tiene fecha, pero el registro todavía no la ha confirmado: puede estar vieja.',
               arreglo: { texto: 'Comprobar la fecha', hacer: 'consultar', id: s.id },
-            }
-    } else if (tipo === 'servicio' && recurrente && (s.costo ?? 0) > 0) {
+            })
+    } else if (tipo === 'llave' || (recurrente && (s.costo ?? 0) > 0)) {
       const p = celdas(c)
-      if (!conFecha) {
-        p.pagos = {
-          estado: 'ciego',
-          motivo: `${s.nombre} se paga ${s.ciclo === 'monthly' ? 'cada mes' : s.ciclo === 'annual' ? 'cada año' : 'cada tres meses'} y no tiene fecha.`,
-          arreglo: { texto: 'Poner la fecha', hacer: 'fecha', id: s.id },
-        }
-      } else if (p.pagos.estado === 'no-aplica') {
-        p.pagos = { estado: 'cubierto', motivo: 'Todo lo que se paga aquí tiene fecha.' }
-      }
+      p.pagos = peorDe(p.pagos, conFecha
+        ? { estado: 'cubierto', motivo: 'Todo lo que se paga o caduca aquí tiene fecha.' }
+        : {
+            estado: 'ciego',
+            motivo: tipo === 'llave'
+              ? `${s.nombre} no tiene fecha: caducaría sin aviso.`
+              : `${s.nombre} se paga ${s.ciclo === 'monthly' ? 'cada mes' : s.ciclo === 'annual' ? 'cada año' : 'cada tres meses'} y no tiene fecha.`,
+            arreglo: { texto: 'Poner la fecha', hacer: 'fecha', id: s.id },
+          })
     }
   }
 
@@ -230,10 +242,9 @@ export function armar(f: Filas, ahora: number): Tablero {
     if (m.pausado) {
       // Lo pausó Mike: ni es una alerta ni está cubierto. Se dice y ya.
       lane.pulso ??= 'pausado'
-      if (fila.sitio.estado === 'no-aplica') {
-        fila.sitio = { estado: 'pausado', motivo: 'La vigilancia está en pausa: si se cae, nadie avisa.', arreglo: { texto: 'Ver en Monitoreo', href: '/admin/monitors' } }
-        fila.certificado = { estado: 'pausado', motivo: 'En pausa junto con la vigilancia del sitio.', arreglo: { texto: 'Ver en Monitoreo', href: '/admin/monitors' } }
-      }
+      const arreglo = { texto: 'Ver en Monitoreo', href: '/admin/monitors' }
+      fila.sitio = peorDe(fila.sitio, { estado: 'pausado', motivo: 'La vigilancia está en pausa: si se cae, nadie avisa.', arreglo })
+      fila.certificado = peorDe(fila.certificado, { estado: 'pausado', motivo: 'En pausa junto con la vigilancia del sitio.', arreglo })
       continue
     }
 
@@ -256,9 +267,9 @@ export function armar(f: Filas, ahora: number): Tablero {
         sitio: m.url,
       })
     }
-    fila.sitio = vigente
+    fila.sitio = peorDe(fila.sitio, vigente
       ? { estado: 'cubierto', motivo: `Se revisa solo. Última vez ${haceCuanto(m.revisado!.getTime(), ahora)}.` }
-      : { estado: 'ciego', motivo: m.revisado ? `Nadie lo revisa ${haceCuanto(m.revisado.getTime(), ahora).replace('hace', 'desde hace')}.` : 'Está anotado, pero todavía no se ha revisado nunca.', arreglo: { texto: 'Ver en Monitoreo', href: '/admin/monitors' } }
+      : { estado: 'ciego', motivo: m.revisado ? `Nadie lo revisa ${haceCuanto(m.revisado.getTime(), ahora).replace('hace', 'desde hace')}.` : 'Está anotado, pero todavía no se ha revisado nunca.', arreglo: { texto: 'Ver en Monitoreo', href: '/admin/monitors' } })
 
     if (m.certificado) {
       poner('certificado', m.id, {
@@ -269,9 +280,9 @@ export function armar(f: Filas, ahora: number): Tablero {
         enlace: '/admin/monitors',
         sitio: m.url,
       })
-      fila.certificado = { estado: 'cubierto', motivo: 'Se lee la fecha del certificado cada 12 horas.' }
+      fila.certificado = peorDe(fila.certificado, { estado: 'cubierto', motivo: 'Se lee la fecha del certificado cada 12 horas.' })
     } else if (m.url.startsWith('https:')) {
-      fila.certificado = { estado: 'ciego', motivo: 'No se ha podido leer la fecha del certificado.', arreglo: { texto: 'Ver en Monitoreo', href: '/admin/monitors' } }
+      fila.certificado = peorDe(fila.certificado, { estado: 'ciego', motivo: 'No se ha podido leer la fecha del certificado.', arreglo: { texto: 'Ver en Monitoreo', href: '/admin/monitors' } })
     }
   }
 
@@ -338,7 +349,7 @@ export function armar(f: Filas, ahora: number): Tablero {
     if (fila.dominio.estado === 'no-aplica') {
       fila.dominio = esPrestado(sitio)
         ? { estado: 'no-aplica', motivo: 'Usa una dirección prestada por el alojamiento: no vence.' }
-        : { estado: 'ciego', motivo: `${sitio} no está anotado: vencería sin aviso.`, arreglo: { texto: 'Anotar el dominio', hacer: 'anotar' } }
+        : { estado: 'ciego', motivo: `${sitio} no está anotado: vencería sin aviso.`, arreglo: { texto: 'Anotar el dominio', hacer: 'anotar', sitio } }
     }
     if (fila.sitio.estado === 'no-aplica') {
       const arreglo = { texto: 'Vigilar el sitio', href: `/admin/monitors?project=${p.id}` }
@@ -363,6 +374,7 @@ export function armar(f: Filas, ahora: number): Tablero {
   return {
     vencimientos: vs,
     carriles: conMarcas,
+    sinFecha,
     cobertura: [...cobertura.values()]
       .filter((x) => Object.values(x.celdas).some((c) => c.estado !== 'no-aplica'))
       .sort((a, b) => huecos(b) - huecos(a) || a.carril.titulo.localeCompare(b.carril.titulo, 'es')),

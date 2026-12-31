@@ -1,11 +1,16 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
 import { db } from '../../db'
-import { projects, messages, finances, clients, educationMilestones, projectServices, appSettings, interactions } from '../../db/schema'
-import { eq, count, desc, and, isNotNull } from 'drizzle-orm'
+import { projects, messages, finances, clients, educationMilestones, projectServices, appSettings } from '../../db/schema'
+import { eq, count, desc } from 'drizzle-orm'
 import { parseRates, fmtUSD } from '../../lib/money'
 import { monthlyCostUSD, projectPnL, type FinanceLike, type ServiceLike } from '../../lib/pnl'
-import { domainAlertState, daysUntil } from '../../lib/domains'
+import { armar } from '../../lib/vencimientos/armar'
+import { leerFilas } from '../../lib/vencimientos/db'
+import { ICONO_TIPO } from '../../lib/vencimientos/iconos'
+import { diasDe, porAtender } from '../../lib/vencimientos/reglas'
+import { situacion } from '../../lib/vencimientos/textos'
+import { diasHasta } from '../../lib/fecha-co'
 import AsistenteCaja from '../../components/admin/AsistenteCaja.astro'
 import type { EstadoInicial, Vista } from '../../components/admin/asistente-cliente'
 import { listarRecientes, obtenerConversacion } from '../../lib/asistente/conversaciones'
@@ -52,7 +57,7 @@ const fechaHoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 
 const [
   visibleProjectsCount, unreadCount, clientsCount,
   allFinances, serviceRows, settingsRows, milestoneRows,
-  projectsAll, recentMessages, pendientesRows, domainRows,
+  projectsAll, recentMessages, vencimientos,
 ] = await Promise.all([
   db.select({ c: count() }).from(projects).where(eq(projects.visible, true)),
   db.select({ c: count() }).from(messages).where(eq(messages.read, false)),
@@ -60,28 +65,27 @@ const [
   db.select({ amount: finances.amount, status: finances.status, projectId: finances.projectId }).from(finances),
   db.select({
     cost: projectServices.cost, currency: projectServices.currency, billingCycle: projectServices.billingCycle,
-    active: projectServices.active, renewalDate: projectServices.renewalDate, projectId: projectServices.projectId,
+    active: projectServices.active, projectId: projectServices.projectId,
   }).from(projectServices),
   db.select().from(appSettings),
   db.select({ status: educationMilestones.status }).from(educationMilestones),
   db.select({ id: projects.id, title: projects.title, status: projects.status, techStack: projects.techStack, startDate: projects.startDate, visible: projects.visible }).from(projects),
   db.select().from(messages).orderBy(desc(messages.createdAt)).limit(5),
-  db.select({ dueDate: interactions.dueDate }).from(interactions).where(and(eq(interactions.done, false), isNotNull(interactions.dueDate))),
-  db.select({ name: projectServices.name, renewalDate: projectServices.renewalDate })
-    .from(projectServices)
-    .where(and(eq(projectServices.category, 'domain'), eq(projectServices.active, true), isNotNull(projectServices.renewalDate))),
+  // No lanza: lo que no se pudo leer viene nombrado en `fallas`.
+  leerFilas(),
 ])
 
-const overduePend = pendientesRows.filter((p) => p.dueDate && new Date(p.dueDate).getTime() < Date.now()).length
-const upcomingPend = pendientesRows.length - overduePend
+// Lo que está por vencer sale de las mismas reglas que /admin/vencimientos: si
+// el resumen y la página contaran distinto, habría que abrir los dos para saber
+// a cuál creerle.
+const ahora = Date.now()
+const tablero = armar(vencimientos.filas, ahora)
+const atender = porAtender(tablero.vencimientos, ahora)
+const apremian = atender.filter((x) => x.estado !== 'soon').length
 
-// Alertas de vencimiento de dominio (≤30d o vencidos)
-const domainAlerts = domainRows
-  .map((d) => ({ name: d.name, date: d.renewalDate!, state: domainAlertState(d.renewalDate), days: Math.round(daysUntil(d.renewalDate!)) }))
-  .filter((d) => d.state && d.state !== 'ok')
-  .sort((a, b) => a.date.getTime() - b.date.getTime())
-const domainOverdue = domainAlerts.filter((d) => d.state === 'overdue').length
-const domainSoon = domainAlerts.length - domainOverdue
+const seguimientos = vencimientos.filas.seguimientos
+const overduePend = seguimientos.filter((p) => diasHasta(p.vence!.getTime(), ahora) < 0).length
+const upcomingPend = seguimientos.length - overduePend
 
 const totalProjects = visibleProjectsCount[0]?.c ?? 0
 const unreadMessages = unreadCount[0]?.c ?? 0
@@ -96,11 +100,10 @@ const { total: costoMensualUSD } = monthlyCostUSD(serviceRows as ServiceLike[], 
 const costoAnualUSD = costoMensualUSD * 12
 const margenEstimado = cobrado - costoAnualUSD
 
-const renewSoon = serviceRows.filter((s) => {
-  if (!s.active || !s.renewalDate) return false
-  const days = (new Date(s.renewalDate).getTime() - Date.now()) / 86_400_000
-  return days <= 30
-}).length
+const seRenueva = (tipo: string) => tipo === 'dominio' || tipo === 'servicio' || tipo === 'llave'
+const renewSoon = tablero.vencimientos.filter((v) => seRenueva(v.tipo) && (diasDe(v, ahora) ?? Infinity) <= 30).length
+// Lo mensual que se cobra solo siempre está a menos de 30 días: no es una alarma.
+const renewPide = atender.some((x) => seRenueva(x.v.tipo))
 
 // P&L por proyecto
 const finByProject = new Map<number, FinanceLike[]>()
@@ -137,21 +140,24 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
     <span class="h-px flex-1 bg-white/5"></span>
   </div>
 
-  {(domainAlerts.length > 0 || overduePend > 0 || upcomingPend > 0 || unreadMessages > 0) && (
+  {(atender.length > 0 || vencimientos.fallas.length > 0 || overduePend > 0 || upcomingPend > 0 || unreadMessages > 0) && (
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-3 mb-4">
-      {domainAlerts.length > 0 && (
-        <a href="/admin/domains" class={`flex items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 transition-colors ${domainOverdue > 0 ? 'border-ember/30 bg-ember/[.07] hover:bg-ember/[.12]' : 'border-violet/25 bg-violet/[.06] hover:bg-violet/[.1]'}`}>
+      {(atender.length > 0 || vencimientos.fallas.length > 0) && (
+        <a href="/admin/vencimientos" class={`flex items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 transition-colors ${apremian > 0 ? 'border-ember/30 bg-ember/[.07] hover:bg-ember/[.12]' : 'border-violet/25 bg-violet/[.06] hover:bg-violet/[.1]'}`}>
           <div class="flex items-center gap-3 min-w-0">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={`shrink-0 ${domainOverdue > 0 ? 'text-ember' : 'text-violet'}`}><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class={`shrink-0 ${apremian > 0 ? 'text-ember' : 'text-violet'}`}><path d={atender[0] ? ICONO_TIPO[atender[0].v.tipo] : 'M12 3l10 18H2z M12 10v5 M12 18v.01'} /></svg>
             <div class="text-[13px] text-ink-100 min-w-0">
-              {domainOverdue > 0 && <span class="text-ember font-medium">{domainOverdue} dominio{domainOverdue === 1 ? '' : 's'} vencido{domainOverdue === 1 ? '' : 's'}</span>}
-              {domainOverdue > 0 && domainSoon > 0 && <span class="text-ink-400"> · </span>}
-              {domainSoon > 0 && <span class="text-violet">{domainSoon} por vencer ≤30d</span>}
-              <span class="text-ink-400 hidden sm:inline"> - </span>
-              <span class="text-ink-300 hidden sm:inline">{domainAlerts[0].name} {domainAlerts[0].state === 'overdue' ? `(vencido)` : `(${domainAlerts[0].days}d)`}</span>
+              {atender.length > 0 ? (
+                <Fragment>
+                  <span class={`font-medium ${apremian > 0 ? 'text-ember' : 'text-violet'}`}>{atender.length} por atender</span>
+                  <span>{` · ${atender[0]!.v.nombre}: ${situacion(atender[0]!.v, atender[0]!.dias, ahora)}`}</span>
+                </Fragment>
+              ) : (
+                <span>No se pudieron revisar todos los vencimientos.</span>
+              )}
             </div>
           </div>
-          <span class={`text-[11px] font-mono shrink-0 ${domainOverdue > 0 ? 'text-ember' : 'text-violet'}`}>Dominios →</span>
+          <span class={`text-[11px] font-mono shrink-0 ${apremian > 0 ? 'text-ember' : 'text-violet'}`}>Vencimientos →</span>
         </a>
       )}
       {(overduePend > 0 || upcomingPend > 0) && (
@@ -232,10 +238,10 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
       <div class={`mt-2 text-2xl font-medium tracking-tight ${margenEstimado >= 0 ? 'text-lime' : 'text-ember'}`}>{fmtUSD(margenEstimado)}</div>
       <div class="mt-1 text-[10px] font-mono text-ink-300">cobrado − costo anual</div>
     </div>
-    <a href="/admin/costs" class="rounded-2xl glass p-5 hover:bg-white/[.03] transition-colors">
+    <a href="/admin/vencimientos" class="rounded-2xl glass p-5 hover:bg-white/[.03] transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Renovaciones ≤30d</div>
-      <div class={`mt-2 text-2xl font-medium tracking-tight ${renewSoon > 0 ? 'text-ember' : 'text-ink-50'}`}>{renewSoon}</div>
-      <div class="mt-1 text-[10px] font-mono text-cyan">ver costos →</div>
+      <div class={`mt-2 text-2xl font-medium tracking-tight ${renewPide ? 'text-ember' : 'text-ink-50'}`}>{renewSoon}</div>
+      <div class="mt-1 text-[10px] font-mono text-cyan">ver vencimientos →</div>
     </a>
   </div>
 

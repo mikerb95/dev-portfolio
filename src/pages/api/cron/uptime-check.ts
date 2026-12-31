@@ -186,11 +186,11 @@ async function notify(events: Event[]) {
           ? `⚠ Alerta de certificados SSL`
           : `⏱ ${crons.length} tarea${crons.length === 1 ? '' : 's'} programada${crons.length === 1 ? '' : 's'} en silencio`
 
-  // Un silencio de cron se investiga en la bitácora, no en el panel de monitores;
-  // y un certificado, en la página que explica qué hacer con él.
+  // Un silencio de cron se investiga en la bitácora y un certificado por vencer
+  // en Vencimientos, que dice qué hacer. El resto, en el panel de monitores.
   const soloCrons = crons.length === events.length
-  const soloSsl = ssls.length === events.length
-  const panel = `${SITE_URL}${soloCrons ? '/automatizaciones' : soloSsl ? '/admin/vencimientos' : '/admin/monitors'}`
+  const soloCertificados = ssls.length === events.length
+  const panel = `${SITE_URL}${soloCrons ? '/automatizaciones' : soloCertificados ? '/admin/vencimientos' : '/admin/monitors'}`
 
   const text = `${subject}\n\n${lines.join('\n')}\n\nPanel: ${panel}`
   const html = `<h2 style="font-family:system-ui">Estado de servicios</h2><ul style="font-family:system-ui;font-size:14px">${lines

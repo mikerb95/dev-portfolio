@@ -1,0 +1,199 @@
+---
+// El Horizonte: cada vencimiento avanza hacia hoy por el carril de su proyecto.
+//
+// El servidor pinta el estado de hoy completo, con las mismas funciones que
+// usa el navegador para moverlo. Sin JavaScript queda una foto exacta y con
+// todos los avisos que vienen escritos en el celular.
+import IconoVz from './IconoVz.astro'
+import { diaDeInstante } from '../../lib/fecha-co'
+import { jsonEnScript } from '../../lib/json-script'
+import { textoAviso } from '../../lib/vencimientos/avisos'
+import { acomodar, altoCarril, anillo, filas, nivelesDe, posicion } from '../../lib/vencimientos/horizonte'
+import { ICONO, ICONO_TIPO } from '../../lib/vencimientos/iconos'
+import { diasDe, estadoDe, umbralDe } from '../../lib/vencimientos/reglas'
+import { contarEstados, simular, venceEn } from '../../lib/vencimientos/simulacion'
+import { diaDeSemana, fechaDeDia, NOMBRE_ESTADO, situacion } from '../../lib/vencimientos/textos'
+import type { Tablero } from '../../lib/vencimientos/armar'
+import type { Estado, Marcas } from '../../lib/vencimientos/tipos'
+
+interface Props {
+  tablero: Tablero
+  marcas: Marcas
+  ahora: number
+}
+const { tablero, marcas, ahora } = Astro.props
+const { vencimientos: vs, carriles } = tablero
+
+const DIA = 86_400_000
+/** Hasta dónde se puede adelantar: cubre dos vueltas de un certificado y tres cobros mensuales. */
+const RANGO = 120
+const hoy = diaDeInstante(ahora)
+
+// Separación mínima entre dos marcas de la misma fila, como fracción del carril
+// en escritorio. El navegador la recalcula con el ancho de verdad.
+const SEPARACION = 0.048
+
+const xDe = (v: (typeof vs)[number], d = 0, falla = false) => {
+  const vence = venceEn(v, hoy, hoy + d, falla)
+  return posicion(vence == null ? 0 : vence - hoy - d)
+}
+
+const filasCarril = carriles.map((c) => {
+  const suyos = vs.filter((v) => v.carril === c.clave).sort((a, b) => xDe(a) - xDe(b))
+  const enDia = (d: number, falla: boolean) => suyos.map((v) => ({ clave: v.clave, x: xDe(v, d, falla) }))
+  const cuantas = (d: number, falla: boolean) => nivelesDe(filas(enDia(d, falla), SEPARACION))
+  // El alto queda fijo desde el principio: si cambiara al mover el tiempo, los
+  // demás carriles saltarían bajo el cursor.
+  let peor = 1
+  for (const falla of [false, true]) for (let d = 0; d <= RANGO; d += 3) peor = Math.max(peor, cuantas(d, falla))
+  const alto = altoCarril(cuantas(0, false), peor)
+  const y = acomodar(enDia(0, false), SEPARACION, alto)
+  return { ...c, alto, suyos: suyos.map((v) => ({ v, x: xDe(v), y: y.get(v.clave) ?? 0, estado: estadoDe(v, ahora) ?? 'ok', dias: diasDe(v, ahora) })) }
+})
+
+const conteo = contarEstados(vs, ahora)
+const ESTADOS: Estado[] = ['overdue', 'critical', 'soon', 'ok']
+
+const ESCALA = [
+  { d: 0, texto: 'Hoy' },
+  { d: 7, texto: '7 días' },
+  { d: 30, texto: '30 días' },
+  { d: 90, texto: '3 meses' },
+  { d: 365, texto: '1 año' },
+]
+
+const avisos = simular(vs, marcas, ahora, RANGO).flatMap((s) =>
+  s.avisos.map((a) => ({ dia: s.dia, estado: a.estado, texto: textoAviso(a, ahora + s.dia * DIA) }))
+)
+const meses = Array.from({ length: RANGO + 1 }, (_, d) => d).filter((d) => d > 3 && d < RANGO - 3 && new Date((hoy + d) * DIA).getUTCDate() === 1)
+
+/** Qué parte del día va en Colombia, para la cuenta de luz de la línea de hoy. */
+const fraccion = (((ahora - 5 * 3_600_000) % DIA) / DIA).toFixed(4)
+const datos = { ahora, rango: RANGO, marcas, vs, carriles }
+---
+
+<section class="vz-tarjeta hz rounded-2xl glass p-4 md:p-5" data-horizonte aria-labelledby="hz-titulo">
+  <div class="hz-cab">
+    <div class="min-w-0">
+      <h2 id="hz-titulo" class="text-[15px] font-medium text-ink-50">Horizonte</h2>
+      <p class="mt-0.5 text-[12px] text-ink-200">Todo lo que vence, acercándose a hoy. Mueve el tiempo y mira qué pasa.</p>
+    </div>
+    <ul class="hz-conteo" aria-label="Cuántos hay en cada estado">
+      {
+        ESTADOS.map((e) => (
+          <li>
+            <button type="button" class="hz-estado" data-estado={e} data-resaltar={e} data-ficha="estado" data-ficha-id={e} aria-pressed="false">
+              <i class="hz-muestra" aria-hidden="true" />
+              <b data-n={e}>{conteo[e]}</b>
+              <span>{NOMBRE_ESTADO[e]}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="hz-cuerpo">
+    <div class="hz-mapa" data-mapa>
+      <div class="hz-escala">
+        <button type="button" class="hz-hito" data-l="pasado" style={`--x:${posicion(-30)}`} data-ficha="escala" data-ficha-id="pasado"><span>Vencido</span></button>
+        {
+          ESCALA.map((h) => (
+            <button type="button" class="hz-hito" data-l={h.d} style={`--x:${posicion(h.d)}`} data-ficha="escala" data-ficha-id={String(h.d)}>
+              <span data-rotulo={h.d === 0 ? 'hoy' : undefined}>{h.texto}</span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="hz-fondo" aria-hidden="true">
+        <div class="hz-zona" data-z="pasado" style={`--a:0;--b:${posicion(0)}`}></div>
+        <div class="hz-zona" data-z="critico" style={`--a:${posicion(0)};--b:${posicion(7)}`}></div>
+        <div class="hz-zona" data-z="pronto" style={`--a:${posicion(7)};--b:${posicion(30)}`}></div>
+        {ESCALA.map((h) => <div class="hz-linea" data-l={h.d} style={`--x:${posicion(h.d)}`} />)}
+        <div class="hz-dia" data-cuenta style={`--x:${posicion(0)};--fraccion:${fraccion}`}></div>
+      </div>
+
+      {
+        filasCarril.map((c) => (
+          <div class="hz-carril" data-carril={c.clave} style={`--alto:${c.alto}`}>
+            <button type="button" class="hz-nombre" data-ficha="carril" data-ficha-id={c.clave}>
+              <span class="hz-latido" data-pulso={c.pulso ?? 'nada'} aria-hidden="true" />
+              <span class="hz-rotulo">{c.titulo}</span>
+            </button>
+            <div class="hz-pista" data-pista-carril={c.clave}>
+              <div class="hz-corriente" aria-hidden="true" />
+              {c.suyos.map((m, i) => (
+                <button
+                  type="button"
+                  class="hz-marca"
+                  data-clave={m.v.clave}
+                  data-tipo={m.v.tipo}
+                  data-estado={m.estado}
+                  data-auto={m.v.auto ? '' : undefined}
+                  data-salud={m.v.salud}
+                  data-ficha="vencimiento"
+                  data-ficha-id={m.v.clave}
+                  style={`--x:${m.x.toFixed(4)};--y:${m.y}px;--i:${i}`}
+                  aria-label={`${m.v.nombre}: ${situacion(m.v, m.dias, ahora)}`}
+                >
+                  <span class="hz-cuerpo-marca">
+                    <svg class="hz-anillo" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="15.5" class="hz-anillo-base" />
+                      <circle cx="18" cy="18" r="15.5" pathLength="100" class="hz-anillo-resto" stroke-dasharray={`${anillo(m.dias == null ? 1 : m.dias / Math.max(1, umbralDe(m.v).pronto))} 100`} />
+                    </svg>
+                    <span class="hz-disco"><IconoVz d={ICONO_TIPO[m.v.tipo]} t={14} ancho={1.9} /></span>
+                    {m.v.auto && <span class="hz-orbita" aria-hidden="true" />}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+
+    <aside class="hz-celular" data-celular aria-label="Avisos que llegarán al celular">
+      <button type="button" class="hz-celular-info" data-ficha="celular" aria-label="Cómo llegan los avisos"></button>
+      <div class="hz-isla" aria-hidden="true"></div>
+      <p class="hz-pantalla-dia" data-pantalla-dia>{diaDeSemana(hoy)}, {fechaDeDia(hoy, hoy)}</p>
+      <p class="hz-pantalla-hora" aria-hidden="true">8:00</p>
+      <p class="hz-pantalla-nota" data-pantalla-nota>{avisos.length ? 'Lo que viene' : 'Sin avisos en los próximos 4 meses'}</p>
+      <ol class="hz-avisos" data-avisos>
+        {
+          avisos.slice(0, 3).map((a) => (
+            <li class="hz-aviso" data-estado={a.estado} data-futuro>
+              <span class="hz-aviso-dia">{a.dia === 0 ? 'Próximo chequeo' : fechaDeDia(hoy + a.dia, hoy)}</span>
+              <span class="hz-aviso-texto">{a.texto}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </aside>
+  </div>
+
+  <div class="hz-tiempo">
+    <button type="button" class="hz-play" data-play data-ficha="tiempo" data-ficha-hover aria-label="Adelantar el tiempo solo">
+      <IconoVz d={ICONO.play} t={15} class="ver-play" /><IconoVz d={ICONO.pausa} t={15} class="ver-pausa" />
+    </button>
+    <div class="hz-cinta" data-cinta>
+      <div class="hz-tallos" aria-hidden="true" data-tallos>
+        {avisos.map((a) => <i style={`--d:${(a.dia / RANGO).toFixed(4)}`} data-estado={a.estado} data-dia={a.dia} />)}
+      </div>
+      <input type="range" min="0" max={RANGO} step="1" value="0" data-dia-rango aria-label="Adelantar el tiempo, en días" aria-valuetext="Hoy" />
+      <div class="hz-meses" aria-hidden="true">
+        <span style="--d:0">Hoy</span>
+        {meses.map((d) => <span style={`--d:${(d / RANGO).toFixed(4)}`}>{fechaDeDia(hoy + d, hoy).split(' ')[1]}</span>)}
+      </div>
+      <div class="hz-globo" data-globo hidden></div>
+    </div>
+    <label class="hz-falla" data-ficha="falla" data-ficha-hover>
+      <input type="checkbox" role="switch" data-falla />
+      <span class="hz-interruptor" aria-hidden="true"></span>
+      <span>Si falla la renovación</span>
+    </label>
+    <button type="button" class="hz-volver" data-volver disabled>
+      <IconoVz d={ICONO.volver} t={13} /> Volver a hoy
+    </button>
+  </div>
+  <script is:inline type="application/json" id="hz-datos" set:html={jsonEnScript(datos)}></script>
+</section>

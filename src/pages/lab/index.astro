@@ -4,6 +4,8 @@ import { db } from '../../db'
 import { ciRuns, labExperiments, loadTestRuns, payments, paymentEvents, securityFindings } from '../../db/schema'
 import { desc, gte, sql } from 'drizzle-orm'
 import { getDictionary, getLocaleFromUrl, interpolate, localizedHref } from '../../i18n'
+import AyudaPublica from '../../components/ayuda/AyudaPublica.astro'
+import PistaLab from '../../components/ayuda/PistaLab.astro'
 import BancoEnsayo from '../../components/lab/BancoEnsayo.astro'
 import PistaPipeline, { type FilaPista } from '../../components/lab/PistaPipeline.astro'
 import CicloHallazgos from '../../components/lab/CicloHallazgos.astro'
@@ -229,8 +231,9 @@ const upcoming = [
         <p class="text-[13px] text-ink-300 max-w-xl leading-relaxed" data-hero-sigue>
           {lb.experiments.body}
         </p>
+        <div class="mt-7" data-hero-sigue><AyudaPublica /></div>
       </div>
-      <div class="lb-hero-pieza" data-hero-pieza>
+      <div class="lb-hero-pieza" data-hero-pieza data-ayuda="banco">
         <BancoEnsayo corridas={corridas} />
       </div>
     </header>
@@ -238,32 +241,32 @@ const upcoming = [
     <!-- KPIs: una sola franja de lecturas, como la cara de un instrumento. Sin
          entrada escalonada: las celdas escondidas dejarían ver la franja vacía,
          y el odómetro ya es la entrada. -->
-    <dl class="lb-kpis mb-20" style={`--kpis: ${lastMutation ? 5 : 4}`}>
+    <dl class="lb-kpis mb-20" data-ayuda="cifras" style={`--kpis: ${lastMutation ? 5 : 4}`}>
       <div class="lb-kpi">
-        <dt class="lb-kpi-rot">{lb.kpi.pipelines}</dt>
+        <dt class="lb-kpi-rot"><PistaLab id="pipelines">{lb.kpi.pipelines}</PistaLab></dt>
         <dd class={`lb-kpi-valor ${successRate30 !== null && successRate30 >= 90 ? 'text-lime' : 'text-ember'}`} data-odometro data-odometro-inicio="top bottom">
           {successRate30 === null ? '-' : `${successRate30}%`}
         </dd>
       </div>
       <div class="lb-kpi">
-        <dt class="lb-kpi-rot">{lb.kpi.coverage}</dt>
+        <dt class="lb-kpi-rot"><PistaLab id="cobertura">{lb.kpi.coverage}</PistaLab></dt>
         <dd class="lb-kpi-valor text-ink-50" data-odometro data-odometro-inicio="top bottom">
           {lastCoverage === null ? '-' : `${Math.round(lastCoverage * 10) / 10}%`}
         </dd>
       </div>
       <div class="lb-kpi">
-        <dt class="lb-kpi-rot">{lb.kpi.experiments}</dt>
+        <dt class="lb-kpi-rot"><PistaLab id="experimentos">{lb.kpi.experiments}</PistaLab></dt>
         <dd class={`lb-kpi-valor ${expAgg.total > 0 && expAgg.ok === expAgg.total ? 'text-lime' : 'text-ink-50'}`} data-odometro data-odometro-inicio="top bottom">
           {expAgg.ok}/{expAgg.total}
         </dd>
       </div>
       <div class="lb-kpi">
-        <dt class="lb-kpi-rot">{lb.kpi.absorbed}</dt>
+        <dt class="lb-kpi-rot"><PistaLab id="absorbidos">{lb.kpi.absorbed}</PistaLab></dt>
         <dd class="lb-kpi-valor text-cyan" data-odometro data-odometro-inicio="top bottom">{absorbed}</dd>
       </div>
       {lastMutation && (
-        <div class="lb-kpi" title={lb.kpi.mutationTitle}>
-          <dt class="lb-kpi-rot">{lb.kpi.mutationScore}</dt>
+        <div class="lb-kpi">
+          <dt class="lb-kpi-rot"><PistaLab id="mutacion" datos={{ pct: lastMutation.mutationScore }}>{lb.kpi.mutationScore}</PistaLab></dt>
           <dd class={`lb-kpi-valor ${lastMutation.mutationScore! >= 80 ? 'text-lime' : lastMutation.mutationScore! >= 60 ? 'text-cyan' : 'text-ember'}`} data-odometro data-odometro-inicio="top bottom">
             {Math.round(lastMutation.mutationScore! * 10) / 10}%
           </dd>
@@ -272,7 +275,7 @@ const upcoming = [
     </dl>
 
     <!-- Pipeline CI/CD -->
-    <section class="mb-16">
+    <section class="mb-16" data-ayuda="pipeline">
       <div class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-3">
         <span class="w-1.5 h-1.5 rounded-full bg-ink-400"></span>
         <span>{lb.pipeline.heading}</span>
@@ -291,14 +294,14 @@ const upcoming = [
 
     <!-- Seguridad & accesibilidad -->
     {hasFindings && (
-      <section class="mb-16">
+      <section class="mb-16" data-ayuda="hallazgos">
         <div class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-3">
           <span class="w-1.5 h-1.5 rounded-full bg-ink-400"></span>
           <span>{lb.findings.heading}</span>
         </div>
         <p class="text-[13px] text-ink-200 max-w-2xl leading-relaxed mb-6">
           {lb.findings.bodyPre} <span class="text-ink-50">{lb.findings.resolvedWord}</span>{' '}
-          {lb.findings.bodyMid} <span class="text-ink-50">{lb.findings.acceptedWord}</span>.
+          {lb.findings.bodyMid} <PistaLab id="aceptado" class="text-ink-50">{lb.findings.acceptedWord}</PistaLab>.
         </p>
         <CicloHallazgos conteo={{ open: Number(findingsAgg.open), resolved: Number(findingsAgg.resolved), accepted: Number(findingsAgg.accepted) }} />
       </section>
@@ -306,7 +309,7 @@ const upcoming = [
 
     <!-- Load testing -->
     {lastLoad && (
-      <section class="mb-16">
+      <section class="mb-16" data-ayuda="carga">
         <div class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-3">
           <span class="w-1.5 h-1.5 rounded-full bg-ink-400"></span>
           <span>{lb.load.heading}</span>
@@ -323,19 +326,19 @@ const upcoming = [
             </dd>
           </div>
           <div class="lb-kpi">
-            <dt class="lb-kpi-rot">{lb.load.breaking}</dt>
+            <dt class="lb-kpi-rot"><PistaLab id="quiebre">{lb.load.breaking}</PistaLab></dt>
             <dd class="lb-kpi-valor lb-kpi-sm text-ember" data-odometro>
               {lastLoad.breakingPointRps === null ? lb.load.noBreak : `${Math.round(lastLoad.breakingPointRps)}/s`}
             </dd>
           </div>
           <div class="lb-kpi">
-            <dt class="lb-kpi-rot">{lb.load.recovery}</dt>
+            <dt class="lb-kpi-rot"><PistaLab id="recuperacion">{lb.load.recovery}</PistaLab></dt>
             <dd class="lb-kpi-valor lb-kpi-sm text-ink-50" data-odometro>
               {lastLoad.recoveredAfterS === null ? lb.load.noRecovery : `${lastLoad.recoveredAfterS}s`}
             </dd>
           </div>
           <div class="lb-kpi">
-            <dt class="lb-kpi-rot">{lb.load.p95}</dt>
+            <dt class="lb-kpi-rot"><PistaLab id="p95" datos={{ ms: lastLoad.p95 }}>{lb.load.p95}</PistaLab></dt>
             <dd class="lb-kpi-valor lb-kpi-sm text-ink-50" data-odometro>
               {lastLoad.p95 === null ? '-' : lastLoad.p95 >= 1000 ? `${(lastLoad.p95 / 1000).toFixed(1)}s` : `${Math.round(lastLoad.p95)}ms`}
             </dd>
@@ -345,7 +348,7 @@ const upcoming = [
     )}
 
     <!-- Pasarela sandbox -->
-    <section class="mb-16">
+    <section class="mb-16" data-ayuda="pasarela">
       <div class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-3">
         <span class="w-1.5 h-1.5 rounded-full bg-ink-400"></span>
         <span>{lb.gateway.heading}</span>
@@ -361,12 +364,12 @@ const upcoming = [
           <dd class="lb-kpi-valor lb-kpi-sm text-ink-50" data-odometro>{payAgg.total}</dd>
         </div>
         {[
-          { n: evtAgg.duplicates, rot: lb.gateway.duplicates, defensa: `2 · ${mo.banco.guardas.visto}` },
-          { n: evtAgg.outOfOrder, rot: lb.gateway.outOfOrder, defensa: `3 · ${mo.banco.guardas.legal}` },
-          { n: evtAgg.mismatches, rot: lb.gateway.mismatches, defensa: mo.pasarela.montos },
+          { n: evtAgg.duplicates, ficha: 'repetidos', rot: lb.gateway.duplicates, defensa: `2 · ${mo.banco.guardas.visto}` },
+          { n: evtAgg.outOfOrder, ficha: 'desorden', rot: lb.gateway.outOfOrder, defensa: `3 · ${mo.banco.guardas.legal}` },
+          { n: evtAgg.mismatches, ficha: 'montos', rot: lb.gateway.mismatches, defensa: mo.pasarela.montos },
         ].map((c) => (
           <div class="lb-kpi">
-            <dt class="lb-kpi-rot">{c.rot}</dt>
+            <dt class="lb-kpi-rot"><PistaLab id={c.ficha}>{c.rot}</PistaLab></dt>
             <dd class="lb-kpi-valor lb-kpi-sm text-lime" data-odometro>{c.n}</dd>
             <dd class="lb-defensa"><span aria-hidden="true"></span>{mo.pasarela.defensa} {c.defensa}</dd>
           </div>
@@ -375,7 +378,7 @@ const upcoming = [
     </section>
 
     <!-- Analizador de sitios -->
-    <section class="mb-16">
+    <section class="mb-16" data-ayuda="analizador">
       <div class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-3">
         <span class="w-1.5 h-1.5 rounded-full bg-ink-400"></span>
         <span>{lb.siteCheck.heading}</span>

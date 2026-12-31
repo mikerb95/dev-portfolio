@@ -11,6 +11,7 @@ export function contextoPortal(l: Pick<App.Locals, 'portal' | 'portalDemo' | 'po
   const prestada = demo || impersonatedBy !== null
   return {
     superficie: 'portal',
+    idioma: 'es',
     // Al mirar como cliente, el avance no puede quedar a nombre del cliente.
     usuario: demo ? 'demo' : impersonatedBy !== null ? 'vista' : String(user.id),
     rol: user.role,
@@ -22,6 +23,7 @@ export function contextoPortal(l: Pick<App.Locals, 'portal' | 'portalDemo' | 'po
 /** Las pantallas sin sesión (invitación, recuperar contraseña): solo fichas. */
 export const CONTEXTO_ACCESO: ContextoAyuda = {
   superficie: 'portal',
+  idioma: 'es',
   usuario: 'acceso',
   rol: 'member',
   soloLectura: true,

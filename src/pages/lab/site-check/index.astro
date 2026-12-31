@@ -3,6 +3,10 @@
 export const prerender = true
 
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import AyudaPublica from '../../../components/ayuda/AyudaPublica.astro'
+import PistaLab from '../../../components/ayuda/PistaLab.astro'
+import { LAB_EN } from '../../../data/ayuda/lab-en'
+import { LAB_ES } from '../../../data/ayuda/lab-es'
 import { getDictionary, getLocaleFromUrl, localizedHref } from '../../../i18n'
 import { jsonEnScript } from '../../../lib/json-script'
 
@@ -10,6 +14,9 @@ const locale = getLocaleFromUrl(Astro.url.pathname)
 const t = getDictionary(locale)
 const sc = t.siteCheck
 const L = (path: string) => localizedHref(path, locale)
+
+// Las doce pruebas con el nombre que les da su ficha: el que entiende cualquiera.
+const PRUEBAS = Object.entries((locale === 'en' ? LAB_EN : LAB_ES).pistas.pruebas)
 ---
 
 <BaseLayout temaClaro title={sc.title} description={sc.description}>
@@ -35,53 +42,10 @@ const L = (path: string) => localizedHref(path, locale)
       <p class="text-[12px] font-mono text-ink-300 mt-4">
         {sc.disclaimer}
       </p>
-      <button
-        id="how-it-works-btn"
-        type="button"
-        class="inline-flex items-center gap-2 mt-6 text-[12px] font-mono uppercase tracking-[.12em] text-ink-200 border border-white/10 rounded-full px-4 py-2 hover:text-cyan hover:border-cyan/30 transition-colors"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
-        {sc.howItWorks}
-      </button>
+      <AyudaPublica class="mt-6" />
     </header>
 
-    <dialog id="how-it-works-modal" class="how-it-works-modal">
-      <div class="rounded-2xl glass p-0 max-w-2xl w-full max-h-[85vh] overflow-y-auto">
-        <div class="flex items-center gap-3 px-6 py-5 border-b border-white/10 sticky top-0 bg-ink-900/95 backdrop-blur">
-          <h2 class="text-[15px] font-medium text-ink-50">{sc.modalTitle}</h2>
-          <button id="how-it-works-close" type="button" aria-label={sc.close} class="ml-auto text-ink-300 hover:text-ink-50 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
-        </div>
-
-        <div class="px-6 py-6 space-y-8 text-[13px] text-ink-100 leading-relaxed">
-
-          <section>
-            <div class="text-[11px] font-mono uppercase tracking-[.15em] text-ink-300 mb-3">{sc.stepsHeading}</div>
-            <ol class="space-y-2 list-decimal list-inside marker:text-cyan marker:font-mono">
-              {sc.steps.map((step) => <li set:html={step} />)}
-            </ol>
-          </section>
-
-          <section>
-            <div class="text-[11px] font-mono uppercase tracking-[.15em] text-ink-300 mb-3">{sc.testsHeading}</div>
-            <ul class="space-y-2">
-              {sc.tests.map((test) => <li set:html={test} />)}
-            </ul>
-          </section>
-
-          <section>
-            <div class="text-[11px] font-mono uppercase tracking-[.15em] text-ink-300 mb-3">{sc.technicalHeading}</div>
-            <ul class="space-y-2">
-              {sc.technical.map((item) => <li set:html={item} />)}
-            </ul>
-          </section>
-
-        </div>
-      </div>
-    </dialog>
-
-    <form id="site-check-form" class="rounded-2xl glass p-5 flex flex-col sm:flex-row gap-3 mb-10">
+    <form id="site-check-form" class="rounded-2xl glass p-5 flex flex-col sm:flex-row gap-3 mb-5">
       <input
         id="site-check-input"
         type="text"
@@ -89,6 +53,7 @@ const L = (path: string) => localizedHref(path, locale)
         autocomplete="off"
         spellcheck="false"
         placeholder={sc.inputPlaceholder}
+        aria-label={sc.inputLabel}
         required
         class="flex-1 bg-transparent border border-white/10 rounded-xl px-4 py-3 text-[14px] text-ink-50 placeholder:text-ink-400 focus:outline-none focus:border-cyan/50 transition-colors"
       />
@@ -101,9 +66,49 @@ const L = (path: string) => localizedHref(path, locale)
       </button>
     </form>
 
+    <p class="sc-promesas mb-10">
+      <PistaLab id="pasivo">{sc.promises.passive}</PistaLab>
+      <PistaLab id="efimero">{sc.promises.ephemeral}</PistaLab>
+      <PistaLab id="redes">{sc.promises.networks}</PistaLab>
+    </p>
+
+    <!-- Antes de analizar dice qué se va a revisar; después, cómo salió cada una. -->
+    <section class="mb-8" data-ayuda="pruebas">
+      <h2 class="text-[14px] font-medium text-ink-50 mb-4">{sc.testsHeading}</h2>
+      <ul class="sc-pruebas" id="site-check-tests">
+        {PRUEBAS.map(([id, p]) => (
+          <li class="sc-prueba" data-prueba={id}><i aria-hidden="true"></i><PistaLab id={`prueba-${id}`}>{p.titulo}</PistaLab><span class="sr-only" data-dice></span></li>
+        ))}
+      </ul>
+    </section>
+
     <div id="site-check-status" class="text-[13px] font-mono text-ink-300 mb-6"></div>
 
     <div id="site-check-results" class="grid md:grid-cols-2 gap-4"></div>
+
+    <details class="sc-dentro mt-14 max-w-3xl">
+      <summary>{sc.insideHeading}</summary>
+      <div class="mt-6 space-y-8 text-[13px] text-ink-100 leading-relaxed">
+        <section>
+          <h3 class="text-[13px] font-medium text-ink-50 mb-3">{sc.stepsHeading}</h3>
+          <ol class="space-y-2 list-decimal list-inside marker:text-cyan marker:font-mono">
+            {sc.steps.map((step) => <li set:html={step} />)}
+          </ol>
+        </section>
+        <section>
+          <h3 class="text-[13px] font-medium text-ink-50 mb-3">{sc.testsDetailHeading}</h3>
+          <ul class="space-y-2">
+            {sc.tests.map((test) => <li set:html={test} />)}
+          </ul>
+        </section>
+        <section>
+          <h3 class="text-[13px] font-medium text-ink-50 mb-3">{sc.technicalHeading}</h3>
+          <ul class="space-y-2">
+            {sc.technical.map((item) => <li set:html={item} />)}
+          </ul>
+        </section>
+      </div>
+    </details>
 
   </div>
 
@@ -118,42 +123,37 @@ const L = (path: string) => localizedHref(path, locale)
       errorPrefix: sc.errorPrefix,
       readError: sc.readError,
       networkError: sc.networkError,
+      verdicts: sc.verdicts,
     })}
   />
 </BaseLayout>
 
 <style>
-  .how-it-works-modal {
-    padding: 0;
-    border: none;
-    background: transparent;
-    max-width: min(42rem, calc(100vw - 2rem));
-    margin: auto;
+  .sc-pruebas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .sc-prueba {
+    display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px; border: 1px solid rgb(var(--rgb-luz) / .1); border-radius: 99px;
+    font-size: 13px; line-height: 1.35; color: var(--color-ink-100); transition: border-color .4s, background .4s;
   }
-  .how-it-works-modal::backdrop {
-    background: rgb(var(--rgb-pozo) / 0.75);
-    backdrop-filter: blur(4px);
-  }
-  .how-it-works-modal code {
-    background: rgb(var(--rgb-luz) / 0.06);
-    padding: 0.1rem 0.35rem;
-    border-radius: 0.35rem;
-  }
+  .sc-prueba i { width: 8px; height: 8px; border: 1.5px solid rgb(var(--rgb-luz) / .32); border-radius: 50%; transition: background .4s, border-color .4s; }
+  /* Mientras corre, el punto late: la respuesta de esa prueba no ha llegado. */
+  [data-corriendo] .sc-prueba:not([data-estado]) i { border-color: var(--color-cyan); animation: sc-late 1.1s ease-in-out infinite alternate; }
+  @keyframes sc-late { to { opacity: .25; } }
+  .sc-prueba[data-estado] { border-color: rgb(var(--sc) / .45); background: rgb(var(--sc) / .08); }
+  .sc-prueba[data-estado] i { border-color: transparent; background: rgb(var(--sc)); }
+  [data-estado='pass'] { --sc: var(--rgb-lima); }
+  [data-estado='warn'] { --sc: var(--rgb-ambar); }
+  [data-estado='fail'] { --sc: var(--rgb-ember); }
+  [data-estado='info'] { --sc: var(--rgb-cian); }
+  .sc-promesas { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--color-ink-200); }
+  .sc-dentro summary { cursor: pointer; font-size: 14px; color: var(--color-ink-50); }
+  .sc-dentro summary:hover { color: var(--color-cyan); }
+  .sc-dentro summary:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 4px; border-radius: 4px; }
+  .sc-dentro :global(code) { padding: .1rem .35rem; border-radius: .35rem; background: rgb(var(--rgb-luz) / .06); }
+  @media (prefers-reduced-motion: reduce) { .sc-prueba i { animation: none !important; } }
 </style>
 
 <script>
-  const howItWorksBtn = document.getElementById('how-it-works-btn') as HTMLButtonElement
-  const howItWorksModal = document.getElementById('how-it-works-modal') as HTMLDialogElement
-  const howItWorksClose = document.getElementById('how-it-works-close') as HTMLButtonElement
-
-  howItWorksBtn.addEventListener('click', () => howItWorksModal.showModal())
-  howItWorksClose.addEventListener('click', () => howItWorksModal.close())
-  howItWorksModal.addEventListener('click', (e) => {
-    if (e.target === howItWorksModal) howItWorksModal.close()
-  })
-</script>
-
-<script>
+  import { marcaPista } from '../../../lib/ayuda/marca'
   import { ECO_MAX, serializar } from '../../../lib/presentacion/eco'
 
   type DiagnosticStatus = 'pass' | 'warn' | 'fail' | 'info'
@@ -179,11 +179,22 @@ const L = (path: string) => localizedHref(path, locale)
   const resultsEl = document.getElementById('site-check-results') as HTMLDivElement
   // Textos ya resueltos por el servidor en el idioma de la página (mismo patrón
   // que el resto de scripts de cliente: no se importa el diccionario).
-  const L = JSON.parse(document.getElementById('site-check-i18n')!.textContent!) as Record<string, string>
+  const L = JSON.parse(document.getElementById('site-check-i18n')!.textContent!) as Record<string, string> & { verdicts: Record<DiagnosticStatus, string> }
+  const pruebas = new Map([...document.querySelectorAll<HTMLElement>('#site-check-tests [data-prueba]')].map((el) => [el.dataset.prueba!, el]))
+
+  /** Lo de antes ya no vale: las tarjetas y las doce pruebas vuelven a cero. */
+  function limpiar() {
+    resultsEl.innerHTML = ''
+    pruebas.forEach((el) => {
+      delete el.dataset.estado
+      delete el.querySelector<HTMLElement>('.pista')!.dataset.pistaDatos
+      el.querySelector('[data-dice]')!.textContent = ''
+    })
+  }
 
   const STATUS_STYLE: Record<DiagnosticStatus, { dot: string; text: string }> = {
     pass: { dot: 'bg-lime', text: 'text-lime' },
-    warn: { dot: 'bg-amber-400', text: 'text-amber-400' },
+    warn: { dot: 'bg-[rgb(var(--rgb-ambar))]', text: 'text-amber-400' },
     fail: { dot: 'bg-ember', text: 'text-ember' },
     info: { dot: 'bg-cyan', text: 'text-cyan' },
   }
@@ -197,6 +208,14 @@ const L = (path: string) => localizedHref(path, locale)
   </svg>`
 
   function renderResult(r: DiagnosticResult) {
+    // Una prueba que esta página no conoce (llega por la red) sale sin ficha.
+    const prueba = pruebas.get(r.id)
+    if (prueba) {
+      const estado = STATUS_STYLE[r.status] ? r.status : 'info'
+      prueba.dataset.estado = estado
+      prueba.querySelector<HTMLElement>('.pista')!.dataset.pistaDatos = JSON.stringify({ estado })
+      prueba.querySelector('[data-dice]')!.textContent = `: ${L.verdicts[r.status] ?? ''}`
+    }
     const style = STATUS_STYLE[r.status] ?? STATUS_STYLE.info
     const card = document.createElement('div')
     card.className = 'rounded-2xl glass p-5'
@@ -204,7 +223,7 @@ const L = (path: string) => localizedHref(path, locale)
     card.innerHTML = `
       <div class="flex items-center gap-2 mb-2">
         <span class="w-1.5 h-1.5 rounded-full ${style.dot}"></span>
-        <h3 class="text-[13px] font-medium text-ink-50">${escapeHtml(r.label)}</h3>
+        <h3 class="text-[13px] font-medium text-ink-50">${prueba ? marcaPista(`prueba-${r.id}`, r.label, { estado: r.status }) : escapeHtml(r.label)}</h3>
         <span class="ml-auto font-mono text-[10px] text-ink-400">${r.ms}ms</span>
       </div>
       <p class="text-[13px] ${style.text} mb-2">${escapeHtml(r.summary)}</p>
@@ -236,7 +255,8 @@ const L = (path: string) => localizedHref(path, locale)
     if (!target) return
 
     submit.disabled = true
-    resultsEl.innerHTML = ''
+    limpiar()
+    form.parentElement!.setAttribute('data-corriendo', '')
     recibidos = []
     statusEl.textContent = L.analyzing
 
@@ -291,6 +311,7 @@ const L = (path: string) => localizedHref(path, locale)
       statusEl.textContent = L.networkError
     } finally {
       submit.disabled = false
+      form.parentElement!.removeAttribute('data-corriendo')
     }
   })
 
@@ -404,7 +425,7 @@ const L = (path: string) => localizedHref(path, locale)
       // selección y movería el cursor del que mire esto en su propio equipo.
       if (input.value !== valor) input.value = valor
       statusEl.textContent = recortar(e.texto, MAX_TEXTO)
-      resultsEl.innerHTML = ''
+      limpiar()
       const res = Array.isArray(e.res) ? e.res.slice(0, MAX_RES) : []
       for (const r of res) {
         const limpio = saneado(r)

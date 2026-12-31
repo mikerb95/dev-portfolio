@@ -35,8 +35,11 @@ const MENSUAL: Umbral = { pronto: 7, critico: 2, avisa: 'soon' }
 /** Y si además se renueva solo, avisar sería el mismo mensaje todos los meses. */
 const MENSUAL_SOLO: Umbral = { ...MENSUAL, avisa: null }
 
+/** Lo que se cobra "por uso" también llega una vez al mes, solo que con otro valor. */
+export const esMensual = (ciclo: Ciclo | null | undefined): boolean => ciclo === 'monthly' || ciclo === 'usage'
+
 export function umbralDe(v: Pick<Vencimiento, 'tipo' | 'ciclo' | 'auto'>): Umbral {
-  if (v.tipo === 'servicio' && v.ciclo === 'monthly') return v.auto ? MENSUAL_SOLO : MENSUAL
+  if (v.tipo === 'servicio' && esMensual(v.ciclo)) return v.auto ? MENSUAL_SOLO : MENSUAL
   return UMBRALES[v.tipo]
 }
 
@@ -78,7 +81,7 @@ export function gravedad(v: Vencimiento, estado: Estado): number {
 
 /** ¿Hay algo que Mike pueda hacer hoy? Un cobro mensual que pasa solo no pide nada. */
 export const pideAccion = (v: Vencimiento, estado: Estado | null): boolean =>
-  !!estado && estado !== 'ok' && !(v.tipo === 'servicio' && v.ciclo === 'monthly' && v.auto)
+  !!estado && estado !== 'ok' && !(v.tipo === 'servicio' && esMensual(v.ciclo) && v.auto)
 
 /** Lo que hay que atender, de lo más grave a lo menos; a igual gravedad, lo más próximo. */
 export function porAtender(vs: Vencimiento[], ahora: number): { v: Vencimiento; estado: Exclude<Estado, 'ok'>; dias: number | null }[] {
@@ -88,7 +91,8 @@ export function porAtender(vs: Vencimiento[], ahora: number): { v: Vencimiento; 
     .sort((a, b) => gravedad(b.v, b.estado) - gravedad(a.v, a.estado) || (a.dias ?? 0) - (b.dias ?? 0) || a.v.nombre.localeCompare(b.v.nombre, 'es'))
 }
 
-const MESES: Partial<Record<Ciclo, number>> = { monthly: 1, quarterly: 3, annual: 12 }
+/** Cada cuántos meses vuelve a cobrarse. */
+export const MESES: Partial<Record<Ciclo, number>> = { monthly: 1, usage: 1, quarterly: 3, annual: 12 }
 
 /** El mismo día, `meses` después. El 31 de enero más un mes es el 28 de febrero, no el 3 de marzo. */
 export function sumarMeses(dia: number, meses: number): number {

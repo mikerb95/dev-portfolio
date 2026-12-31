@@ -43,7 +43,7 @@ export type Vencimiento = {
   comprobada?: number | null
   /** Solo dominios: la fecha que había antes de que el registro la corrigiera. */
   antes?: number | null
-  /** Página del panel donde se atiende. */
+  /** Página del panel donde se atiende. Vacío: desde aquí no se puede abrir. */
   enlace: string
   /** Sitio que se puede abrir para comprobarlo. */
   sitio?: string | null

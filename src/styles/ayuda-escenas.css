@@ -8,6 +8,9 @@
   --cian: var(--color-cyan);
   --lima: var(--color-lime);
   --brasa: var(--color-ember);
+  /* Debajo de un texto o un visto: en tema claro la tinta es otra. */
+  --cian-relleno: var(--background-color-cyan);
+  --lima-relleno: var(--background-color-lime);
   --tinta: rgb(var(--rgb-tinta));
   --linea: rgb(var(--rgb-luz) / .16);
   --velo: rgb(var(--rgb-luz) / .05);
@@ -27,6 +30,7 @@
   .ae-parte, .ae-luz, .o1 .ae-bola, .o1 .ae-pista-sw, .ae-archivo, .ae-relleno, .ae-zona, .ae-flecha-sube, .ae-banda, .ae-lupa,
   .ae-fila, .ae-via-luz, .ae-hito circle, .ae-vuelo-luz, .ae-sobre, .ae-sobre-y, .ae-llega, .ae-campana, .badajo, .ae-numero, .ae-tarjeta,
   .ae-baja, .ae-flechas path, .corta, .fuera, .ae-corte, .ae-punto, .ae-fuerza, .arco, .ae-candado, .ae-aviso,
+  .ae-movil, .ae-lector, .ae-visor, .ae-cero, .ae-uno, .ae-pulso, .ae-cresta, .ae-insignia,
   .vp-luz, .vp-nodo, .vp-pagada, .vp-carril, .vp-no, .ve-hoja, .ve-guia, .ve-nota) {
   animation-duration: var(--t);
   animation-iteration-count: 2;
@@ -59,7 +63,7 @@
 }
 
 .ae-hecho { animation-name: ae-hecho; }
-.ae-hecho circle { fill: var(--lima); }
+.ae-hecho circle { fill: var(--lima-relleno); }
 .ae-hecho path { stroke: var(--sobre-acento); stroke-width: 2.2; stroke-dasharray: 1; animation-name: ae-hecho-v; }
 @keyframes ae-hecho { 0%, 66% { transform: scale(0); } 73% { transform: scale(1.18); } 78%, 100% { transform: scale(1); } }
 @keyframes ae-hecho-v { 0%, 70% { stroke-dashoffset: 1; } 80%, 100% { stroke-dashoffset: 0; } }
@@ -81,7 +85,7 @@
 
 /* ── Tocar ── */
 .ae-boton { animation-name: ae-boton; }
-.ae-boton rect { fill: var(--color-cyan); }
+.ae-boton rect { fill: var(--cian-relleno); }
 .ae-boton text { fill: var(--sobre-acento); }
 @keyframes ae-boton { 0%, 33% { transform: scale(1); } 37% { transform: scale(.95); } 44%, 100% { transform: scale(1); } }
 .ae-hilo { stroke: rgb(var(--rgb-cian-linea) / .5) !important; stroke-dasharray: 1; animation-name: ae-hilo; }
@@ -111,14 +115,14 @@
 
 /* ── Elegir ── */
 .ae-pista-sw { fill: rgb(var(--rgb-luz) / .16); }
-:is(.o0, .o1) .ae-pista-sw { fill: var(--cian); }
+:is(.o0, .o1) .ae-pista-sw { fill: var(--cian-relleno); }
 .ae-bola { fill: var(--color-ink-50); }
 :is(.o0, .o1) .ae-bola { fill: var(--sobre-acento); }
 .o1 .ae-caja { stroke: rgb(var(--rgb-cian-linea) / .5); }
 .o1 .ae-bola { animation-name: ae-bola; }
 .o1 .ae-pista-sw { animation-name: ae-sw; }
 @keyframes ae-bola { 0%, 36% { transform: translateX(-12px); fill: var(--color-ink-50); } 46%, 100% { transform: none; fill: var(--sobre-acento); } }
-@keyframes ae-sw { 0%, 36% { fill: rgb(var(--rgb-luz) / .16); } 46%, 100% { fill: var(--color-cyan); } }
+@keyframes ae-sw { 0%, 36% { fill: rgb(var(--rgb-luz) / .16); } 46%, 100% { fill: var(--cian-relleno); } }
 
 /* ── Subir ── */
 .ae-zona { fill: rgb(var(--rgb-cian) / .05); stroke: rgb(var(--rgb-cian-linea) / .6); stroke-width: 1.3; stroke-dasharray: 5 5; animation-name: ae-zona; }
@@ -208,7 +212,7 @@
 .ae-campana .badajo { animation-name: ae-badajo; }
 @keyframes ae-campana { 0%, 14% { transform: none; } 19% { transform: rotate(15deg); } 25% { transform: rotate(-13deg); } 31% { transform: rotate(9deg); } 37% { transform: rotate(-6deg); } 43% { transform: rotate(3deg); } 50%, 100% { transform: none; } }
 @keyframes ae-badajo { 0%, 14% { transform: none; } 20% { transform: translateX(-6px); } 26% { transform: translateX(6px); } 32% { transform: translateX(-4px); } 42%, 100% { transform: none; } }
-.ae-numero circle { fill: var(--color-cyan); }
+.ae-numero circle { fill: var(--cian-relleno); }
 .ae-numero text { fill: var(--sobre-acento); font-weight: 700; }
 .ae-numero { animation-name: ae-numero; }
 @keyframes ae-numero { 0%, 20% { transform: scale(0); } 28% { transform: scale(1.25); } 34%, 100% { transform: none; } }
@@ -259,6 +263,38 @@
 @keyframes ae-arco { 0%, 48% { transform: translateY(-6px); } 56%, 100% { transform: none; } }
 @keyframes ae-candado { 0%, 54% { transform: none; } 58% { transform: translateY(2px); } 64%, 100% { transform: none; } }
 
+/* ── Escanear y esperar ── */
+.ae-qr rect { fill: var(--color-ink-50); }
+.ae-qr.mini rect { fill: var(--cian); }
+.ae-visor { stroke: var(--cian) !important; stroke-width: 2.2 !important; animation-name: ae-visor; }
+@keyframes ae-visor { 0%, 12% { transform: scale(1.22); opacity: 0; } 26% { transform: scale(.96); opacity: 1; } 32%, 100% { transform: none; opacity: 1; } }
+.ae-lector { fill: var(--cian); opacity: 0; animation-name: ae-lector; }
+@keyframes ae-lector { 0%, 26% { transform: translateY(-26px); opacity: 0; } 30% { opacity: 1; } 44% { transform: translateY(26px); } 58% { transform: translateY(-26px); opacity: 1; } 62%, 100% { transform: translateY(-26px); opacity: 0; } }
+.ae-movil .cuerpo { fill: var(--color-ink-800); stroke: rgb(var(--rgb-luz) / .34); stroke-width: 1.6; }
+.ae-movil { animation-name: ae-movil; }
+@keyframes ae-movil { 0% { transform: translate(-10px, 8px) rotate(-6deg); } 24%, 100% { transform: none; } }
+.ae-escanear .ae-qr.mini { animation: ae-mini var(--t) 2 both; }
+@keyframes ae-mini { 0%, 42% { opacity: 0; } 54%, 100% { opacity: 1; } }
+.ae-cero text, .ae-uno text { font-size: 30px; font-weight: 600; fill: var(--cian); font-variant-numeric: tabular-nums; }
+.ae-cero { opacity: 0; animation-name: ae-cero; }
+.ae-uno { animation-name: ae-uno; }
+@keyframes ae-cero { 0%, 50% { opacity: 1; transform: none; } 56%, 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes ae-uno { 0%, 50% { opacity: 0; transform: translateY(14px); } 58%, 100% { opacity: 1; transform: none; } }
+/* Reconocer: la huella se vuelve a trazar encima de la que ya estaba. */
+.ae-previa { stroke: rgb(var(--rgb-luz) / .2) !important; }
+.ae-cresta { stroke: var(--cian) !important; stroke-width: 1.8 !important; stroke-dasharray: 1; animation-name: ae-cresta; animation-delay: calc(var(--i) * .05s); }
+@keyframes ae-cresta { 0%, 32% { stroke-dashoffset: 1; } 60%, 100% { stroke-dashoffset: 0; } }
+.ae-incognito { fill: none; stroke: var(--color-ink-100) !important; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ae-insignia rect { fill: rgb(var(--rgb-ember) / .16); stroke: rgb(var(--rgb-ember-linea) / .55); stroke-width: 1; }
+.ae-insignia text { fill: var(--brasa); font-size: 12px; font-weight: 700; }
+.ae-insignia { animation-name: ae-insignia; }
+@keyframes ae-insignia { 0%, 62% { transform: scale(0); } 70% { transform: scale(1.18); } 76%, 100% { transform: none; } }
+.ae-pulso { fill: var(--cian); animation-name: ae-pulso; animation-delay: calc(var(--i) * .16s); }
+@keyframes ae-pulso { 0%, 8% { opacity: .2; transform: none; } 16% { opacity: 1; transform: scale(1.5); } 24%, 32% { opacity: .2; transform: none; } 40% { opacity: 1; transform: scale(1.5); } 48%, 100% { opacity: .55; transform: none; } }
+
+/* Alto reservado mientras llega un explicador: la ficha no puede crecer bajo el cursor. */
+[data-espera] { min-height: 190px; }
+
 /* ── Explicador: el viaje del pago ── */
 .ae-viaje { --t: 6.4s; }
 .vp-nodo > rect { fill: var(--color-ink-800); stroke: rgb(var(--rgb-luz) / .24); stroke-width: 1.3; }
@@ -281,7 +317,7 @@
 @keyframes vp-n0 { 0% { transform: none; } 6% { transform: scale(1.07); } 12%, 68% { transform: none; } 74% { transform: scale(1.07); } 82%, 100% { transform: none; } }
 @keyframes vp-n1 { 0%, 18% { transform: none; } 24% { transform: scale(1.07); } 31%, 100% { transform: none; } }
 @keyframes vp-n2 { 0%, 40% { transform: none; } 46% { transform: scale(1.07); } 53%, 100% { transform: none; } }
-.vp-pagada rect { fill: var(--color-lime); }
+.vp-pagada rect { fill: var(--lima-relleno); }
 .vp-pagada text { fill: var(--sobre-acento); font-size: 10px; font-weight: 700; }
 .vp-pagada { animation-name: vp-pagada; }
 @keyframes vp-pagada { 0%, 69% { transform: translateY(8px) scale(.6); opacity: 0; } 76% { transform: scale(1.08); opacity: 1; } 82%, 100% { transform: none; opacity: 1; } }
@@ -302,7 +338,7 @@
 .ve-hoja text { font-size: 9.5px; font-weight: 700; fill: var(--color-ink-100); }
 .ve-tag { fill: rgb(var(--rgb-luz) / .1); }
 .ve-hoja.v3 > rect:first-child { fill: var(--color-ink-700); stroke: var(--cian); }
-.ve-hoja.v3 .ve-tag { fill: var(--color-cyan); }
+.ve-hoja.v3 .ve-tag { fill: var(--cian-relleno); }
 .ve-hoja.v3 text { fill: var(--sobre-acento); }
 .ve-hoja.v1 { animation-name: ve-v1; }
 .ve-hoja.v2 { animation-name: ve-v2; }

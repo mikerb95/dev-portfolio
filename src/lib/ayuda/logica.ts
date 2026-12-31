@@ -6,7 +6,7 @@
 //
 // Módulo puro.
 
-import type { ContextoAyuda, Paso, Recorrido, RolAyuda, Zona } from '../../data/ayuda/tipos'
+import type { ContextoAyuda, Pantalla, Paso, Recorrido, RolAyuda, Zona } from '../../data/ayuda/tipos'
 
 /** Dónde está la persona: la ruta y el panel que tenga abierto encima. */
 export type Lugar = { pagina: string; panel: string | null }
@@ -27,6 +27,7 @@ const clave = (p: Paso) => `${p.pagina}|${p.panel ?? ''}`
 
 /** Por dónde se empieza: el primer paso del lugar donde la persona ya está. */
 export function pasoInicial(r: Recorrido, l: Lugar): number {
+  if (r.entero) return 0
   const i = r.pasos.findIndex((p) => enLugar(p, l))
   // Entrar por el medio solo tiene sentido si lo anterior era llegar hasta ahí.
   return i < 0 ? 0 : i
@@ -89,11 +90,11 @@ export function recorridosPara(todos: readonly Recorrido[], c: ContextoAyuda): R
 }
 
 export const recorridosDeAqui = (rs: readonly Recorrido[], l: Lugar): Recorrido[] =>
-  rs.filter((r) => r.pasos.some((p) => casaRuta(p.pagina, l.pagina)))
+  rs.filter((r) => (r.entero ? r.pasos.slice(0, 1) : r.pasos).some((p) => casaRuta(p.pagina, l.pagina)))
 
 /** El que conviene hacer ahora: el primero sin hacer, en el orden en que se aprenden. */
-export const sugerido = (rs: readonly Recorrido[], hechas: readonly string[]): Recorrido | null =>
-  rs.find((r) => !hechas.includes(r.id)) ?? null
+export const sugerido = (rs: readonly Recorrido[], hechas: readonly string[], pantalla?: Pantalla): Recorrido | null =>
+  rs.find((r) => !hechas.includes(r.id) && (!r.en || !pantalla || r.en === pantalla)) ?? null
 
 export const zonasDe = (zonas: readonly Zona[], ruta: string, rol: RolAyuda): Zona[] =>
   zonas.filter((z) => casaRuta(z.pagina, ruta) && incluye(z.roles, rol))
@@ -103,11 +104,14 @@ export const zonasDe = (zonas: readonly Zona[], ruta: string, rol: RolAyuda): Zo
  * frase. No toda cita es un botón: «Al día» es un estado, y dibujarlo como tecla
  * mandaría a buscar algo que no se puede tocar.
  */
-export const CITA_BOTON = /(^|\btoca |\btocarías )«([^»]{1,40})»/i
+export const CITA_BOTON = /(^|\btoca |\btocarías |\btap |\bclick )[«“]([^»”]{1,40})[»”]/i
 
 export function etiquetaBoton(texto: string): string | undefined {
   return texto.match(CITA_BOTON)?.[2]
 }
+
+/** La cifra que se lee en un contador, o 0 si todavía no hay ninguna. */
+export const cifra = (texto: string | null | undefined): number => Number(texto?.replace(/\D/g, '') || 0)
 
 const plano = (s: string) =>
   s

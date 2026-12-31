@@ -11,7 +11,9 @@
 
 import css from '../../../styles/ayuda-escenas.css?inline'
 import type { Escena, Explicador } from '../../../data/ayuda/tipos'
+import type { Locale } from '../../../i18n/config'
 import { ponerEstilos } from '../../ayuda/ui/estilos'
+import type { ExplicadorLab } from './lab'
 import { montarRoles } from './roles'
 import { dibujarVersiones } from './versiones'
 import { dibujarViajePago } from './viaje-pago'
@@ -23,6 +25,7 @@ export type DatosEscena = {
   etiqueta?: string
   /** Lo que se escribe solo en la escena `escribir`. */
   ejemplo?: string
+  idioma?: Locale
 }
 
 export type EscenaMontada = { desmontar: () => void }
@@ -40,6 +43,15 @@ const linea = (x: number, y: number, w: number, i = 0, cls = '') =>
 const persona = (x: number, y: number, cls = '') =>
   `<g class="ae-persona ${cls}"><circle class="fondo" cx="${x}" cy="${y}" r="19"/><circle cx="${x}" cy="${y - 4.5}" r="5.4"/><path d="M${x - 9.5} ${y + 11.5}c1-6 5-8.2 9.5-8.2s8.5 2.2 9.5 8.2"/></g>`
 
+// Las crestas de la escena «reconocer»: óvalos abiertos por debajo, como una yema.
+const CRESTAS = [26, 20.5, 15, 9.5, 4].map((r) => `M${208 - r} ${68 + r}V${64}a${r} ${r * 1.12} 0 0 1 ${r * 2} 0V${68 + r * 1.1}`)
+
+/** Módulos de un código de mentira: tres esquinas y relleno. */
+const QR: readonly (readonly [number, number, number, number])[] = [
+  [0, 0, 3, 3], [6, 0, 3, 3], [0, 6, 3, 3],
+  [4, 0, 1, 2], [4, 3, 1, 1], [0, 4, 2, 1], [3, 5, 2, 1], [6, 4, 1, 2], [8, 4, 1, 1], [4, 7, 1, 2], [6, 7, 2, 1], [7, 6, 2, 1], [8, 8, 1, 1], [6, 8, 1, 1],
+]
+
 const DIBUJOS: Record<Escena, (d: DatosEscena) => string> = {
   // El portal en miniatura: cada parte se enciende cuando pasa la luz.
   panorama: () => `
@@ -52,8 +64,8 @@ const DIBUJOS: Record<Escena, (d: DatosEscena) => string> = {
     <g class="ae-parte" style="--i:4"><circle cx="258" cy="20" r="6"/></g>
     <rect class="ae-luz" x="44" y="8" width="58" height="116"/>`,
 
-  tocar: ({ etiqueta }) => {
-    const t = corto(etiqueta ?? 'Toca aquí', 22)
+  tocar: ({ etiqueta, idioma }) => {
+    const t = corto(etiqueta ?? (idioma === 'en' ? 'Tap here' : 'Toca aquí'), 22)
     const w = Math.round(30 + t.length * 6.6)
     return `
     <path class="ae-hilo" pathLength="1" d="M${18 + w} 66C${28 + w} 66 194 66 204 66"/>
@@ -64,8 +76,8 @@ const DIBUJOS: Record<Escena, (d: DatosEscena) => string> = {
     ${cursor(18 + w * 0.68, 70)}`
   },
 
-  escribir: ({ ejemplo }) => {
-    const t = corto(ejemplo ?? 'Escribe aquí', 24)
+  escribir: ({ ejemplo, idioma }) => {
+    const t = corto(ejemplo ?? (idioma === 'en' ? 'Type here' : 'Escribe aquí'), 24)
     const w = Math.round(t.length * 7.3)
     return `
     <rect class="ae-caja" x="24" y="22" width="272" height="88" rx="14"/>
@@ -151,6 +163,36 @@ const DIBUJOS: Record<Escena, (d: DatosEscena) => string> = {
     <g class="ae-portal"><rect class="ae-caja" x="206" y="30" width="88" height="72" rx="11"/><path class="ae-regla" d="M206 46h88"/><circle cx="216" cy="38" r="2.4"/><circle cx="224" cy="38" r="2.4"/>${linea(218, 58, 52, 0, 'fija')}${linea(218, 70, 64, 1, 'fija')}${linea(218, 82, 40, 2, 'fija')}</g>
     <g class="ae-corte"><circle cx="138" cy="86" r="10"/><path d="M134 82l8 8m0-8l-8 8"/></g>`,
 
+  // Un celular que enfoca el código del computador; la línea de lectura lo recorre.
+  escanear: () => `
+    <rect class="ae-caja" x="176" y="12" width="118" height="82" rx="9"/><path class="ae-regla" d="M212 118h46M235 94v24"/>
+    <g class="ae-qr">${QR.map(([x, y, w, h]) => `<rect x="${208 + x * 6}" y="${25 + y * 6}" width="${w * 6}" height="${h * 6}"/>`).join('')}</g>
+    <path class="ae-visor" d="M200 30v-9h9M261 21h9v9M270 77v9h-9M209 86h-9v-9"/>
+    <rect class="ae-lector" x="203" y="50" width="64" height="2.4" rx="1.2"/>
+    <path class="ae-hilo" pathLength="1" d="M91 62C130 48 156 52 198 53"/>
+    <g class="ae-movil"><rect class="cuerpo" x="36" y="14" width="54" height="104" rx="10"/><path class="ae-regla" d="M56 21h14"/>
+      <g class="ae-qr mini">${QR.map(([x, y, w, h]) => `<rect x="${46.5 + x * 3.6}" y="${42 + y * 3.6}" width="${w * 3.6}" height="${h * 3.6}"/>`).join('')}</g></g>
+    ${hecho(88, 106, 11)}`,
+
+  // El contador sube cuando el otro aparato hace su parte.
+  esperar: () => `
+    <rect class="ae-caja" x="190" y="26" width="104" height="80" rx="12"/>
+    ${linea(206, 42, 44, 0, 'fija')}
+    <g class="ae-cero"><text x="207" y="86">0</text></g><g class="ae-uno"><text x="207" y="86">1</text></g>
+    ${[0, 1, 2].map((i) => `<circle class="ae-pulso" style="--i:${i}" cx="${112 + i * 26}" cy="66" r="3.4"/>`).join('')}
+    <g class="ae-movil"><rect class="cuerpo" x="34" y="20" width="50" height="92" rx="10"/><path class="ae-regla" d="M52 27h14"/>${linea(44, 48, 30, 0, 'fuerte')}${linea(44, 60, 22, 1)}<rect class="ae-acento" x="44" y="82" width="30" height="12" rx="6"/></g>
+    <circle class="ae-llega" cx="216" cy="78" r="20"/>
+    ${hecho(276, 88, 9)}`,
+
+  // La huella que llega calza con la guardada: mismo aparato, una visita más.
+  reconocer: () => `
+    <rect class="ae-caja" x="172" y="20" width="122" height="92" rx="12"/>
+    ${CRESTAS.map((d) => `<path class="ae-previa" d="${d}"/>`).join('')}${CRESTAS.map((d, i) => `<path class="ae-cresta" pathLength="1" style="--i:${i}" d="${d}"/>`).join('')}
+    <g class="ae-insignia"><rect x="243" y="54" width="40" height="24" rx="12"/><text x="263" y="70.5" text-anchor="middle">+1</text></g>
+    ${[0, 1, 2].map((i) => `<circle class="ae-pulso" style="--i:${i}" cx="${106 + i * 22}" cy="66" r="3.4"/>`).join('')}
+    <g class="ae-movil"><rect class="cuerpo" x="34" y="20" width="50" height="92" rx="10"/><path class="ae-regla" d="M52 27h14"/>
+      <path class="ae-incognito" d="M46 65h26M50 65l3-10h12l3 10"/><circle class="ae-incognito" cx="52.5" cy="73" r="4.5"/><circle class="ae-incognito" cx="65.5" cy="73" r="4.5"/></g>`,
+
   clave: () => `
     <rect class="ae-campo" x="30" y="34" width="198" height="40" rx="11"/>
     ${Array.from({ length: 10 }, (_, i) => `<circle class="ae-punto" style="--i:${i}" cx="${50 + i * 17}" cy="54" r="4"/>`).join('')}
@@ -162,10 +204,43 @@ const DIBUJOS: Record<Escena, (d: DatosEscena) => string> = {
 export const dibujar = (id: Escena, d: DatosEscena = {}): string =>
   `<svg class="ae ae-${id}" viewBox="0 0 320 132" aria-hidden="true" focusable="false">${DIBUJOS[id](d)}</svg>`
 
-const EXPLICADORES: Record<Explicador, (host: HTMLElement) => void | (() => void)> = {
+type Montar = (host: HTMLElement, idioma: Locale) => void | (() => void)
+
+/**
+ * Los del laboratorio van en su propia descarga: el portal nunca los usa. El
+ * hueco reserva su alto con CSS mientras llegan, y si no llegan desaparece: el
+ * texto de la ficha explica lo mismo.
+ */
+const delLab =
+  (id: ExplicadorLab): Montar =>
+  (host, idioma) => {
+    let limpiar: void | (() => void)
+    let fin = false
+    host.dataset.espera = id
+    import('./lab')
+      .then((m) => {
+        if (fin) return
+        delete host.dataset.espera
+        limpiar = m.EXPLICADORES_LAB[id](host, idioma)
+      })
+      .catch(() => host.remove())
+    return () => {
+      fin = true
+      limpiar?.()
+    }
+  }
+
+const EXPLICADORES: Record<Explicador, Montar> = {
   roles: montarRoles,
   'viaje-pago': (host) => void (host.innerHTML = dibujarViajePago()),
   versiones: (host) => void (host.innerHTML = dibujarVersiones()),
+  multitud: delLab('multitud'),
+  'trazo-canvas': delLab('trazo-canvas'),
+  'onda-audio': delLab('onda-audio'),
+  fuentes: delLab('fuentes'),
+  'cookies-huella': delLab('cookies-huella'),
+  mutante: delLab('mutante'),
+  repetido: delLab('repetido'),
 }
 
 const esExplicador = (id: Escena | Explicador): id is Explicador => id in EXPLICADORES
@@ -173,7 +248,7 @@ const esExplicador = (id: Escena | Explicador): id is Explicador => id in EXPLIC
 /** Pinta la escena en `host`. Pasar el cursor por encima la vuelve a correr. */
 export function montarEscena(host: HTMLElement, id: Escena | Explicador, d: DatosEscena = {}): EscenaMontada {
   let limpiar: void | (() => void)
-  if (esExplicador(id)) limpiar = EXPLICADORES[id](host)
+  if (esExplicador(id)) limpiar = EXPLICADORES[id](host, d.idioma ?? 'es')
   else host.innerHTML = dibujar(id, d)
 
   const repetir = () => {

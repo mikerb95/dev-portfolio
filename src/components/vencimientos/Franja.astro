@@ -1,0 +1,63 @@
+---
+// La tira animada de cada tarjeta: el tiempo que queda, contado con lo que
+// corresponde. Una fecha es una mecha, una cuenta sin pagar es una espera y un
+// sitio que falla es un viaje que no vuelve.
+import IconoVz from './IconoVz.astro'
+import { diaDeFecha, diaDeInstante } from '../../lib/fecha-co'
+import { PLAZO_SUPUESTO_DIAS } from '../../lib/vencimientos/armar'
+import { ICONO_TIPO } from '../../lib/vencimientos/iconos'
+import { mechaQuemada, umbralDe } from '../../lib/vencimientos/reglas'
+import { fechaDe, fechaDeDia, plural } from '../../lib/vencimientos/textos'
+import { FASES } from '../../lib/vencimientos/vida-dominio'
+import type { Estado, Vencimiento } from '../../lib/vencimientos/tipos'
+
+interface Props { v: Vencimiento; estado: Estado; dias: number | null; ahora: number }
+const { v, dias, ahora } = Astro.props
+const hoy = diaDeInstante(ahora)
+const u = umbralDe(v)
+
+const van = v.tipo === 'cobro' && v.desde ? hoy - diaDeFecha(v.desde) : 0
+const plazo = v.tipo === 'cobro' && v.desde && v.vence ? diaDeFecha(v.vence) - diaDeFecha(v.desde) : PLAZO_SUPUESTO_DIAS
+// Un palito por día mientras quepan; pasado eso, cada uno vale varios.
+const palitos = Math.min(70, Math.max(van, 1))
+const corte = van > 0 ? Math.round((Math.min(plazo, van) / van) * palitos) : palitos
+
+const gracia = FASES.find((f) => f.id === 'gracia')!.hasta
+const pasados = dias != null && dias < 0 ? -dias : 0
+const enGracia = v.tipo === 'dominio' && pasados > 0 && pasados <= gracia
+const q = enGracia ? pasados / gracia : dias == null ? 1 : mechaQuemada(dias, u)
+---
+
+{v.tipo === 'sitio' ? (
+  <div class="fr fr-viaje" data-salud={v.salud} aria-hidden="true">
+    <span class="fr-punta"><IconoVz d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4.5 21c0-4.5 3-7 7.5-7s7.5 2.5 7.5 7" t={15} /></span>
+    <span class="fr-via"><i class="fr-normal"></i><i class="fr-este"></i><b class="fr-choque"><IconoVz d="M6 6l12 12 M18 6 6 18" t={11} ancho={2.6} /></b></span>
+    <span class="fr-punta fr-servidor"><IconoVz d="M4 4h16v7H4z M4 13h16v7H4z M7.5 7.5h.01 M7.5 16.5h.01" t={15} /></span>
+  </div>
+) : v.tipo === 'cobro' && van > 0 ? (
+  <div class="fr fr-espera" aria-hidden="true">
+    {Array.from({ length: palitos }, (_, i) => <i style={`--i:${i}`} data-tarde={i >= corte ? '' : undefined} />)}
+    <span class="fr-plazo" style={`--p:${(corte / palitos).toFixed(3)}`}></span>
+  </div>
+) : (
+  <div class="fr fr-mecha" style={`--q0:${q.toFixed(3)}`} data-gracia={enGracia ? '' : undefined} aria-hidden="true">
+    <span class="fr-via">
+      {!enGracia && u.critico > 0 && <i class="fr-corte" style={`--m:${(1 - u.critico / u.pronto).toFixed(3)}`} />}
+      <i class="fr-ceniza"></i>
+      <i class="fr-cuerda"></i>
+      <span class="fr-chispa"><i></i><i></i><i></i><i></i><i></i></span>
+    </span>
+    <span class="fr-fin"><IconoVz d={ICONO_TIPO[v.tipo]} t={15} /></span>
+  </div>
+)}
+<p class="fr-pie" aria-hidden="true">
+  {v.tipo === 'sitio' ? (
+    <Fragment><span>quien entra</span><span>{v.salud === 'caido' ? 'no llega' : 'el sitio'}</span></Fragment>
+  ) : v.tipo === 'cobro' && van > 0 ? (
+    <Fragment><span>enviada {fechaDe(v.desde!, ahora)}</span><span class="fr-pie-plazo" style={`--p:${(corte / palitos).toFixed(3)}`}>{corte / palitos < 0.72 && corte / palitos > 0.34 ? 'plazo' : ''}</span><span>hoy</span></Fragment>
+  ) : enGracia ? (
+    <Fragment><span>venció {fechaDe(v.vence!, ahora)}</span><span>quedan hasta {plural(gracia - pasados, 'día')} de gracia</span></Fragment>
+  ) : (
+    <Fragment><span>{v.vence != null ? fechaDeDia(diaDeFecha(v.vence) - u.pronto, hoy) : ''}</span><span>{v.vence != null ? fechaDe(v.vence, ahora) : ''}</span></Fragment>
+  )}
+</p>

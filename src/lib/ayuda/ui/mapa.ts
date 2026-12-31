@@ -9,15 +9,16 @@
 import type { ContextoAyuda, Zona } from '../../../data/ayuda/tipos'
 import { etiquetasMapa, type Caja } from '../geometria'
 import { zonasDe } from '../logica'
+import { textosAyuda } from '../textos'
 import { cargarAyuda } from './cargar'
-import { cabecera, caja, esc, icono, reducido, traer, visible } from './dom'
+import { cabecera, caja, enCabecera, esc, icono, reducido, rutaAqui, traer, visible } from './dom'
 
 type Puesta = Zona & { el: HTMLElement; c: Caja }
 
 export async function abrirMapa(c: ContextoAyuda, origen: HTMLElement | null): Promise<void> {
-  const { zonas } = await cargarAyuda(c.superficie)
-  const ruta = location.pathname.replace(/\/+$/, '') || '/'
-  const presentes = zonasDe(zonas, ruta, c.rol).flatMap((z) => {
+  const { zonas } = await cargarAyuda(c)
+  const T = textosAyuda(c.idioma)
+  const presentes = zonasDe(zonas, rutaAqui(), c.rol).flatMap((z) => {
     const el = visible(z.selector)
     return el ? [{ ...z, el }] : []
   })
@@ -25,17 +26,17 @@ export async function abrirMapa(c: ContextoAyuda, origen: HTMLElement | null): P
 
   const d = document.createElement('dialog')
   d.className = 'ay-mapa'
-  d.setAttribute('aria-label', '¿Qué es cada cosa?')
+  d.setAttribute('aria-label', T.mapa)
   d.innerHTML = `
     <svg class="ay-mapa-velo" aria-hidden="true"><path fill-rule="evenodd"/></svg>
     <div class="ay-mapa-zonas">${presentes.map((z, i) => `<button type="button" class="ay-zona" data-i="${i}" style="--i:${i}" aria-label="${esc(z.titulo)}: ${esc(z.texto)}"></button><span class="ay-zona-nombre" data-n="${i}" style="--i:${i}" aria-hidden="true">${esc(z.titulo)}</span>`).join('')}</div>
     <section class="ay-mapa-panel">
       <div class="ay-mapa-texto" aria-live="polite"><b></b><p></p></div>
       <div class="ay-mapa-mandos">
-        <button type="button" class="ay-btn ay-btn-suave" data-mover="-1">Anterior</button>
-        <button type="button" class="ay-btn ay-btn-fuerte" data-mover="1">Siguiente</button>
+        <button type="button" class="ay-btn ay-btn-suave" data-mover="-1">${T.anterior}</button>
+        <button type="button" class="ay-btn ay-btn-fuerte" data-mover="1">${T.siguiente}</button>
       </div>
-      <button type="button" class="ay-x" data-cerrar aria-label="Cerrar el mapa">${icono.cerrar}</button>
+      <button type="button" class="ay-x" data-cerrar aria-label="${T.cerrarMapa}">${icono.cerrar}</button>
     </section>`
   document.body.append(d)
 
@@ -53,7 +54,7 @@ export async function abrirMapa(c: ContextoAyuda, origen: HTMLElement | null): P
     const techo = cabecera() + 4
     const puestas: Puesta[] = presentes.map((z) => {
       const c = caja(z.el, 5)
-      if (z.el.closest('header')) return { ...z, c }
+      if (enCabecera(z.el)) return { ...z, c }
       // Lo que ya se metió debajo de la cabecera fija no se ve: se recorta ahí.
       const top = Math.max(c.top, techo)
       return { ...z, c: { ...c, top, height: Math.max(0, c.top + c.height - top) } }

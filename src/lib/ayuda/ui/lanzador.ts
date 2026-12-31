@@ -26,8 +26,9 @@ function montar(c: ContextoAyuda) {
   // que cuenta es la final, que ocurre con la descarga ya en marcha.
   let gesto: Gesto | null = null
   const anotar = (e: Event) => {
-    const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pista]') : null
-    if (!el) return
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>('.pista[data-pista]') : null
+    // Con el ratón cuenta moverse, no quedar encima: ver el porqué en pistas.ts.
+    if (!el || (e.type === 'pointerover' && (e as PointerEvent).pointerType === 'mouse')) return
     const cargando = gesto !== null
     gesto = { el, tipo: e.type, puntero: e instanceof PointerEvent ? e.pointerType : '' }
     if (cargando) return
@@ -39,8 +40,8 @@ function montar(c: ContextoAyuda) {
         quieto(err)
       })
   }
-  const GESTOS = ['pointerover', 'focusin', 'click'] as const
-  GESTOS.forEach((g) => document.addEventListener(g, anotar))
+  const GESTOS = ['pointerover', 'pointermove', 'focusin', 'click'] as const
+  GESTOS.forEach((g) => document.addEventListener(g, anotar, { passive: g === 'pointermove' }))
 
   if (c.soloPistas) return
 

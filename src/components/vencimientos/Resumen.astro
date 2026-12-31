@@ -1,0 +1,64 @@
+---
+// La respuesta antes que el tablero: una frase con lo que hay que hacer hoy, y
+// al lado la prueba de que el sistema que avisa está vivo.
+import IconoVz from './IconoVz.astro'
+import { ICONO } from '../../lib/vencimientos/iconos'
+import { estadoDe, porAtender } from '../../lib/vencimientos/reglas'
+import { fechaDe, haceCuanto, situacion } from '../../lib/vencimientos/textos'
+import type { Tablero } from '../../lib/vencimientos/armar'
+
+interface Props { tablero: Tablero; ahora: number; canales: { celular: boolean; correo: boolean }; revision: number | null; soloLectura: boolean; fallas: string[] }
+const { tablero, ahora, canales, revision, soloLectura, fallas } = Astro.props
+
+const pendientes = porAtender(tablero.vencimientos, ahora)
+const [primero] = pendientes
+const proximo = tablero.vencimientos.filter((v) => v.vence != null && estadoDe(v, ahora) === 'ok').sort((a, b) => a.vence! - b.vence!)[0]
+const total = tablero.vencimientos.length
+const sinLeer = [fallas.slice(0, -1).join(', '), fallas.at(-1)].filter(Boolean).join(' ni ')
+---
+
+<div class="rs">
+  <div class="rs-frase">
+    {primero ? (
+      <Fragment>
+        <p class="rs-titulo"><b data-estado={primero.estado}>{pendientes.length}</b> {pendientes.length === 1 ? 'cosa por atender' : 'cosas por atender'}</p>
+        <p class="rs-detalle">Empieza por {primero.v.nombre}: {situacion(primero.v, primero.dias, ahora)}.</p>
+      </Fragment>
+    ) : fallas.length ? (
+      // Sin poder leerlo todo, "nada por atender" sería una suposición.
+      <Fragment>
+        <p class="rs-titulo">No se pudo revisar todo</p>
+        <p class="rs-detalle">Una parte de los datos no respondió.</p>
+      </Fragment>
+    ) : total ? (
+      <Fragment>
+        <p class="rs-titulo">Nada por atender</p>
+        <p class="rs-detalle">{proximo ? `Lo próximo es ${proximo.nombre}, el ${fechaDe(proximo.vence!, ahora)}.` : 'Todo está al día.'}</p>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <p class="rs-titulo">Todavía no hay nada anotado</p>
+        <p class="rs-detalle">Anota un dominio, una llave o un servicio y empieza a avisar solo.</p>
+      </Fragment>
+    )}
+  </div>
+  <div class="rs-lado">
+    <ul class="rs-canales" aria-label="Por dónde avisa">
+      <li><button type="button" class="rs-canal" data-ficha="celular" data-listo={canales.celular ? '' : undefined}><IconoVz d={ICONO.celular} t={14} />Celular<i></i></button></li>
+      <li><button type="button" class="rs-canal" data-ficha="correo" data-listo={canales.correo ? '' : undefined}><IconoVz d={ICONO.correo} t={14} />Correo<i></i></button></li>
+      <li><button type="button" class="rs-canal" data-ficha="revision" data-listo={revision ? '' : undefined}><IconoVz d={ICONO.comprobar} t={13} />{revision ? `Revisado ${haceCuanto(revision, ahora)}` : 'Sin revisar hoy'}<i></i></button></li>
+    </ul>
+    {!soloLectura && (
+      <div class="rs-botones">
+        <button type="button" class="vz-boton" data-accion="anotar">Anotar<IconoVz d={ICONO.mas} t={12} ancho={2} /></button>
+        <button type="button" class="vz-boton" data-accion="probar">Probar aviso<IconoVz d={ICONO.campana} t={12} ancho={2} /></button>
+      </div>
+    )}
+  </div>
+</div>
+{fallas.length > 0 && (
+  <p class="rs-falla" role="alert">
+    <IconoVz d="M12 3l10 18H2z M12 10v5 M12 18v.01" t={16} />
+    <span>No se pudieron leer {sinLeer}. Esta página está incompleta: recarga antes de confiar en que todo está bien.</span>
+  </p>
+)}

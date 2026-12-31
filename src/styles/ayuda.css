@@ -12,13 +12,15 @@
 
 .ay-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 15px; border: 1px solid transparent; border-radius: 99px;
-  font: 600 13px/1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: background .2s, border-color .2s, opacity .2s, transform .15s;
+  font: 600 13px/1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: background .2s, border-color .2s, box-shadow .2s, opacity .2s, transform .15s;
 }
 .ay-btn:active { transform: scale(.97); }
 .ay-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
 .ay-btn:hover svg { transform: translateX(3px); }
-.ay-btn-fuerte { background: var(--color-cyan); color: var(--sobre-acento); }
-@media (hover: hover) { .ay-btn-fuerte:hover { background: var(--color-cyan-glow); } }
+/* Con texto encima va el color de relleno (`--background-color-*`), no el de
+   tinta: en tema claro el segundo es oscuro y el texto no se leería. */
+.ay-btn-fuerte { background: var(--background-color-cyan); color: var(--sobre-acento); }
+@media (hover: hover) { .ay-btn-fuerte:hover { box-shadow: 0 0 0 4px rgb(var(--rgb-cian) / .24); } }
 .ay-btn-suave { background: rgb(var(--rgb-luz) / .05); border-color: rgb(var(--rgb-luz) / .12); color: var(--color-ink-50); }
 .ay-btn-suave:hover { background: rgb(var(--rgb-luz) / .1); }
 .ay-btn:disabled { opacity: .35; cursor: default; }
@@ -30,6 +32,7 @@
 /* ── Recorrido ── */
 .ay-capa { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; pointer-events: none; }
 .ay-capa.ay-sin-popover { z-index: 90; }
+[data-ayuda-activa] .asesor-globo { display: none !important; }
 .ay-foco {
   position: absolute; border-radius: 14px; border: 1.5px solid rgb(var(--rgb-cian-linea) / .75);
   box-shadow: 0 0 0 200vmax rgb(var(--rgb-hondo) / .56), 0 0 30px rgb(var(--rgb-cian) / .28); transition: box-shadow .5s;
@@ -85,13 +88,18 @@
 .ay-escena { margin-bottom: 13px; padding: 9px 10px; border: 1px solid rgb(var(--rgb-luz) / .07); border-radius: 12px; background: radial-gradient(circle at 50% 0, rgb(var(--rgb-cian) / .06), transparent 70%), rgb(var(--rgb-pozo)); }
 .ay-globo[data-forma="ancho"] .ay-cuerpo { display: grid; grid-template-columns: 270px 1fr; align-items: center; gap: 18px; }
 .ay-globo[data-forma="ancho"] .ay-escena { margin: 0; }
+/* La escena ilustra lo que se señala: en otra página, o sin sala, solo estorba. */
+.ay-globo:is([data-falta="pagina"], [data-falta="corta"]) .ay-escena { display: none; }
+.ay-donde { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin: 0 0 8px; padding: 3px 10px 3px 7px; border-radius: 99px; background: rgb(var(--rgb-violeta) / .14); font-size: 12px; font-weight: 550; line-height: 1.4; color: var(--color-ink-50); }
+.ay-donde svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--color-violet); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ay-fila-texto .ay-donde { margin: 5px 0 2px; font-size: 11.5px; }
 .ay-paso { margin: 0 0 5px; font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; color: var(--color-ink-50); }
 .ay-texto { margin: 0; font-size: 14px; line-height: 1.52; color: var(--color-ink-100); }
 .ay-tecla { padding: 1px 7px; border: 1px solid rgb(var(--rgb-luz) / .16); border-radius: 6px; background: rgb(var(--rgb-luz) / .06); font-size: .92em; font-weight: 550; color: var(--color-ink-50); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ay-falta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-top: 11px; padding: 10px 12px; border-radius: 11px; background: rgb(var(--rgb-cian) / .08); font-size: 13px; line-height: 1.45; color: var(--color-ink-50); }
 .ay-falta[hidden] { display: none; }
 .ay-falta > span { flex: 1 1 150px; }
-.ay-btn-llevar { height: 30px; padding: 0 13px; background: var(--color-cyan); color: var(--sobre-acento); }
+.ay-btn-llevar { height: 30px; padding: 0 13px; background: var(--background-color-cyan); color: var(--sobre-acento); }
 .ay-globo-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 17px 15px; }
 .ay-cuenta { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--color-ink-200); }
 
@@ -148,7 +156,7 @@
 .ay-zona[data-actual] { border-color: var(--color-cyan); background: none; box-shadow: 0 0 0 4px rgb(var(--rgb-cian) / .15), 0 0 34px rgb(var(--rgb-cian) / .25); }
 .ay-zona:focus-visible { outline: 2px solid var(--color-ink-50); outline-offset: 3px; }
 .ay-zona-nombre { position: absolute; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid rgb(var(--rgb-cian-linea) / .4); border-radius: 99px; background: var(--color-ink-850); font-size: 12px; font-weight: 550; white-space: nowrap; color: var(--color-ink-50); pointer-events: none; transition: background .25s, color .25s; animation: ay-aparece .4s calc(var(--i) * 55ms + .15s) ease-out both; }
-.ay-zona-nombre[data-actual] { border-color: transparent; background: var(--color-cyan); color: var(--sobre-acento); }
+.ay-zona-nombre[data-actual] { border-color: transparent; background: var(--background-color-cyan); color: var(--sobre-acento); }
 .ay-zona-nombre[data-sin-sitio] { visibility: hidden; }
 .ay-mapa-panel { position: absolute; left: 50%; bottom: 20px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; width: min(680px, calc(100vw - 20px)); min-height: 76px; padding: 13px 12px 13px 19px; translate: -50% 0; border: 1px solid rgb(var(--rgb-luz) / .14); border-radius: 18px; background: var(--color-ink-850); box-shadow: 0 24px 60px -12px var(--sombra-profunda); animation: ay-sube .5s cubic-bezier(.2, 1, .3, 1) both; }
 .ay-mapa-panel[data-lado="arriba"] { top: 20px; bottom: auto; }
@@ -186,7 +194,7 @@
 .ay-fila-marca { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border: 1.5px solid rgb(var(--rgb-luz) / .22); border-radius: 50%; transition: border-color .2s; }
 .ay-fila:hover .ay-fila-marca, .ay-fila[data-sugerido] .ay-fila-marca { border-color: var(--color-cyan); }
 .ay-fila-marca svg { width: 12px; height: 12px; fill: none; stroke: var(--sobre-acento); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.ay-fila[data-hecho] .ay-fila-marca { border-color: transparent; background: var(--color-lime); }
+.ay-fila[data-hecho] .ay-fila-marca { border-color: transparent; background: var(--background-color-lime); }
 .ay-fila[data-hecho] .ay-fila-marca svg { opacity: 1; }
 .ay-fila-texto { display: grid; gap: 1px; min-width: 0; }
 .ay-fila-texto b { font-size: 14.5px; font-weight: 550; line-height: 1.35; }

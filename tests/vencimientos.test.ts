@@ -3,9 +3,12 @@ import { diaDeFecha, diaDeInstante, diasHasta } from '../src/lib/fecha-co'
 import { estadoDe, estadoDeFecha, estadoPorDias, mechaQuemada, porAtender, proximoCobro, sumarMeses, umbralDe, UMBRALES } from '../src/lib/vencimientos/reglas'
 import { avisosDelDia, empeora, horaDeEntrega, redactar, textoAviso } from '../src/lib/vencimientos/avisos'
 import { contarEstados, simular, venceEn } from '../src/lib/vencimientos/simulacion'
-import { filas, NODOS, posicion } from '../src/lib/vencimientos/horizonte'
+import { lugarFicha } from '../src/lib/vencimientos/lugar-ficha'
+import { acomodar, altoCarril, filas, FILA, MARGEN, NODOS, posicion } from '../src/lib/vencimientos/horizonte'
 import { FASES, faseDe } from '../src/lib/vencimientos/vida-dominio'
+import { aDia, aFecha, aNumero, avisosPara, cuerpoPara, pareceLlave, problemaDe, type Anotacion } from '../src/lib/vencimientos/anotar'
 import { armar, sitioDe, type Filas } from '../src/lib/vencimientos/armar'
+import { botonesDe } from '../src/lib/vencimientos/botones'
 import { anotarConsulta, dondeSeRenueva, leerRegistro, tocaConsultar } from '../src/lib/vencimientos/rdap'
 import { consecuencia, cuando, fechaDeDia, haceCuanto, situacion } from '../src/lib/vencimientos/textos'
 import type { Vencimiento } from '../src/lib/vencimientos/tipos'
@@ -62,6 +65,7 @@ describe('umbrales', () => {
   it('lo mensual usa otra vara, y si se renueva solo no avisa', () => {
     expect(umbralDe({ tipo: 'servicio', ciclo: 'monthly', auto: false })).toMatchObject({ pronto: 7, avisa: 'soon' })
     expect(umbralDe({ tipo: 'servicio', ciclo: 'monthly', auto: true }).avisa).toBeNull()
+    expect(umbralDe({ tipo: 'servicio', ciclo: 'usage', auto: true }).avisa).toBeNull()
     expect(umbralDe({ tipo: 'servicio', ciclo: 'annual', auto: true }).avisa).toBe('soon')
   })
 
@@ -151,6 +155,12 @@ describe('avisos del día', () => {
     expect(JSON.stringify(redactar(avisos, AHORA))).not.toMatch(/Ficticio|900/)
   })
 
+  it('una llave que ya se llama "Llave de algo" no se nombra dos veces', () => {
+    const llave = (nombre: string) => textoAviso(avisosDelDia([v({ tipo: 'llave', nombre, auto: false, vence: enDias(3) })], {}, AHORA).avisos[0]!, AHORA)
+    expect(llave('Llave de mapas')).toBe('Llave de mapas caduca en 3 días (13 mar)')
+    expect(llave('API de correo')).toBe('La llave API de correo caduca en 3 días (13 mar)')
+  })
+
   it('la prioridad máxima es solo para lo que se apaga', () => {
     const aviso = (x: Partial<Vencimiento>) => avisosDelDia([v(x)], {}, AHORA).avisos
     expect(redactar(aviso({ vence: enDias(3) }), AHORA).prioridad).toBe(5)
@@ -237,6 +247,43 @@ describe('geometría del horizonte', () => {
     const f = filas(xs, 0.05)
     for (const a of xs) for (const b of xs) if (a !== b && f.get(a.clave) === f.get(b.clave)) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(0.05)
     expect(Math.max(...f.values())).toBe(2)
+  })
+})
+
+describe('alto de los carriles', () => {
+  it('no reserva sitio para el peor día', () => {
+    expect([altoCarril(1, 1), altoCarril(1, 6), altoCarril(2, 6), altoCarril(5, 9)]).toEqual([1, 2, 2, 3])
+  })
+
+  it('por muchas que se junten, ninguna marca se sale de su carril', () => {
+    for (const alto of [1, 2, 3])
+      for (const n of [1, 2, 3, 7]) {
+        const y = [...acomodar(Array.from({ length: n }, (_, i) => ({ clave: `m${i}`, x: 0.125 })), 0.05, alto).values()]
+        const limite = (alto * FILA + MARGEN) / 2 - 16
+        for (const v of y) expect(Math.abs(v)).toBeLessThanOrEqual(limite + 0.01)
+        expect(new Set(y).size).toBe(n)
+      }
+  })
+})
+
+describe('lugar de la ficha', () => {
+  const tocan = (a: { left: number; top: number; width: number; height: number }, b: typeof a) =>
+    a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+  it('no tapa lo que explica, ni se sale de la pantalla, en ninguna parte de ella', () => {
+    const [vw, vh] = [1440, 900]
+    for (const alto of [180, 320, 460])
+      for (let x = 250; x < vw - 40; x += 90)
+        for (let y = 20; y < vh - 40; y += 60) {
+          const ancla = { left: x, top: y, width: 32, height: 32 }
+          const s = lugarFicha(ancla, alto, vw, vh)
+          expect(tocan(s, ancla)).toBe(false)
+          expect(s.left >= 0 && s.top >= 0 && s.left + s.width <= vw && s.top + s.height <= vh).toBe(true)
+        }
+  })
+
+  it('en el celular siempre es una hoja abajo', () => {
+    expect(lugarFicha({ left: 40, top: 300, width: 32, height: 32 }, 400, 390, 844)).toMatchObject({ modo: 'hoja', left: 10, width: 370 })
   })
 })
 
@@ -348,6 +395,24 @@ describe('armar el tablero', () => {
     expect(t.cobertura[0]!.celdas.sitio.estado).toBe('pausado')
   })
 
+  it('con dos dominios en un proyecto, la celda cuenta el que está peor, en cualquier orden', () => {
+    const uno = servicio({ projectId: 7, nombre: 'uno.com', vence: new Date(enDias(200)) })
+    const dos = servicio({ id: 2, projectId: 7, nombre: 'dos.com' })
+    for (const servicios of [[uno, dos], [dos, uno]]) {
+      const t = armar(f({ proyectos: [{ id: 7, titulo: 'Panadería', estado: 'activo', url: null }], servicios }), AHORA)
+      expect(t.cobertura[0]!.celdas.dominio).toMatchObject({ estado: 'ciego', arreglo: { hacer: 'consultar', id: 2 } })
+    }
+  })
+
+  it('una vigilancia en pausa no tapa a otra que sí corre', () => {
+    const viva = monitor({ projectId: 7 })
+    const pausada = monitor({ id: 2, projectId: 7, url: 'https://ejemplo.com/blog', pausado: true })
+    for (const monitores of [[viva, pausada], [pausada, viva]]) {
+      const t = armar(f({ proyectos: [{ id: 7, titulo: 'Panadería', estado: 'activo', url: null }], monitores }), AHORA)
+      expect([t.cobertura[0]!.celdas.sitio.estado, t.cobertura[0]!.celdas.certificado.estado]).toEqual(['cubierto', 'cubierto'])
+    }
+  })
+
   it('un sondeo viejo no cuenta como "todo bien"', () => {
     const t = armar(f({ monitores: [monitor({ revisado: new Date(AHORA - 5 * DIA) })] }), AHORA)
     expect(t.cobertura[0]!.celdas.sitio).toMatchObject({ estado: 'ciego', motivo: 'Nadie lo revisa desde hace 5 días.' })
@@ -358,7 +423,7 @@ describe('armar el tablero', () => {
       f({ servicios: [servicio({ categoria: 'hosting', nombre: 'Gratis', ciclo: 'free' }), servicio({ id: 2, categoria: 'database', nombre: 'Por uso', ciclo: 'usage', costo: 3 })] }),
       AHORA
     )
-    expect(t).toEqual({ vencimientos: [], carriles: [], cobertura: [] })
+    expect(t).toEqual({ vencimientos: [], carriles: [], cobertura: [], sinFecha: [] })
   })
 
   it('un servicio que se paga cada mes sin fecha es un punto ciego', () => {
@@ -376,7 +441,18 @@ describe('armar el tablero', () => {
     const t = armar(f({ proyectos: [{ id: 3, titulo: 'Solo', estado: 'activo', url: 'https://solo.com' }, { id: 4, titulo: 'Viejo', estado: 'archivado', url: 'https://viejo.com' }] }), AHORA)
     expect(t.cobertura).toHaveLength(1)
     expect(t.cobertura[0]!.celdas.sitio).toMatchObject({ estado: 'ciego', arreglo: { href: '/admin/monitors?project=3' } })
-    expect(t.cobertura[0]!.celdas.dominio.arreglo?.hacer).toBe('anotar')
+    // Lleva el sitio para que el formulario se abra ya escrito.
+    expect(t.cobertura[0]!.celdas.dominio.arreglo).toMatchObject({ hacer: 'anotar', sitio: 'solo.com' })
+  })
+
+  it('lo anotado sin fecha no se dibuja, pero queda a mano para ponérsela', () => {
+    const t = armar(f({ servicios: [servicio({ url: 'https://ejemplo.com' }), servicio({ id: 2, categoria: 'token', nombre: 'API de correo', ciclo: 'free' })] }), AHORA)
+    expect(t.vencimientos).toEqual([])
+    expect(t.sinFecha).toEqual([
+      { id: 1, tipo: 'dominio', nombre: 'ejemplo.com', auto: true, ciclo: 'annual' },
+      { id: 2, tipo: 'llave', nombre: 'API de correo', auto: false, ciclo: 'free' },
+    ])
+    expect(t.cobertura.find((x) => x.carril.clase === 'cuenta')!.celdas.pagos).toMatchObject({ estado: 'ciego', motivo: 'API de correo no tiene fecha: caducaría sin aviso.', arreglo: { hacer: 'fecha', id: 2 } })
   })
 
   it('una cuenta sin fecha límite cuenta 30 días desde que se envió, y lo dice', () => {
@@ -427,5 +503,77 @@ describe('textos', () => {
   it('la consecuencia cambia según si se renueva solo', () => {
     expect(consecuencia(v(), 'soon', 20, AHORA)).toContain('Se renueva solo')
     expect(consecuencia(v({ auto: false }), 'soon', 20, AHORA)).toContain('Nadie lo va a renovar por ti')
+  })
+})
+
+describe('anotar algo que vence', () => {
+  const a = (x: Partial<Anotacion> = {}): Anotacion => ({ tipo: 'llave', nombre: 'API de correo', proyecto: null, fecha: '2027-06-01', auto: true, ciclo: 'monthly', costo: '', moneda: 'USD', donde: '', ...x })
+  const hoy = diaDeInstante(AHORA)
+
+  it('frena una llave pegada por error y deja pasar los nombres normales', () => {
+    // Armadas a trozos: escritas enteras, un buscador de secretos las tomaría por reales.
+    const llaves = [['sk', 'prueba0000prueba'].join('-'), ['ghp', 'Prueba0000Prueba0000'].join('_'), ['AIza', 'Prueba0000Prueba'].join(''), 'a1'.repeat(14)]
+    for (const l of llaves) expect(pareceLlave(l), l).toBe(true)
+    for (const n of ['API de correo', 'renovacion-hosting', 'sk-learn-modelos', 'Plan 2027', 'smtp2go', 'mi-tienda-de-ropa-2027-bogota.com']) expect(pareceLlave(n), n).toBe(false)
+    expect(problemaDe(a({ nombre: llaves[0]! }))).toMatch(/parece la llave misma/)
+  })
+
+  it('solo exige lo que no puede averiguar', () => {
+    expect(problemaDe(a())).toBeNull()
+    expect(problemaDe(a({ nombre: '  ' }))).toMatch(/nombre/)
+    expect(problemaDe(a({ fecha: '' }))).toMatch(/fecha/)
+    // La fecha de un dominio la trae el registro.
+    expect(problemaDe(a({ tipo: 'dominio', nombre: 'tusitio.com', fecha: '' }))).toBeNull()
+    expect(problemaDe(a({ tipo: 'dominio', nombre: 'tusitio' }))).toMatch(/dominio completo/)
+  })
+
+  it('entiende los montos como se escriben aquí', () => {
+    expect(['45.000', '1.250.000', '12,50', '12.50', '1.234,56', '$ 20', '', 'gratis'].map(aNumero)).toEqual([45_000, 1_250_000, 12.5, 12.5, 1234.56, 20, null, null])
+  })
+
+  it('manda lo que corresponde a cada tipo', () => {
+    expect(cuerpoPara(a({ costo: '20' }))).toMatchObject({ category: 'token', billingCycle: 'free', autoRenew: false, cost: null, url: null, renewalDate: '2027-06-01' })
+    expect(cuerpoPara(a({ tipo: 'dominio', nombre: ' https://TuSitio.com/inicio ', fecha: '' }))).toMatchObject({ category: 'domain', billingCycle: 'annual', autoRenew: true, renewalDate: null, url: 'https://tusitio.com' })
+    expect(cuerpoPara(a({ tipo: 'servicio', costo: '45.000', moneda: 'COP', ciclo: 'quarterly', proyecto: 3 }))).toMatchObject({ category: 'subscription', billingCycle: 'quarterly', cost: 45_000, currency: 'COP', projectId: 3 })
+  })
+
+  it('promete los mismos avisos que después salen', () => {
+    // A los 30 días, a los 7, y el día siguiente si nadie la cambió.
+    expect(avisosPara(a(), hoy + 60, AHORA)).toEqual([hoy + 30, hoy + 53, hoy + 61])
+    // Un dominio que se renueva solo no llega a vencerse.
+    expect(avisosPara(a({ tipo: 'dominio' }), hoy + 60, AHORA)).toEqual([hoy + 30, hoy + 53])
+    // Lo mensual que se cobra solo no suena nunca.
+    expect(avisosPara(a({ tipo: 'servicio' }), hoy + 20, AHORA)).toEqual([])
+    // Si ya había avisado, no promete repetirlo.
+    expect(avisosPara(a(), hoy + 20, AHORA, 'soon')).toEqual([hoy + 13, hoy + 21])
+  })
+
+  it('las fechas del formulario van y vuelven sin correrse', () => {
+    expect(aFecha(aDia('2028-02-29')!)).toBe('2028-02-29')
+    expect(aDia('')).toBeNull()
+  })
+})
+
+describe('qué se puede hacer con cada cosa', () => {
+  const textos = (x: Partial<Vencimiento>, estado: Parameters<typeof botonesDe>[1], lectura = false) => botonesDe(v(x), estado, lectura).map((b) => b.texto)
+
+  it('un dominio en alerta lleva a donde se renueva, si se sabe dónde es', () => {
+    expect(textos({ quien: 'Namecheap' }, 'critical')).toEqual(['Renovar en Namecheap', 'Comprobar fecha'])
+    expect(textos({ quien: 'Namecheap' }, 'ok')).toEqual(['Comprobar fecha'])
+    expect(textos({ quien: 'Registrador desconocido' }, 'critical')).toEqual(['Comprobar fecha'])
+  })
+
+  it('en la demo no queda ningún botón que escriba', () => {
+    for (const tipo of ['dominio', 'servicio', 'llave', 'sitio', 'certificado', 'cobro', 'hito', 'seguimiento'] as const) {
+      for (const estado of ['overdue', 'ok'] as const) expect(botonesDe(v({ tipo, quien: 'Namecheap' }), estado, true).filter((b) => b.accion)).toEqual([])
+    }
+    // Ni uno que lleve a una página vetada: la página le quita el enlace.
+    expect(botonesDe(v({ tipo: 'cobro', enlace: '' }), 'overdue', true)).toEqual([])
+  })
+
+  it('lo demás abre su página', () => {
+    expect(botonesDe(v({ tipo: 'cobro', enlace: '/admin/cuentas-cobro/5' }), 'overdue', false)).toMatchObject([{ texto: 'Abrir la cuenta', href: '/admin/cuentas-cobro/5' }])
+    expect(textos({ tipo: 'sitio', sitio: 'https://ejemplo.com' }, 'overdue')).toEqual(['Abrir el sitio', 'Ver en Monitoreo'])
+    expect(textos({ tipo: 'llave' }, 'soon')).toEqual(['Cambiar fecha'])
   })
 })

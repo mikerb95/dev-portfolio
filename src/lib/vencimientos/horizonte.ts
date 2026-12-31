@@ -47,5 +47,32 @@ export function filas(xs: { clave: string; x: number }[], minimo: number): Map<s
   return salida
 }
 
+/** Alto de una fila de marcas, y lo que sobra arriba y abajo del carril, en píxeles. */
+export const FILA = 30
+export const MARGEN = 14
+
+/** Cuántas filas hace falta para que nada se tape. */
+export const nivelesDe = (reparto: Map<string, number>): number => Math.max(0, ...reparto.values()) + 1
+
+/**
+ * Alto del carril, en filas: lo que pide hoy, y dos si algún día de la
+ * simulación se juntan. Nunca más de tres: un carril que reserva sitio para su
+ * peor día deja la página llena de aire el resto del año.
+ */
+export const altoCarril = (hoy: number, peorDia: number): number => Math.min(3, Math.max(hoy, Math.min(2, peorDia)))
+
+/**
+ * Desplazamiento vertical de cada marca respecto al centro del carril. Si hay
+ * más filas que alto, se aprietan como cartas: se siguen viendo todas y la que
+ * se apunta sube al frente.
+ */
+export function acomodar(xs: { clave: string; x: number }[], minimo: number, alto: number): Map<string, number> {
+  const reparto = filas(xs, minimo)
+  const n = nivelesDe(reparto)
+  const libre = alto * FILA + MARGEN - FILA - 4
+  const paso = n > 1 ? Math.min(FILA, libre / (n - 1)) : 0
+  return new Map([...reparto].map(([clave, f]) => [clave, Math.round((f - (n - 1) / 2) * paso * 10) / 10]))
+}
+
 /** Punto del anillo que rodea la marca, como longitud visible sobre 100. */
 export const anillo = (fraccion: number): number => Math.round(Math.min(1, Math.max(0, fraccion)) * 1000) / 10

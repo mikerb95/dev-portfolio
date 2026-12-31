@@ -1,0 +1,25 @@
+---
+// Un término del laboratorio que se explica solo, en el idioma de la página. Las
+// mismas reglas de colocación que Pista.astro.
+import { pistasLab } from '../../data/ayuda/lab'
+import { LAB_EN } from '../../data/ayuda/lab-en'
+import { LAB_ES } from '../../data/ayuda/lab-es'
+import { getLocaleFromUrl } from '../../i18n'
+import type { DatosPista } from '../../lib/ayuda/marca'
+import { textosAyuda } from '../../lib/ayuda/textos'
+import PistaBase from './PistaBase.astro'
+
+interface Props {
+  id: string
+  datos?: DatosPista
+  punto?: boolean
+  class?: string
+}
+
+const { id, datos, punto, class: clase } = Astro.props
+const idioma = getLocaleFromUrl(Astro.url.pathname)
+const pista = pistasLab(idioma === 'en' ? LAB_EN : LAB_ES)[id]
+if (!pista) throw new Error(`Pista sin texto: ${id}`)
+---
+
+<PistaBase id={id} etiqueta={textosAyuda(idioma).queEs(pista.titulo)} datos={datos} punto={punto} class={clase}><slot /></PistaBase>

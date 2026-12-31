@@ -1,0 +1,42 @@
+---
+// El marcado de un término que se explica solo. No se usa directo: cada
+// superficie tiene su envoltorio, que sabe de dónde salen los títulos
+// (Pista.astro para el portal, PistaLab.astro para el laboratorio).
+import { limpiarDatos, type DatosPista } from '../../lib/ayuda/marca'
+
+interface Props {
+  id: string
+  /** Nombre accesible del círculo con «?»; el término subrayado ya se nombra solo. */
+  etiqueta: string
+  datos?: DatosPista
+  punto?: boolean
+  class?: string
+}
+
+const { id, etiqueta, datos, punto = false, class: clase } = Astro.props
+const json = limpiarDatos(datos)
+---
+
+<span class:list={['pista-sitio', clase]}><button
+    type="button"
+    class:list={['pista', punto ? 'pista-punto' : 'pista-texto']}
+    data-pista={id}
+    data-pista-datos={json}
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label={punto ? etiqueta : undefined}
+  >{punto ? <span aria-hidden="true">?</span> : <slot />}</button></span>
+
+<style is:global>
+  /* Va con la página y no con la ayuda: la marca tiene que verse antes de que
+     alguien muestre interés, que es cuando se descarga lo demás. */
+  .pista-sitio { display: inline-flex; vertical-align: baseline; }
+  .pista { position: relative; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; color: inherit; cursor: help; }
+  /* La zona táctil crece sin mover nada alrededor. */
+  .pista::after { content: ''; position: absolute; inset: -7px -5px; }
+  .pista-texto { border-radius: 3px; text-decoration: underline dotted rgb(var(--rgb-luz) / .42) 1.5px; text-underline-offset: 4px; transition: color .2s, text-decoration-color .2s; }
+  .pista-texto:hover, .pista-texto[aria-expanded='true'] { color: var(--color-cyan); text-decoration-color: var(--color-cyan); }
+  .pista-punto { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1px solid rgb(var(--rgb-luz) / .28); border-radius: 50%; font: 600 10.5px/1 var(--font-sans); letter-spacing: 0; color: var(--color-ink-100); transition: color .2s, border-color .2s, background .2s; }
+  .pista-punto:hover, .pista-punto[aria-expanded='true'] { border-color: var(--color-cyan); background: rgb(var(--rgb-cian) / .14); color: var(--color-cyan); }
+  .pista:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 3px; }
+</style>

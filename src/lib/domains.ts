@@ -89,20 +89,10 @@ export async function fetchDomainExpiry(domainOrInput: string): Promise<Date | n
   return (await consultarRdap(domainOrInput))?.vence ?? null
 }
 
-export type DomainAlertState = 'overdue' | 'critical' | 'soon' | 'ok'
-
 /** Días (con decimales) hasta una fecha; negativo si ya pasó. */
 export const daysUntil = (d: Date): number => (d.getTime() - Date.now()) / 86_400_000
 
-/** Umbrales de alerta: vencido, ≤7d crítico, ≤30d próximo. */
-export function domainAlertState(d?: Date | null): DomainAlertState | null {
-  if (!d) return null
-  const days = daysUntil(d)
-  if (days < 0) return 'overdue'
-  if (days <= 7) return 'critical'
-  if (days <= 30) return 'soon'
-  return 'ok'
-}
-
+// Con cuánta anticipación preocupa un dominio. Quien decide el estado con estos
+// números es `vencimientos/reglas.ts`, que cuenta días de calendario en Colombia.
 export const DOMAIN_ALERT_SOON_DAYS = 30
 export const DOMAIN_ALERT_CRITICAL_DAYS = 7

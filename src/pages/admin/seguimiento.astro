@@ -7,6 +7,7 @@ import { interactions, projects, clients } from '../../db/schema'
 import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import { INTERACTION_TYPES, TYPE_LABELS, TYPE_ICONS } from '../../lib/interactions'
 import { jsonEnScript } from '../../lib/json-script'
+import { diasHasta } from '../../lib/fecha-co'
 
 const params = Astro.url.searchParams
 const fType = params.get('type') || ''
@@ -49,7 +50,7 @@ const fmtDate = (d?: Date | null) =>
 function dueState(d: Date | null, done: boolean): 'overdue' | 'soon' | 'ok' | null {
   if (!d) return null
   if (done) return 'ok'
-  const days = (new Date(d).getTime() - now) / 86_400_000
+  const days = diasHasta(d.getTime(), now)
   if (days < 0) return 'overdue'
   if (days <= 7) return 'soon'
   return 'ok'
@@ -71,8 +72,9 @@ const timelineRows: TimelineRow[] = rowsRaw.map((r) => ({
   done: !!r.done,
 }))
 
-const overdue = pendientesRaw.filter((p) => new Date(p.dueDate!).getTime() < now)
-const upcoming = pendientesRaw.filter((p) => new Date(p.dueDate!).getTime() >= now)
+// Por días de calendario: restando milisegundos, lo que toca hoy salía vencido.
+const overdue = pendientesRaw.filter((p) => diasHasta(p.dueDate!.getTime(), now) < 0)
+const upcoming = pendientesRaw.filter((p) => diasHasta(p.dueDate!.getTime(), now) >= 0)
 
 // Datos para edición (form)
 function dtLocal(d?: Date | null): string {

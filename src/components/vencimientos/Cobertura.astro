@@ -1,0 +1,130 @@
+---
+// Puntos ciegos: lo contrario de un aviso. Un vencimiento sin fecha o un sitio
+// que nadie revisa no aparece en ninguna alerta, así que hay que enseñarlo.
+import BotonVz from './BotonVz.astro'
+import IconoVz from './IconoVz.astro'
+import { NOMBRE_COBERTURA, VIGILADO } from '../../data/vencimientos'
+import { ICONO, ICONO_TIPO } from '../../lib/vencimientos/iconos'
+import type { Celda, Tablero, Vigilado } from '../../lib/vencimientos/armar'
+import type { Boton } from '../../lib/vencimientos/botones'
+
+interface Props { tablero: Tablero; soloLectura: boolean }
+const { tablero, soloLectura } = Astro.props
+const filas = tablero.cobertura
+const COLUMNAS = Object.keys(VIGILADO) as Vigilado[]
+
+const todas = filas.flatMap((f) => COLUMNAS.map((k) => ({ f, k, c: f.celdas[k] }))).filter((x) => x.c.estado !== 'no-aplica')
+const bien = todas.filter((x) => x.c.estado === 'cubierto').length
+// Cuando dos huecos se tapan igual se nombra el que se entiende: "nadie revisa
+// si abre" antes que "su certificado no se lee".
+const PESO: Record<Vigilado, number> = { dominio: 0, sitio: 1, pagos: 2, certificado: 3 }
+const porTapar = todas
+  .filter((x) => x.c.estado === 'ciego' || x.c.estado === 'a-medias')
+  .sort((a, b) => Number(b.c.estado === 'ciego') - Number(a.c.estado === 'ciego') || PESO[a.k] - PESO[b.k])
+// Un sitio sin vigilar deja ciegos el sitio y su certificado, y los dos se arreglan con el mismo clic.
+const vistos = new Set<string>()
+const faltan = porTapar.filter((x) => {
+  const llave = `${x.f.carril.clave}|${x.c.arreglo?.href ?? x.k}`
+  return vistos.has(llave) ? false : (vistos.add(llave), true)
+})
+// Tantos como quepan al lado de la tabla, que crece con los proyectos.
+const VISIBLES = Math.max(5, Math.round(filas.length * 0.62))
+const sinConfirmar = porTapar.filter((x) => x.k === 'dominio' && x.c.arreglo?.hacer === 'consultar')
+
+const GLIFO: Record<Celda['estado'], string | null> = {
+  cubierto: null,
+  'a-medias': null,
+  ciego: 'M9 9.2a3.2 3.2 0 1 1 4.6 2.9c-1 .5-1.6 1.2-1.6 2.4 M12 18v.01',
+  pausado: ICONO.pausa,
+  'no-aplica': 'M9 12h6',
+}
+const botonDe = (x: (typeof faltan)[number]): Boton | null => {
+  const a = x.c.arreglo
+  if (!a || (soloLectura && a.hacer)) return null
+  return { texto: a.texto, href: a.href, accion: a.hacer, id: a.id != null ? `servicio:${a.id}` : `carril:${x.f.carril.clave}` }
+}
+---
+
+{filas.length > 0 && (
+  <section class="cb rounded-2xl glass p-4 md:p-5" aria-labelledby="cb-titulo" data-cobertura>
+    <div class="cb-cab">
+      <div class="min-w-0">
+        <h2 id="cb-titulo" class="text-[15px] font-medium text-ink-50">Puntos ciegos</h2>
+        <p class="mt-0.5 text-[12px] text-ink-200">Lo que podría fallar sin que llegue ningún aviso.</p>
+      </div>
+      <p class="cb-total" style={`--v:${todas.length ? (bien / todas.length).toFixed(3) : 1}`}>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14.5" /><circle cx="18" cy="18" r="14.5" pathLength="100" /></svg>
+        <span><b data-cb-bien>{bien}</b> de <span data-cb-total>{todas.length}</span> vigilados</span>
+      </p>
+    </div>
+
+    <div class="cb-cuerpo">
+      <div class="cb-marco">
+        <table class="cb-tabla">
+          <thead>
+            <tr>
+              <td></td>
+              {COLUMNAS.map((k) => (
+                <th scope="col"><button type="button" class="cb-columna" data-ficha="columna" data-ficha-id={k}><IconoVz d={ICONO_TIPO[VIGILADO[k].tipo]} t={13} /><span>{VIGILADO[k].nombre}</span></button></th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f, i) => (
+              <tr style={`--fila:${i}`}>
+                <th scope="row"><span title={f.carril.titulo}>{f.carril.titulo}</span></th>
+                {COLUMNAS.map((k, col) => {
+                  const c = f.celdas[k]
+                  return (
+                    <td>
+                      <button
+                        type="button"
+                        class="cb-celda"
+                        data-cubre={c.estado}
+                        data-celda={`${f.carril.clave}|${k}`}
+                        data-servicio={k === 'dominio' && c.arreglo?.hacer === 'consultar' ? c.arreglo.id : undefined}
+                        data-ficha="celda"
+                        data-ficha-id={`${f.carril.clave}|${k}`}
+                        style={`--col:${col}`}
+                        aria-label={`${VIGILADO[k].nombre} de ${f.carril.titulo}: ${NOMBRE_COBERTURA[c.estado].toLowerCase()}`}
+                      ><IconoVz d={GLIFO[c.estado] ?? ICONO_TIPO[VIGILADO[k].tipo]} t={15} ancho={1.8} /></button>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div class="cb-haz" aria-hidden="true"><i></i></div>
+      </div>
+
+      <div class="cb-lado">
+        {faltan.length === 0 ? (
+          <div class="cb-listo"><span><IconoVz d={ICONO.bien} t={22} ancho={2.2} /></span><p>No hay puntos ciegos. Si algo falla o vence, te enteras.</p></div>
+        ) : (
+          <Fragment>
+            <h3 class="cb-sub">Por tapar</h3>
+            <ul class="cb-faltan">
+              {faltan.slice(0, VISIBLES).map((x) => {
+                const b = botonDe(x)
+                return (
+                  <li data-cubre={x.c.estado} data-apunta={`${x.f.carril.clave}|${x.k}`}>
+                    <span class="cb-falta-icono"><IconoVz d={ICONO_TIPO[VIGILADO[x.k].tipo]} t={14} /></span>
+                    <div><b>{x.f.carril.titulo}</b><p>{x.c.motivo}</p></div>
+                    {b && <BotonVz b={b} />}
+                  </li>
+                )
+              })}
+            </ul>
+            <div class="cb-pie">
+              {faltan.length > VISIBLES && <span>Y {faltan.length - VISIBLES} más en la tabla.</span>}
+              {!soloLectura && sinConfirmar.length > 1 && (
+                <button type="button" class="vz-boton" data-accion="consultar-todos">Comprobar los {sinConfirmar.length} dominios<IconoVz d={ICONO.comprobar} t={12} ancho={2} /></button>
+              )}
+            </div>
+          </Fragment>
+        )}
+      </div>
+    </div>
+  </section>
+)}

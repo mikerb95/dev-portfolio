@@ -65,7 +65,7 @@ function alEntrar(trigger: Element, start: string, fn: () => void) {
 const ETAPAS = ['calidad', 'deploy', 'health'] as const
 
 function pista() {
-  const lista = document.querySelector<HTMLElement>('[data-pista]')
+  const lista = document.querySelector<HTMLElement>('.pp[data-pista]')
   if (!lista) return
   const filas = [...lista.querySelectorAll<HTMLElement>('.pp-fila')]
   if (!filas.length) return
@@ -122,8 +122,8 @@ function pista() {
 }
 
 function restaurarPista() {
-  document.querySelectorAll('[data-pista] [data-apagado]').forEach((n) => n.removeAttribute('data-apagado'))
-  gsap.set('[data-pista] [data-riel], [data-pista] .pp-desvio, [data-pista] .pp-badge, [data-pista] .pp-meta, [data-pista] .pp-cuando', { clearProps: 'all' })
+  document.querySelectorAll('.pp [data-apagado]').forEach((n) => n.removeAttribute('data-apagado'))
+  gsap.set('.pp [data-riel], .pp .pp-desvio, .pp .pp-badge, .pp .pp-meta, .pp .pp-cuando', { clearProps: 'all' })
 }
 
 // ── Hallazgos ──────────────────────────────────────────────────────────────

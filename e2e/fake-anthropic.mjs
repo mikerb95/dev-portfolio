@@ -128,7 +128,7 @@ function guionAsistente(mensajes) {
     if (!r) return { stop: 'tool_use', bloques: [uso(`toolu_asis_${Date.now()}`, 'vencimientos', { tipo: 'dominios' })] }
     return {
       stop: 'end_turn',
-      bloques: [texto(`Tienes **${r.datos.total}** dominios por vencer.\n\n- Revisa la lista completa en [Dominios](/admin/domains).\n- Este enlace no debe salir: [afuera](https://ejemplo.com).`)],
+      bloques: [texto(`Tienes **${r.datos.total}** dominios por vencer.\n\n- Revisa la lista completa en [Vencimientos](/admin/vencimientos).\n- Este enlace no debe salir: [afuera](https://ejemplo.com).`)],
     }
   }
   if (!r) return { stop: 'tool_use', bloques: [texto('Busco al cliente.'), uso(`toolu_asis_${Date.now()}`, 'clientes', {})] }

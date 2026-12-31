@@ -449,6 +449,7 @@ export const AYUDA_PORTAL: AyudaSuperficie = {
   recorridos: RECORRIDOS_PORTAL,
   pistas: PISTAS_PORTAL,
   zonas: ZONAS_PORTAL,
+  resto: 'En el resto del portal',
   contacto: (rol) =>
     rol === 'billing'
       ? { texto: 'Escríbeme', href: '/contact' }

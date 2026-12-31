@@ -7,6 +7,7 @@ import { armar } from './armar'
 import { avisosDelDia, horaDeEntrega, PREFIJO, redactar, TIPOS_DEL_CHEQUEO } from './avisos'
 import { FUENTES, guardarMarcas, leerFilas, refrescarDominios } from './db'
 
+/** A dónde lleva el aviso al tocarlo. */
 export const PAGINA = '/admin/vencimientos'
 
 const escapar = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)

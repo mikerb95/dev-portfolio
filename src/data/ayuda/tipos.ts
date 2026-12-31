@@ -1,14 +1,18 @@
 // Tipos de la ayuda guiada (docs/plan-ayuda-guiada.md). Solo formas: los textos
 // viven en un archivo por superficie, para que el portal nunca descargue los
-// del panel ni al revés.
+// del laboratorio ni al revés.
 
-export type Superficie = 'portal'
+import type { Locale } from '../../i18n/config'
 
-export type RolAyuda = 'owner' | 'member' | 'billing'
+export type Superficie = 'portal' | 'lab'
+
+/** `visitante` es quien entra a una página pública: no hay cuenta ni permisos. */
+export type RolAyuda = 'owner' | 'member' | 'billing' | 'visitante'
 
 /** Quién mira la pantalla y qué puede hacer en ella. Lo arma el servidor. */
 export type ContextoAyuda = {
   superficie: Superficie
+  idioma: Locale
   /** Separa el avance de dos personas que comparten navegador. No es un permiso. */
   usuario: string
   rol: RolAyuda
@@ -33,17 +37,36 @@ export type Escena =
   | 'descargar'
   | 'acceso'
   | 'clave'
+  | 'escanear'
+  | 'esperar'
+  | 'reconocer'
 
-export type Explicador = 'roles' | 'viaje-pago' | 'versiones'
+export type Explicador =
+  | 'roles'
+  | 'viaje-pago'
+  | 'versiones'
+  | 'multitud'
+  | 'trazo-canvas'
+  | 'onda-audio'
+  | 'fuentes'
+  | 'cookies-huella'
+  | 'mutante'
+  | 'repetido'
 
 /** Qué cuenta como "ya lo hizo", además de llegar al lugar del paso siguiente. */
 export type Avance = {
   /**
    * `clic`: tocó el botón. `lleno`: eligió un valor en el campo. `envio`: envió el
    * formulario, que el navegador solo deja salir si está completo.
+   *
+   * Los otros dos no los hace un gesto, así que se miran cada tanto. `aparece`: ya
+   * se ve algo que antes no. `llega`: la cifra del elemento alcanzó `a`, porque
+   * otro aparato hizo su parte.
    */
-  tipo: 'clic' | 'lleno' | 'envio'
+  tipo: 'clic' | 'lleno' | 'envio' | 'aparece' | 'llega'
   selector: string
+  /** Solo `llega`. */
+  a?: number
   /** La acción cambia o recarga la página: el cierre se muestra en la siguiente. */
   navega?: boolean
 }
@@ -59,6 +82,13 @@ export type Paso = {
   abrir?: string
   /** Cómo llegar cuando `abrir` no está a la vista. */
   comoLlegar?: string
+  /**
+   * `abrir` lo toca la persona y nunca «Llévame»: es un consentimiento, o crea
+   * algo. Con esto, `comoLlegar` se dice siempre.
+   */
+  aMano?: boolean
+  /** En qué pantalla se hace: `aqui`, o en `otra` que la persona tiene a mano. */
+  donde?: 'aqui' | 'otra'
   /** Qué se ilumina. Siempre por id o `data-*`: por texto o posición se rompe solo. */
   objetivo?: string
   titulo: string
@@ -76,6 +106,8 @@ export type Paso = {
   opcional?: boolean
   /** El objetivo puede no existir y sin él no hay recorrido: se explica y se cierra. */
   siNoHay?: string
+  /** El objetivo sale cuando la persona haga algo: qué decir mientras se espera. */
+  mientras?: string
 }
 
 export type Recorrido = {
@@ -86,7 +118,15 @@ export type Recorrido = {
   pasos: readonly Paso[]
   /** Dónde felicitar cuando el último paso sale de la página (p. ej. al volver de pagar). */
   cierreEn?: string
+  /** Siempre desde el primer paso, aunque se abra parado en una página del medio. */
+  entero?: boolean
+  /** Dónde tiene sentido hacerlo: no se sugiere el del celular en un computador. */
+  en?: Pantalla
+  /** Si esto se ve, seguir ya no sirve: se dice y se ofrece empezar otro recorrido. */
+  corta?: { si: string; texto: string; boton: string; recorrido: string }
 }
+
+export type Pantalla = 'celular' | 'computador'
 
 export type Datos = Record<string, string | number>
 
@@ -123,6 +163,8 @@ export type AyudaSuperficie = {
   recorridos: readonly Recorrido[]
   pistas: Readonly<Record<string, Pista>>
   zonas: readonly Zona[]
+  /** Título de los recorridos que no pasan por esta pantalla. */
+  resto: string
   /** A quién acudir cuando la ayuda no alcanza. */
   contacto: (rol: RolAyuda) => { texto: string; href: string }
 }

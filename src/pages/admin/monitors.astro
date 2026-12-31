@@ -3,7 +3,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro'
 import { db } from '../../db'
 import { monitors, monitorChecks, monitorIncidents, projects } from '../../db/schema'
 import { desc, eq, gte, isNull } from 'drizzle-orm'
-import { daysUntil, domainAlertState } from '../../lib/domains'
+import { diasHasta } from '../../lib/fecha-co'
+import { estadoDeFecha } from '../../lib/vencimientos/reglas'
 import { MONITOR_DOT, MONITOR_LABEL, type MonitorState } from '../../lib/monitors'
 
 const DAY = 86_400_000
@@ -89,8 +90,8 @@ const projectList = await db
 
 const items = rows.map((r) => {
   const status: MonitorState = !r.active || r.paused ? 'unknown' : (r.lastStatus as MonitorState) ?? 'unknown'
-  const sslDays = r.sslExpiresAt ? Math.round(daysUntil(r.sslExpiresAt)) : null
-  const sslState = domainAlertState(r.sslExpiresAt)
+  const sslDays = r.sslExpiresAt ? diasHasta(r.sslExpiresAt.getTime(), Date.now()) : null
+  const sslState = estadoDeFecha('certificado', r.sslExpiresAt)
   return {
     ...r,
     status,

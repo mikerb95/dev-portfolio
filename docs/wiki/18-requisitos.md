@@ -117,7 +117,7 @@ Para regenerar esta tabla, ver el script descrito en
 | RF-302 | Costos y P&L por proyecto | implementado | alta | src/pages/admin/costs.astro, project_services, src/lib/pnl.ts |
 | RF-303 | Bóveda cifrada de credenciales | implementado | alta | src/lib/crypto.ts, project_services.secrets |
 | RF-304 | Variables de entorno por proyecto | implementado | media | project_env_vars |
-| RF-305 | Alertas de vencimiento de dominios | implementado | media | src/pages/admin/domains.astro, src/lib/domains.ts |
+| RF-305 | Avisos antes de que algo venza | implementado | media | src/pages/api/cron/domain-check.ts, src/lib/vencimientos/chequeo.ts, src/lib/vencimientos/avisos.ts y rdap.ts (puros), src/lib/domains.ts |
 | RF-306 | Cobros de campo por WhatsApp | implementado | alta | src/pages/cobrar.astro, src/pages/c/[code].astro, src/lib/cobros*.ts |
 | RF-307 | Histórico de pagos del cliente | implementado | media | src/pages/mis-pagos.astro, src/lib/mis-pagos.ts |
 | RF-308 | Emisión de cuentas de cobro | implementado | alta | src/pages/admin/cuentas-cobro/, src/pages/api/admin/cuentas-cobro/, src/lib/cuentas-cobro.ts, src/lib/cuentas-cobro-db.ts, src/lib/cuenta-cobro-pdf.ts, migració |
@@ -155,10 +155,11 @@ Para regenerar esta tabla, ver el script descrito en
 | RF-403 | SLO / error budget | implementado | media | src/pages/admin/lab/slo.astro, src/lib/slo.ts |
 | RF-404 | Notificaciones push | implementado | media | src/lib/notify.ts, src/lib/destino-panel.ts |
 | RF-405 | Web Vitals (RUM) | implementado | baja | web_vitals, src/lib/vitals.ts |
-| RF-406 | Certificados TLS | implementado | baja | monitors.sslExpiresAt |
+| RF-406 | Certificados TLS | implementado | baja | monitors.sslExpiresAt, src/pages/api/cron/uptime-check.ts, src/lib/vencimientos/reglas.ts |
 | RF-407 | Bitácora de ejecuciones de crons | implementado | media | src/lib/cron-runs.ts (conRegistro, registrarCronRun), cron_runs, src/pages/api/cron/* |
 | RF-408 | Aviso cuando una tarea programada deja de correr | implementado | alta | src/lib/cron-silencio.ts (módulo puro: tolerancia, deduplicación de avisos y throttling), src/lib/cron-runs.ts (ultimasCorridas, silenciosPorAvisar), enganchado |
 | RF-409 | Resumen semanal de operación con IA | implementado | media | src/lib/resumen-semanal.ts (puro), src/lib/resumen-semanal-db.ts, src/lib/resumen-semanal-ia.ts, src/lib/resumen-semanal-servicio.ts, src/pages/api/cron/resumen |
+| RF-410 | Vencimientos: una sola vista de lo que puede fallar por una fecha | implementado | media | docs/plan-vencimientos.md, src/pages/admin/vencimientos.astro, src/components/vencimientos/, src/lib/vencimientos/, src/data/vencimientos.ts |
 
 ### LAB (SENA)
 

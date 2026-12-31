@@ -19,6 +19,7 @@ import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
+import { registrarDesplazador } from './desplazador'
 import { foco, inclinar, magnetico, odometro, punteroFino, revelarTitular } from './efectos'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
@@ -29,6 +30,7 @@ export function montarLanding(opciones: { inclinarPieza?: number; anclas?: boole
   // Con `anclas`, los enlaces a #id de la misma página se desplazan con Lenis
   // en vez de saltar, y se detienen bajo la barra de navegación fija.
   const lenis = new Lenis(opciones.anclas ? { anchors: { offset: -96 } } : {})
+  registrarDesplazador(lenis)
   lenis.on('scroll', ScrollTrigger.update)
   gsap.ticker.add((time) => lenis.raf(time * 1000))
   gsap.ticker.lagSmoothing(0)

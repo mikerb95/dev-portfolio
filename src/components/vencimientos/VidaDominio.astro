@@ -1,0 +1,93 @@
+---
+// Qué pasa después de la fecha. "Vence el 5" no dice si hay que correr: esto sí.
+import IconoVz from './IconoVz.astro'
+import { FASE_TEXTO } from '../../data/vencimientos'
+import { diaDeFecha, diaDeInstante } from '../../lib/fecha-co'
+import { ICONO } from '../../lib/vencimientos/iconos'
+import { fechaDeDia } from '../../lib/vencimientos/textos'
+import { faseDe, FASES } from '../../lib/vencimientos/vida-dominio'
+import type { Tablero } from '../../lib/vencimientos/armar'
+
+interface Props { tablero: Tablero; ahora: number }
+const { tablero, ahora } = Astro.props
+const hoy = diaDeInstante(ahora)
+const dominios = tablero.vencimientos
+  .filter((v) => v.tipo === 'dominio' && v.vence != null)
+  .sort((a, b) => a.vence! - b.vence!)
+  .map((v) => ({ nombre: v.nombre, vence: diaDeFecha(v.vence!), auto: v.auto }))
+const d = dominios[0]
+const fase = d ? faseDe(d.vence - hoy) : 'activo'
+const cortes = FASES.slice(1).map((f) => f.desde)
+const rango = (i: number, vence: number) => {
+  const f = FASES[i]!
+  return i === 0 ? `hasta el ${fechaDeDia(vence, hoy)}` : i === FASES.length - 1 ? `desde el ${fechaDeDia(vence + f.desde, hoy)}` : `del ${fechaDeDia(vence + f.desde, hoy)} al ${fechaDeDia(vence + f.hasta, hoy)}`
+}
+---
+
+{d && (
+  <section class="vd rounded-2xl glass p-4 md:p-5" aria-labelledby="vd-titulo" data-vida data-fase={fase} data-hoy={hoy}>
+    <div class="vd-cab">
+      <div class="min-w-0">
+        <h2 id="vd-titulo" class="text-[15px] font-medium text-ink-50">Si un dominio se vence</h2>
+        <p class="mt-0.5 text-[12px] text-ink-200">No se pierde ese día. Esto es lo que pasa, con las fechas del que elijas.</p>
+      </div>
+      <div class="vd-chips" role="group" aria-label="Elegir dominio">
+        {dominios.slice(0, 5).map((x, i) => (
+          <button type="button" class="vd-chip" data-dominio={x.nombre} data-vence={x.vence} aria-pressed={i === 0 ? 'true' : 'false'}>{x.nombre}</button>
+        ))}
+      </div>
+    </div>
+
+    <div class="vd-pista">
+      <div class="vd-viajero" data-viajero aria-hidden="true"><span data-viajero-nombre>{d.nombre}</span></div>
+      <div class="vd-barra" role="group" aria-label="Etapas">
+        {FASES.map((f) => <button type="button" class="vd-fase" data-ir={f.id} aria-pressed={f.id === fase ? 'true' : 'false'}><i aria-hidden="true"></i><span>{f.nombre}</span></button>)}
+        <span class="vd-hoy" data-hoy-marca aria-hidden="true"><b>hoy</b></span>
+      </div>
+      <div class="vd-cortes" aria-hidden="true">
+        {cortes.map((n, i) => <span data-corte={n} style={`--n:${i + 1}`}>{fechaDeDia(d.vence + n, hoy)}</span>)}
+      </div>
+    </div>
+
+    <div class="vd-detalle">
+      <div class="vd-ventana" aria-hidden="true">
+        <div class="vd-url"><IconoVz d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20 M12 2a15 15 0 0 1 0 20 M12 2a15 15 0 0 0 0 20" t={12} /><span data-ventana-nombre>{d.nombre}</span></div>
+        <svg viewBox="0 0 320 150" class="vd-dibujo">
+          <g class="vd-g" data-g="activo">
+            <rect class="b c" x="18" y="16" width="112" height="70" rx="8" /><path class="l" d="M150 26h110 M150 42h84 M150 58h98" /><rect class="p c" x="150" y="70" width="56" height="16" rx="8" />
+            <rect class="b" x="18" y="100" width="86" height="34" rx="7" /><rect class="b" x="117" y="100" width="86" height="34" rx="7" /><rect class="b" x="216" y="100" width="86" height="34" rx="7" />
+            <g class="vd-correo"><rect class="s" x="270" y="14" width="34" height="24" rx="5" /><rect class="b v" x="270" y="14" width="34" height="24" rx="5" /><path class="l v" d="M270 19l17 11 17-11" /></g>
+          </g>
+          <g class="vd-g" data-g="gracia">
+            <g class="vd-parpadea"><rect class="b" x="18" y="16" width="112" height="70" rx="8" /><path class="l" d="M150 26h110 M150 42h84 M150 58h98" /><rect class="b" x="18" y="100" width="86" height="34" rx="7" /><rect class="b" x="117" y="100" width="86" height="34" rx="7" /><rect class="b" x="216" y="100" width="86" height="34" rx="7" /></g>
+            <g class="vd-aviso"><rect class="s" x="66" y="50" width="188" height="46" rx="10" /><rect class="b a" x="66" y="50" width="188" height="46" rx="10" /><path class="l a g" d="M90 62l10 20h-20z M90 69v6" /><text x="112" y="70">Este dominio venció</text><path class="l a" d="M112 83h88" /></g>
+          </g>
+          <g class="vd-g" data-g="rescate">
+            <circle class="b r" cx="86" cy="75" r="34" /><path class="l r g" d="M72 65l8 8 M80 65l-8 8 M92 65l8 8 M100 65l-8 8 M72 92c8-8 20-8 28 0" />
+            <text x="146" y="60">No se encuentra</text><path class="l" d="M146 76h118 M146 90h84" />
+            <g class="vd-precio"><path class="s" d="M228 98h54a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7h-54l-13-16z" /><path class="b a" d="M228 98h54a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7h-54l-13-16z" /><circle class="p a" cx="229" cy="114" r="2.6" /><text class="a" x="240" y="118">rescate</text></g>
+          </g>
+          <g class="vd-g" data-g="borrado">
+            {Array.from({ length: 40 }, (_, i) => <rect class="vd-pixel b" x={22 + (i % 10) * 28} y={18 + Math.floor(i / 10) * 30} width="24" height="26" rx="4" style={`--i:${(i * 7) % 40}`} />)}
+            <g class="vd-reloj"><circle class="s" cx="160" cy="75" r="25" /><circle class="b r" cx="160" cy="75" r="25" /><path class="l r g" d="M151 62h18 M151 88h18 M153 62c0 8 14 10 14 13s-14 5-14 13 M167 62c0 8-14 10-14 13s14 5 14 13" /></g>
+          </g>
+          <g class="vd-g" data-g="libre">
+            <rect class="b m" x="18" y="16" width="284" height="44" rx="8" /><rect class="b m" x="18" y="72" width="134" height="62" rx="8" /><rect class="b m" x="166" y="72" width="136" height="62" rx="8" /><text class="m" x="160" y="42" text-anchor="middle">Bajo nueva administración</text>
+            <g class="vd-otro"><circle class="s" cx="234" cy="103" r="19" /><circle class="b m" cx="234" cy="103" r="19" /><circle class="l m g" cx="234" cy="97" r="5.5" /><path class="l m g" d="M223 112c2-6 20-6 22 0" /></g>
+          </g>
+        </svg>
+      </div>
+      <div class="vd-texto" data-vd-texto>
+        {FASES.map((f, i) => (
+          <div class="vd-parrafo" data-parrafo={f.id} hidden={f.id !== fase}>
+            <p class="vd-cuando"><b>{f.nombre}</b><span data-rango={i}>{rango(i, d.vence)}</span></p>
+            <p class="vd-que">{FASE_TEXTO[f.id].que}</p>
+            <p class="vd-hacer">{FASE_TEXTO[f.id].hacer}</p>
+          </div>
+        ))}
+        <button type="button" class="vz-boton vd-otra" data-repetir>Ver otra vez<IconoVz d={ICONO.volver} t={12} ancho={2} /></button>
+      </div>
+    </div>
+    <p class="vd-nota">Son los plazos máximos de los dominios .com, .net y .org. Cada registrador puede dar menos, y los de país, como .co, tienen los suyos.</p>
+  </section>
+)}

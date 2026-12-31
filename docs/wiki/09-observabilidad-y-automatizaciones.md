@@ -44,6 +44,20 @@ Todo push lleva `click`, el enlace a la sección de la que habla (el tipo lo
 exige). Si apunta a una fila concreta usa un ancla (`#factura-<id>`), y el
 destino sobrevive al login: ver [07](07-autenticacion-y-accesos.md).
 
+## Vencimientos (RF-305, RF-410)
+
+[`src/lib/vencimientos/`](../../src/lib/vencimientos/), con su
+[plan](../plan-vencimientos.md). Una sola tabla de umbrales (`reglas.ts`) decide
+qué está vencido, urgente o cerca para el chequeo diario, `/admin/vencimientos`,
+el inicio del panel, el asistente y el simulador de la página.
+
+- El aviso sale una vez por cada cambio a peor; la memoria son las claves
+  `*_alert:<id>` de `app_settings`, y se guarda **después** de enviar.
+- Se entrega a las 8 a. m. de Colombia, aunque el chequeo corra a las 3.
+- Los certificados los revisa `uptime-check` y avisan con menos de 14 días.
+- Si una lectura falla, el chequeo se detiene: seguir con datos a medias
+  borraría esa memoria y al otro día repetiría todos los avisos.
+
 ## Automatizaciones (crons)
 
 Fuente de verdad: [`src/data/automatizaciones.ts`](../../src/data/automatizaciones.ts),
@@ -61,7 +75,7 @@ Dos orígenes: **Vercel Cron** (`vercel.json`, plan Hobby = como mucho diario) y
 | `monitor-rollup` | Vercel | 05:00 | Una fila diaria por monitor | El historial se vuelve caro de leer |
 | `computo-rollup` | Vercel | 06:00 | Consolida cómputo de clientes y avisa de la cuota | Avisos de cuota tardíos |
 | `uptime-check` | Vercel | 07:00 | Sondeo + SSL + incidentes + purga | Una caída no abre incidente |
-| `domain-check` | Vercel | 08:00 | Vencimiento de dominios (RDAP), sin repetir aviso | Un dominio vence sin aviso |
+| `domain-check` | Vercel | 08:00 | Confirma con el registro (RDAP) la fecha de los dominios y avisa de dominios, servicios, llaves y cuentas de cobro, solo si algo empeoró | Algo vence sin aviso |
 | `indexnow` | Vercel | 08:30 | Reenvía el sitemap a IndexNow | Indexación más lenta |
 | `invoices-overdue` | Vercel | 09:00 | Marca facturas vencidas y notifica | Facturas vencidas "al día" |
 | `analista-matutino` | Vercel | 11:30 | Analista de IA revisa 24 h de seguridad y avisa al celular | La noche queda sin resumen |

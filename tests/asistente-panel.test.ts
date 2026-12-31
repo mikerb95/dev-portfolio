@@ -134,14 +134,14 @@ describe('búsqueda del panel', () => {
 
   it('las preguntas en lenguaje normal llevan a la página correcta', () => {
     expect(buscarEnMenu('quién me debe')[0]!.href).toBe('/admin/clients')
-    expect(buscarEnMenu('qué dominios vencen')[0]!.href).toBe('/admin/domains')
+    expect(buscarEnMenu('qué dominios vencen')[0]!.href).toBe('/admin/vencimientos')
     expect(buscarEnMenu('cuentas de cobro')[0]!.href).toBe('/admin/cuentas-cobro')
     expect(buscarEnMenu('respaldo')[0]!.href).toBe('/admin/backup')
     expect(buscarEnMenu('el')).toEqual([])
   })
 
   it('mezclar no repite un mismo enlace con el mismo título', () => {
-    const r = { tipo: 'pagina' as const, titulo: 'Dominios', detalle: null, href: '/admin/domains', puntaje: 3 }
+    const r = { tipo: 'pagina' as const, titulo: 'Vencimientos', detalle: null, href: '/admin/vencimientos', puntaje: 3 }
     expect(mezclar([[r], [{ ...r, puntaje: 5 }]])).toHaveLength(1)
   })
 })

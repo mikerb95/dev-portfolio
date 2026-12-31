@@ -1,0 +1,63 @@
+---
+// Lo que pide algo de Mike, de lo más grave a lo menos. Cada tarjeta dice qué
+// es, cuánto queda, qué pasa si no se hace nada y el botón para resolverlo.
+import BotonVz from './BotonVz.astro'
+import Franja from './Franja.astro'
+import IconoVz from './IconoVz.astro'
+import { diaDeFecha, diaDeInstante } from '../../lib/fecha-co'
+import { botonesDe } from '../../lib/vencimientos/botones'
+import { ICONO_TIPO } from '../../lib/vencimientos/iconos'
+import { porAtender } from '../../lib/vencimientos/reglas'
+import { consecuencia, diaDeSemana, fechaDe, haceCuanto, NOMBRE_TIPO } from '../../lib/vencimientos/textos'
+import type { Tablero } from '../../lib/vencimientos/armar'
+import type { Vencimiento } from '../../lib/vencimientos/tipos'
+
+interface Props { tablero: Tablero; ahora: number; soloLectura: boolean }
+const { tablero, ahora, soloLectura } = Astro.props
+
+/** Más de seis tarjetas a la vez dejan de ser prioridades y pasan a ser una lista, que ya está abajo. */
+const VISIBLES = 6
+const todo = porAtender(tablero.vencimientos, ahora)
+const visibles = todo.slice(0, VISIBLES)
+const titulos = new Map(tablero.carriles.map((c) => [c.clave, c.titulo]))
+const hoy = diaDeInstante(ahora)
+
+/** Lo que se lee grande a la derecha: un número con su unidad, o el estado del sitio. */
+function cuanto(v: Vencimiento, dias: number | null): [string, string] {
+  if (v.salud === 'caido') return ['Caído', v.desde ? haceCuanto(v.desde, ahora) : 'ahora']
+  if (v.salud === 'lento') return [v.detalle ?? 'Lento', 'en responder']
+  if (v.tipo === 'cobro' && v.desde) return [String(hoy - diaDeFecha(v.desde)), 'días sin pagar']
+  if (dias == null) return ['', '']
+  const f = v.vence != null ? `${diaDeSemana(diaDeFecha(v.vence)).slice(0, 3)} ${fechaDe(v.vence, ahora)}` : ''
+  if (dias === 0) return ['Hoy', f]
+  return dias > 0 ? [String(dias), `${dias === 1 ? 'día' : 'días'} · ${f}`] : [String(-dias), `${dias === -1 ? 'día' : 'días'} ${v.tipo === 'hito' || v.tipo === 'seguimiento' ? 'de retraso' : 'vencido'}`]
+}
+---
+
+{todo.length > 0 && (
+  <section aria-labelledby="at-titulo" data-atender>
+    <h2 id="at-titulo" class="sr-only">Atender primero</h2>
+    <ul class="at" data-cuantas={visibles.length}>
+      {visibles.map(({ v, estado, dias }, i) => {
+        const [numero, unidad] = cuanto(v, dias)
+        const carril = titulos.get(v.carril) ?? ''
+        return (
+          <li class="at-carta rounded-2xl glass" data-estado={estado} data-clave={v.clave} style={`--i:${i}`}>
+            <div class="at-cab">
+              <button type="button" class="at-icono" data-ficha="vencimiento" data-ficha-id={v.clave} aria-label={`Más sobre ${v.nombre}`}><IconoVz d={ICONO_TIPO[v.tipo]} t={17} /></button>
+              <div class="min-w-0">
+                <h3 class="at-nombre" title={v.nombre}>{v.nombre}</h3>
+                <p class="at-de">{carril && carril !== v.nombre ? `${NOMBRE_TIPO[v.tipo].uno} · ${carril}` : NOMBRE_TIPO[v.tipo].uno}</p>
+              </div>
+              <p class="at-cuanto"><b>{numero}</b><span>{unidad}</span></p>
+            </div>
+            <Franja v={v} estado={estado} dias={dias} ahora={ahora} />
+            <p class="at-que">{consecuencia(v, estado, dias, ahora)}</p>
+            <div class="at-pie">{botonesDe(v, estado, soloLectura).map((b) => <BotonVz b={b} />)}</div>
+          </li>
+        )
+      })}
+    </ul>
+    {todo.length > VISIBLES && <a class="at-mas" href="#vz-lista">{todo.length - VISIBLES} más en la lista completa</a>}
+  </section>
+)}

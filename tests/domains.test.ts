@@ -3,7 +3,6 @@ import {
   extractDomain,
   fetchDomainExpiry,
   daysUntil,
-  domainAlertState,
 } from '../src/lib/domains'
 
 describe('extractDomain', () => {
@@ -32,28 +31,12 @@ describe('extractDomain', () => {
   })
 })
 
-describe('daysUntil / domainAlertState (umbrales de vencimiento)', () => {
+describe('daysUntil', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-07-03T12:00:00Z'))
   })
   afterEach(() => vi.useRealTimers())
-
-  const inDays = (d: number) => new Date(Date.now() + d * 86_400_000)
-
-  it('clasifica según días restantes', () => {
-    expect(domainAlertState(inDays(-1))).toBe('overdue')
-    expect(domainAlertState(inDays(3))).toBe('critical')
-    expect(domainAlertState(inDays(15))).toBe('soon')
-    expect(domainAlertState(inDays(187))).toBe('ok')
-    expect(domainAlertState(null)).toBeNull()
-  })
-
-  it('bordes exactos: 7d es crítico, 30d es próximo', () => {
-    expect(domainAlertState(inDays(7))).toBe('critical')
-    expect(domainAlertState(inDays(30))).toBe('soon')
-    expect(domainAlertState(inDays(30.01))).toBe('ok')
-  })
 
   it('daysUntil es independiente de la zona horaria (usa epoch UTC)', () => {
     // La misma fecha absoluta da los mismos días sin importar cómo se construyó:
@@ -62,12 +45,6 @@ describe('daysUntil / domainAlertState (umbrales de vencimiento)', () => {
     const bogota = new Date('2026-07-09T19:00:00-05:00')
     expect(daysUntil(utc)).toBeCloseTo(daysUntil(bogota), 10)
     expect(daysUntil(utc)).toBeCloseTo(6.5, 5)
-  })
-
-  it('clock skew: un desfase de +10 min no cambia la clasificación lejos del borde', () => {
-    const expiry = inDays(15)
-    vi.setSystemTime(new Date(Date.now() + 10 * 60_000)) // el server se adelanta 10 min
-    expect(domainAlertState(expiry)).toBe('soon')
   })
 })
 

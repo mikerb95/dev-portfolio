@@ -60,7 +60,7 @@ describe('qué falta para llegar', () => {
 })
 
 describe('lo que se ofrece según quién mira', () => {
-  const c: ContextoAyuda = { superficie: 'portal', usuario: '1', rol: 'owner', soloLectura: false, efimero: false }
+  const c: ContextoAyuda = { superficie: 'portal', idioma: 'es', usuario: '1', rol: 'owner', soloLectura: false, efimero: false }
   const rs: Recorrido[] = [
     { ...recorrido([{}, { roles: ['billing'] }]), id: 'uno' },
     { ...recorrido([{ escribe: true, enLectura: 'mirar', avanza: { tipo: 'envio', selector: '#f' } }]), id: 'dos', roles: ['owner', 'billing'] },

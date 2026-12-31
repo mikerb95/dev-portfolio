@@ -23,6 +23,7 @@ Clientes). Una página nueva del panel se da de alta ahí.
 
 | Ruta | Qué hace |
 |---|---|
+| `/admin/vencimientos` | **Vencimientos**: todo lo que vence, se atrasa o se cae en los proyectos (dominios, certificados, sitios, servicios, llaves, cobros, entregas, seguimientos), ordenado por gravedad; tiempo adelantable con las reglas reales, puntos ciegos, y comprobar, cambiar o anotar fechas (RF-410, [plan](../plan-vencimientos.md)). |
 | `/admin/repos` | Elige qué repos de GitHub se muestran en el portafolio; stack auto-importado. |
 | `/admin/monitors` | Monitores de uptime: alta, sparkline de sondeos, SSL, incidentes, diagnóstico manual. |
 | `/admin/semana` | Resumen semanal de operación redactado por IA (lo escribe el cron de los lunes). |
@@ -57,7 +58,6 @@ Clientes). Una página nueva del panel se da de alta ahí.
 | `/admin/computo` | Cómputo de Vercel por proyecto de cliente (medidor instalado en sus sitios), cuota gratis compartida con avisos, cotizador de hosting fijo. |
 | `/admin/aeo` | Visibilidad en IA: lecturas de bots de IA y referidos desde asistentes, por día. |
 | `/admin/cuentas-cobro` | Cuentas de cobro de persona natural no responsable de IVA (Colombia): retenciones parametrizables, semáforo del tope de IVA, PDF. Fechas en zona Colombia. |
-| `/admin/domains` | Vencimiento de dominios vía RDAP, estado de canales de aviso. |
 | `/cobrar` | (fuera de `/admin`, misma sesión) Cobro de campo desde el celular. |
 
 ### Perfil
@@ -97,7 +97,8 @@ Clientes). Una página nueva del panel se da de alta ahí.
 ## Redirecciones históricas
 
 `/admin/slides*` y `/admin/presentations*` → `/admin/presentaciones`
-(configurado en `astro.config.mjs`). Las tablas del sistema viejo
+(configurado en `astro.config.mjs`). `/admin/domains` → `/admin/vencimientos`
+(la página misma responde el 301). Las tablas del sistema viejo
 (`presentations`, `presentation_slides`) siguen en la base sin código que las
 lea: borrarlas sería destructivo.
 

@@ -1,0 +1,12 @@
+---
+import IconoVz from './IconoVz.astro'
+import type { Boton } from '../../lib/vencimientos/botones'
+
+interface Props { b: Boton }
+const { b } = Astro.props
+const fuera = b.href?.startsWith('http')
+---
+
+{b.href
+  ? <a class="vz-boton" href={b.href} target={fuera ? '_blank' : undefined} rel={fuera ? 'noopener noreferrer' : undefined}>{b.texto}{b.icono && <IconoVz d={b.icono} t={12} ancho={2} />}</a>
+  : <button type="button" class="vz-boton" data-accion={b.accion} data-id={b.id}>{b.texto}{b.icono && <IconoVz d={b.icono} t={12} ancho={2} />}</button>}

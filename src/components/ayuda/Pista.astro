@@ -8,43 +8,21 @@
 // botón ahí es HTML inválido y se roba el clic), y nunca dentro de un nodo que
 // la capa viva del portal repinte.
 import { PISTAS_PORTAL } from '../../data/ayuda/pistas-portal'
+import type { DatosPista } from '../../lib/ayuda/marca'
+import { textosAyuda } from '../../lib/ayuda/textos'
+import PistaBase from './PistaBase.astro'
 
 interface Props {
   id: keyof typeof PISTAS_PORTAL & string
   /** Los datos de esta pantalla que la ficha usa para decir "en tu caso". */
-  datos?: Record<string, string | number | null | undefined>
+  datos?: DatosPista
   punto?: boolean
   class?: string
 }
 
-const { id, datos, punto = false, class: clase } = Astro.props
+const { id, datos, punto, class: clase } = Astro.props
 const pista = PISTAS_PORTAL[id]
 if (!pista) throw new Error(`Pista sin texto: ${id}`)
-
-const limpios = Object.fromEntries(Object.entries(datos ?? {}).filter(([, v]) => v !== null && v !== undefined))
-const hayDatos = Object.keys(limpios).length > 0
 ---
 
-<span class:list={['pista-sitio', clase]}><button
-    type="button"
-    class:list={['pista', punto ? 'pista-punto' : 'pista-texto']}
-    data-pista={id}
-    data-pista-datos={hayDatos ? JSON.stringify(limpios) : undefined}
-    aria-expanded="false"
-    aria-haspopup="dialog"
-    aria-label={punto ? `¿Qué es ${pista.titulo}?` : undefined}
-  >{punto ? <span aria-hidden="true">?</span> : <slot />}</button></span>
-
-<style is:global>
-  /* Va con la página y no con la ayuda: la marca tiene que verse antes de que
-     alguien muestre interés, que es cuando se descarga lo demás. */
-  .pista-sitio { display: inline-flex; vertical-align: baseline; }
-  .pista { position: relative; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; color: inherit; cursor: help; }
-  /* La zona táctil crece sin mover nada alrededor. */
-  .pista::after { content: ''; position: absolute; inset: -7px -5px; }
-  .pista-texto { border-radius: 3px; text-decoration: underline dotted rgb(var(--rgb-luz) / .42) 1.5px; text-underline-offset: 4px; transition: color .2s, text-decoration-color .2s; }
-  .pista-texto:hover, .pista-texto[aria-expanded='true'] { color: var(--color-cyan); text-decoration-color: var(--color-cyan); }
-  .pista-punto { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1px solid rgb(var(--rgb-luz) / .28); border-radius: 50%; font: 600 10.5px/1 var(--font-sans); letter-spacing: 0; color: var(--color-ink-100); transition: color .2s, border-color .2s, background .2s; }
-  .pista-punto:hover, .pista-punto[aria-expanded='true'] { border-color: var(--color-cyan); background: rgb(var(--rgb-cian) / .14); color: var(--color-cyan); }
-  .pista:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 3px; }
-</style>
+<PistaBase id={id} etiqueta={textosAyuda('es').queEs(pista.titulo)} datos={datos} punto={punto} class={clase}><slot /></PistaBase>

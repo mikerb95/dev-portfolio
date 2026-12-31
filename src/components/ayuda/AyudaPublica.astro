@@ -1,0 +1,38 @@
+---
+// La ayuda en una página pública: el botón que la abre, junto al título. No va
+// flotando porque esa esquina ya es de la burbuja de contacto.
+//
+// La página es la misma para todos (sale de caché), así que aquí no hay nada de
+// quien la mira: el avance vive en su navegador.
+import AyudaRaiz from './AyudaRaiz.astro'
+import { contextoLab } from '../../data/ayuda/lab'
+import { getLocaleFromUrl } from '../../i18n'
+import { textosAyuda } from '../../lib/ayuda/textos'
+
+interface Props {
+  class?: string
+}
+
+const { class: clase } = Astro.props
+const idioma = getLocaleFromUrl(Astro.url.pathname)
+---
+
+<button type="button" data-ayuda-abrir aria-haspopup="dialog" class:list={['ayuda-publica', clase]}>
+  <span aria-hidden="true">?</span>{textosAyuda(idioma).pasoAPaso}
+</button>
+<AyudaRaiz contexto={contextoLab(idioma)} />
+
+<style>
+  .ayuda-publica {
+    display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 16px 0 9px;
+    border: 1px solid rgb(var(--rgb-luz) / .14); border-radius: 99px; background: rgb(var(--rgb-luz) / .03);
+    font-size: 13.5px; color: var(--color-ink-50); cursor: pointer; transition: border-color .2s, background .2s;
+  }
+  .ayuda-publica span {
+    display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%;
+    background: rgb(var(--rgb-cian) / .16); font-size: 12px; font-weight: 650; color: var(--color-cyan); transition: background .2s, color .2s;
+  }
+  .ayuda-publica:hover { border-color: rgb(var(--rgb-cian-linea) / .55); background: rgb(var(--rgb-cian) / .07); }
+  .ayuda-publica:hover span { background: var(--background-color-cyan); color: var(--sobre-acento); }
+  .ayuda-publica:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 3px; }
+</style>

@@ -11,6 +11,7 @@ import type { ContextoAyuda, Datos, Pista } from '../../../data/ayuda/tipos'
 import { montarEscena, type EscenaMontada } from '../../motion/ayuda/escenas'
 import { ANGOSTO, enPaso, ubicarFicha } from '../geometria'
 import { recorridosPara } from '../logica'
+import { textosAyuda } from '../textos'
 import { cargarAyuda } from './cargar'
 import { caja, esc, icono, reducido, traer } from './dom'
 
@@ -19,10 +20,11 @@ const ABRIR_MS = 130
 const CERRAR_MS = 200
 
 export type Gesto = { el: HTMLElement; tipo: string; puntero: string }
-type Abierta = { el: HTMLElement; ficha: HTMLElement; fija: boolean; escena: EscenaMontada | null; resaltada: Element | null }
+type Abierta = { el: HTMLElement; ficha: HTMLElement; fija: boolean; escena: EscenaMontada | null; resaltada: Element | null; top: number }
 
 export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | null): Promise<void> {
-  const ayuda = await cargarAyuda(c.superficie)
+  const ayuda = await cargarAyuda(c)
+  const T = textosAyuda(c.idioma)
   const conRecorrido = c.soloPistas ? new Set<string>() : new Set(recorridosPara(ayuda.recorridos, c).map((r) => r.id))
   let abierta: Abierta | null = null
   let espera = 0
@@ -45,15 +47,16 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
     ficha.className = 'ay-ficha'
     ficha.id = 'ay-ficha'
     ficha.setAttribute('popover', 'manual')
+    ficha.setAttribute('data-lenis-prevent', '')
     ficha.setAttribute('role', 'dialog')
     ficha.setAttribute('aria-labelledby', 'ay-ficha-t')
     ficha.innerHTML = `
-      <div class="ay-ficha-cab"><b id="ay-ficha-t">${esc(p.titulo)}</b><button type="button" class="ay-x" data-cerrar aria-label="Cerrar">${icono.cerrar}</button></div>
+      <div class="ay-ficha-cab"><b id="ay-ficha-t">${esc(p.titulo)}</b><button type="button" class="ay-x" data-cerrar aria-label="${T.cerrar}">${icono.cerrar}</button></div>
       <p>${esc(p.que)}</p>
       ${aqui ? `<p class="ay-ficha-aqui"><i aria-hidden="true"></i>${esc(aqui)}</p>` : ''}
       ${p.explicador ? '<div class="ay-ficha-escena"></div>' : ''}
       ${p.hacer ? `<p class="ay-ficha-hacer">${esc(p.hacer)}</p>` : ''}
-      ${p.recorrido && conRecorrido.has(p.recorrido) ? `<button type="button" class="ay-btn ay-btn-suave" data-ayuda-empezar="${esc(p.recorrido)}">Muéstrame cómo${icono.ir}</button>` : ''}`
+      ${p.recorrido && conRecorrido.has(p.recorrido) ? `<button type="button" class="ay-btn ay-btn-suave" data-ayuda-empezar="${esc(p.recorrido)}">${T.muestrame}${icono.ir}</button>` : ''}`
     return ficha
   }
 
@@ -89,13 +92,14 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
     if ('showPopover' in ficha) ficha.showPopover()
     else (ficha as HTMLElement).classList.add('ay-sin-popover')
     const hueco = ficha.querySelector<HTMLElement>('.ay-ficha-escena')
-    const escena = p.explicador && hueco ? montarEscena(hueco, p.explicador) : null
+    const escena = p.explicador && hueco ? montarEscena(hueco, p.explicador, { idioma: c.idioma }) : null
     const resaltada = p.resalta ? document.querySelector(p.resalta) : null
     resaltada?.setAttribute('data-ay-resalte', '')
     el.setAttribute('aria-expanded', 'true')
     el.setAttribute('aria-controls', 'ay-ficha')
-    abierta = { el, ficha, fija, escena, resaltada }
+    abierta = { el, ficha, fija, escena, resaltada, top: caja(el).top }
     colocar()
+    vigiaAlto.observe(ficha)
     // La hoja ocupa la parte de abajo: si el término quedó debajo, sube.
     if (ficha.dataset.modo === 'hoja') traer(el)
     if (!reducido() && !vecina) {
@@ -110,6 +114,7 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
     if (!abierta) return
     const { el, ficha, escena, resaltada } = abierta
     abierta = null
+    vigiaAlto.disconnect()
     const enfocada = ficha.contains(document.activeElement)
     escena?.desmontar()
     resaltada?.removeAttribute('data-ay-resalte')
@@ -119,32 +124,29 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
     if (devolverFoco || enfocada) el.focus({ preventScroll: true })
   }
 
-  const termino = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('[data-pista]') : null)
+  // Con la clase: hay figuras del sitio que usan el mismo atributo para lo suyo.
+  const termino = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('.pista[data-pista]') : null)
   const enFicha = (t: EventTarget | null) => !!abierta && t instanceof Node && abierta.ficha.contains(t)
 
-  document.addEventListener('pointerover', (e) => {
-    // En pantalla táctil el dedo "pasa por encima" justo antes de tocar.
-    if (e.pointerType !== 'mouse') return
-    const el = termino(e.target)
-    if (el) {
-      window.clearTimeout(espera)
-      if (abierta?.el === el) return window.clearTimeout(salida)
-      if (abierta?.fija) return
-      // Con una ya abierta, la siguiente no espera: la persona está leyendo.
-      espera = window.setTimeout(() => abrir(el, false), abierta ? 40 : ABRIR_MS)
-    } else if (enFicha(e.target)) {
-      window.clearTimeout(salida)
-      window.clearTimeout(espera)
-    }
-  })
-
+  // Se mira el movimiento y no la entrada (`pointerover`): esa también ocurre
+  // cuando la página se desplaza, o cambia, debajo de un cursor quieto, y ahí
+  // nadie está pidiendo una explicación.
+  let raton = { x: -1, y: -1 }
+  let candidato: HTMLElement | null = null
   document.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType !== 'mouse') return
-      if (!termino(e.target)) window.clearTimeout(espera)
+      if (e.pointerType !== 'mouse' || (e.clientX === raton.x && e.clientY === raton.y)) return
+      raton = { x: e.clientX, y: e.clientY }
+      const el = termino(e.target)
+      if (el !== candidato) {
+        candidato = el
+        window.clearTimeout(espera)
+        // Con una ya abierta, la siguiente no espera: la persona está leyendo.
+        if (el && abierta?.el !== el && !abierta?.fija) espera = window.setTimeout(() => abrir(el, false), abierta ? 40 : ABRIR_MS)
+      }
       if (!abierta || abierta.fija) return
-      const dentro = enPaso({ x: e.clientX, y: e.clientY }, caja(abierta.el), caja(abierta.ficha))
+      const dentro = enPaso(raton, caja(abierta.el), caja(abierta.ficha))
       window.clearTimeout(salida)
       if (!dentro) salida = window.setTimeout(() => cerrar(), CERRAR_MS)
     },
@@ -185,14 +187,17 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
     true
   )
 
-  // Al desplazar la página, la ficha seguiría flotando lejos de su término.
+  // La ficha acompaña a su término en un desplazamiento corto (la inercia de la
+  // rueda sigue un momento después de llegar) y se cierra si la persona se va.
   window.addEventListener('scroll', (e) => {
-    if (abierta && !(e.target instanceof Node && abierta.ficha.contains(e.target))) {
-      if (window.innerWidth < ANGOSTO) return
-      cerrar()
-    }
+    if (!abierta || (e.target instanceof Node && abierta.ficha.contains(e.target))) return
+    if (window.innerWidth < ANGOSTO) return
+    if (Math.abs(caja(abierta.el).top - abierta.top) > 90) cerrar()
+    else colocar()
   }, { capture: true, passive: true })
   window.addEventListener('resize', colocar)
+  // Un explicador puede llegar después, o cambiar de alto cuando se toca.
+  const vigiaAlto = new ResizeObserver(colocar)
 
   // El gesto que trajo este archivo ya pasó: se repite aquí.
   const g = ultimoGesto()

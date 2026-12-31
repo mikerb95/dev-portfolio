@@ -3,10 +3,10 @@
 Plan vivo. Se actualiza al implementar: fases marcadas ✅ y decisiones nuevas
 documentadas aquí, no en un documento aparte.
 
-**Estado al 31 dic 2026:** construidas las fases 0, 1 y 2 (motor y portal de
-clientes). De la 3 a la 7 no hay código: laboratorio, propuestas y cobros,
-panel, demo y páginas públicas siguen sin ayuda. Lo que cambió al construir está
-en §17, y manda sobre lo que digan las secciones anteriores.
+**Estado al 31 dic 2026:** construidas las fases 0 a 3 (motor, portal de clientes
+y laboratorio en español e inglés). De la 4 a la 7 no hay código: propuestas y
+cobros, panel, demo y las demás páginas públicas siguen sin ayuda. Lo que cambió
+al construir está en §17, y manda sobre lo que digan las secciones anteriores.
 
 Punto de partida: la skill `guia-panel`, que ya resolvió los recorridos paso a
 paso en el panel de otro proyecto. Aquí se reutiliza su lógica y se le suma lo
@@ -505,9 +505,10 @@ usa el sistema nuevo sin perder nada.
 los explicadores `roles`, `viaje-pago` y `versiones`. *Cierra cuando* los tres
 roles completan los suyos en computador y celular.
 
-**Fase 3. Laboratorio.** Los 3 recorridos, los 5 explicadores de huella, `/lab` y
+**Fase 3. Laboratorio. ✅ en código (31 dic 2026)** Los 3 recorridos, los 5 explicadores de huella, `/lab` y
 `/lab/site-check`, en los dos idiomas. *Cierra cuando* el recorrido de
-comparación se completa con dos dispositivos reales.
+comparación se completa con dos dispositivos reales: hasta hoy se completó con
+dos navegadores separados en la misma máquina, falta hacerlo con un celular.
 
 **Fase 4. Propuestas, acuerdos y cobros.** Páginas de cliente sin sesión y los
 recorridos de prioridad A de clientes y dinero. Explicadores `cono`, `cupos`,
@@ -564,6 +565,8 @@ código).
 
 ## 17. Lo que cambió al construir
 
+### Motor y portal (fases 0 a 2)
+
 | Tema | Plan | Quedó así, y por qué |
 |---|---|---|
 | `CardPopover` | Migraba a las pistas en la Fase 1 | No se toca: el puntero de la sustentación depende de su comportamiento (RF-717). El sistema nuevo se probó en el portal |
@@ -595,7 +598,49 @@ más con la primera ficha (motor, dibujos y textos) y 8 KB más con el centro y 
 recorridos. En Inicio, mientras la tarjeta esté a la vista, los dibujos (9 KB)
 bajan de una vez.
 
+### Laboratorio (fase 3)
+
+| Tema | Plan | Quedó así, y por qué |
+|---|---|---|
+| Botón en lo público | (?) en el `h1` | «Ayuda paso a paso» debajo de la entrada. Un (?) suelto no dice que hay un recorrido, y la esquina ya es de WhatsApp |
+| Consentimiento | «Llévame» abre lo que haga falta | Un paso puede llevar `aMano`: la guía llega hasta la casilla o el botón y espera. Nunca acepta ni crea la sala por la persona, y un e2e lo vigila |
+| Dos aparatos | Avanzar al subir `#device-count` | Dos avances nuevos: `llega` (una cifra alcanza un valor) y `aparece` (se ve algo que antes no). Se miran cada 350 ms y solo en esos pasos |
+| Volver de incógnito | Sumar otro aparato | El tablero reconoce la revisita y avanza cuando sale la insignia; la cuenta sigue en 1, y ahí está la lección |
+| Sala vencida | Detectarla | `corta` en el recorrido: cambia el paso por un aviso con «Crear otra sala» |
+| `/lab/site-check` | Una ficha por prueba, máximo 7 por pantalla | Las 12 a la vista: son la lista de lo que se va a revisar, y se encienden con el resultado. Es la excepción a la regla de 7. La ventana emergente se quitó; el detalle técnico quedó plegado en la página |
+| Marcas | Cualquier `[data-pista]` | Solo `.pista[data-pista]`: cuatro figuras del sitio ya usaban ese atributo para otra cosa |
+| Abrir con el cursor | Al entrar el cursor | Al **mover** el cursor sobre el término. Si la página se desplaza y el término queda debajo de un cursor quieto, no se abre nada |
+| Color | Variables de acento | Debajo de un texto va `--background-color-cyan`; `--color-cyan` es tinta y en claro da negro sobre verde oscuro. En el portal no se veía porque es solo oscuro |
+| Paso en otra página | Globo completo | Sin la escena: ilustra algo que no está a la vista y tapaba media página |
+| Señales en inglés | No se contemplaba | La sala en inglés mostraba los nombres en español. Ahora salen del diccionario (`fpRoom.signals`) |
+
+Los explicadores no miden nada: dibujan con datos inventados que lo dicen, salvo
+`fuentes` (compara anchos de letra en la propia página, sin guardar) y
+`multitud`, que en la sala usa los pesos de las señales ya mostradas. Un test
+revisa que ninguno toque el recolector.
+
+`mutante` corre las pruebas de verdad sobre las tres versiones de la regla: el
+veredicto sale de la función, no de un texto. `multitud` tampoco es un dibujo
+suelto: con 1.024 personas, cada señal sola deja exactamente 1.024 / 2^bits.
+
+```
+src/data/ayuda/{lab,lab-es,lab-en}.ts
+src/lib/ayuda/marca.ts                                 puro, para marcas hechas en el navegador
+src/lib/motion/ayuda/{senales,taller,lab}.ts
+src/lib/motion/ayuda/{multitud,trazo-canvas,onda-audio,fuentes,cookies-huella,mutante,repetido}.ts
+src/components/ayuda/{AyudaPublica,PistaBase,PistaLab}.astro
+src/styles/ayuda-lab.css
+```
+
+Peso medido en el build (gzip), siguiendo los archivos que se piden: 2,6 KB al
+abrir una página del laboratorio, 28 KB más con la primera ficha (motor, dibujos
+y los textos de un solo idioma), 13 KB más con el primer explicador (los siete
+van juntos) y 8 KB más con el centro y los recorridos. Ningún estilo de la ayuda
+se enlaza en el `<head>`.
+
 ### Lo que falta por comprobar
+
+- **Dos aparatos reales.** Ver el cierre de la Fase 3.
 
 - **Safari.** Firefox se probó (guía dentro de una ventana, foco, Escape y fichas);
   el WebKit de esta máquina no arranca con la versión de Playwright del repo.
@@ -609,7 +654,8 @@ bajan de una vez.
 2. Escribir sus recorridos, zonas y fichas en `src/data/ayuda/` y registrarlos en
    `ui/cargar.ts`.
 3. Poner `AyudaRaiz` y `AyudaBoton` en el layout, con su contexto.
-4. Copiar `tests/ayuda-portal.test.ts`: es lo que evita guías que señalan la nada.
+4. Copiar `tests/ayuda-portal.test.ts` (o `ayuda-lab.test.ts` si va en dos idiomas):
+   es lo que evita guías que señalan la nada.
 
 ### Fallos que costó ver
 

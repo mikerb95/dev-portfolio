@@ -5,11 +5,13 @@
 // Solo navegador. Las decisiones (qué paso toca, qué falta) están en logica.ts.
 
 import type { ContextoAyuda, Paso, Recorrido } from '../../../data/ayuda/tipos'
+import { localizedHref } from '../../../i18n/routing'
 import { montarEscena, type EscenaMontada } from '../../motion/ayuda/escenas'
 import { empezar, irAPaso, pausar, terminar } from '../estado'
 import { ANGOSTO, conector, ubicarGlobo, type Caja } from '../geometria'
 import {
   casaRuta,
+  cifra,
   enLugar,
   CITA_BOTON,
   etiquetaBoton,
@@ -20,29 +22,34 @@ import {
   sugerido,
   type Lugar,
 } from '../logica'
+import { textosAyuda } from '../textos'
 import { almacen, type Almacen } from './almacen'
 import { cargarAyuda } from './cargar'
-import { alCambiarDialogo, caja, dialogoAbierto, encima, esc, icono, ocultar, reducido, traer, visible } from './dom'
+import { alCambiarDialogo, caja, dialogoAbierto, encima, esc, icono, ocultar, pantalla, reducido, rutaAqui, traer, visible } from './dom'
+
+/** Cada cuánto se mira si pasó algo que no avisa con un evento. */
+const MIRAR_MS = 350
 
 /** Marca que se llegó a esta página con «Llévame»: falta abrir el panel del paso. */
 const LLEVAR = 'cbm-ayuda-llevar'
 
 const lugar = (): Lugar => ({
-  pagina: location.pathname.replace(/\/+$/, '') || '/',
+  pagina: rutaAqui(),
   panel: dialogoAbierto()?.id || null,
 })
 
-type Motor = { iniciar: (id: string) => void; pausarActivo: () => void }
+type Motor = { iniciar: (id: string, desde?: number) => void; pausarActivo: () => void }
 
 let motor: Promise<Motor> | null = null
 
 /** Un solo motor por página, creado la primera vez que hace falta. */
 export function motorRecorridos(c: ContextoAyuda): Promise<Motor> {
-  motor ??= cargarAyuda(c.superficie).then((a) => crear(almacen(c), recorridosPara(a.recorridos, c)))
+  motor ??= cargarAyuda(c).then((a) => crear(c, almacen(c), recorridosPara(a.recorridos, c)))
   return motor
 }
 
-function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
+function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[]): Motor {
+  const T = textosAyuda(c.idioma)
   const capa = document.createElement('div')
   capa.className = 'ay-capa'
   capa.setAttribute('popover', 'manual')
@@ -51,13 +58,13 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     <svg class="ay-trazo" aria-hidden="true"><path class="ay-trazo-base"/><path class="ay-trazo-luz" pathLength="1"/><circle class="ay-trazo-onda" r="4"/><circle class="ay-trazo-punta" r="4"/></svg>
     <span class="ay-mano" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z"/></svg></span>
     <section class="ay-globo" role="dialog" aria-modal="false" aria-labelledby="ay-paso" aria-describedby="ay-texto">
-      <div class="ay-globo-cab"><span class="ay-globo-nombre"></span><button type="button" class="ay-x" data-salir aria-label="Salir del recorrido">${icono.cerrar}</button></div>
+      <div class="ay-globo-cab"><span class="ay-globo-nombre"></span><button type="button" class="ay-x" data-salir aria-label="${T.salir}">${icono.cerrar}</button></div>
       <div class="ay-tramos" aria-hidden="true"></div>
-      <div class="ay-cuerpo"></div>
+      <div class="ay-cuerpo" data-lenis-prevent></div>
       <div class="ay-globo-pie">
-        <button type="button" class="ay-btn ay-btn-suave" data-atras>Atrás</button>
+        <button type="button" class="ay-btn ay-btn-suave" data-atras>${T.atras}</button>
         <span class="ay-cuenta"></span>
-        <button type="button" class="ay-btn ay-btn-fuerte" data-sig>Siguiente</button>
+        <button type="button" class="ay-btn ay-btn-fuerte" data-sig>${T.siguiente}</button>
       </div>
       <div class="ay-solo-voz" role="status" aria-live="polite"></div>
     </section>`
@@ -101,6 +108,21 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     return !(p.opcional && !p.panel && casaRuta(p.pagina, l.pagina) && !visible(p.objetivo))
   }
 
+  /** Lo que el paso esperaba ya pasó, quizá antes de que la persona llegara a él. */
+  const cumplido = ({ avanza: v, pagina }: Paso) =>
+    casaRuta(pagina, lugar().pagina) &&
+    ((v?.tipo === 'aparece' && !!visible(v.selector)) ||
+      (v?.tipo === 'llega' && cifra(document.querySelector(v.selector)?.textContent) >= (v.a ?? 1)))
+
+  const sobra = (p: Paso) => !aplica(p) || cumplido(p)
+
+  /** El primer paso útil en esa dirección, o -1. */
+  const vecino = (r: Recorrido, i: number, dir: 1 | -1) => {
+    let k = i + dir
+    while (r.pasos[k] && sobra(r.pasos[k])) k += dir
+    return r.pasos[k] ? k : -1
+  }
+
   // ── Pintar un paso ──────────────────────────────────────────────────────
 
   function pintarPaso(r: Recorrido, i: number) {
@@ -108,6 +130,7 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     antes?.escena?.desmontar()
     const paso = r.pasos[i]
     const cuentan = r.pasos.filter((p, k) => k === i || aplica(p))
+    const donde = paso.donde && aparato(paso.donde)
     const pos = cuentan.indexOf(paso)
     const ultimo = pos === cuentan.length - 1
 
@@ -115,19 +138,19 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     q<HTMLElement>('.ay-tramos').innerHTML = cuentan
       .map((_, k) => `<span class="${k < pos ? 'hecho' : k === pos ? 'actual' : ''}"></span>`)
       .join('')
-    q<HTMLElement>('.ay-cuenta').textContent = `${pos + 1} de ${cuentan.length}`
+    q<HTMLElement>('.ay-cuenta').textContent = T.cuenta(pos + 1, cuentan.length)
     cuerpo.innerHTML = `
       <div class="ay-escena"></div>
-      <div class="ay-dicho"><h2 id="ay-paso" class="ay-paso">${esc(paso.titulo)}</h2>
+      <div class="ay-dicho">${donde ? `<p class="ay-donde">${icono[donde.icono]}${donde.nombre}</p>` : ''}<h2 id="ay-paso" class="ay-paso">${esc(paso.titulo)}</h2>
         <p id="ay-texto" class="ay-texto">${marcarBoton(paso.texto)}</p>
         <div class="ay-falta" hidden></div></div>`
-    btnAtras.disabled = pos === 0
-    btnSig.textContent = ultimo ? 'Terminar' : 'Siguiente'
+    btnAtras.disabled = vecino(r, i, -1) < 0
+    btnSig.textContent = ultimo ? T.terminar : T.siguiente
     btnSig.dataset.fin = ultimo ? 'si' : ''
 
     // La sesión de lectura no debería perderse el cambio: el foco sigue donde
     // la persona lo tenga (quizá en un campo), así que el paso se anuncia.
-    q<HTMLElement>('.ay-solo-voz').textContent = `Paso ${pos + 1} de ${cuentan.length}. ${paso.titulo}. ${paso.texto}`
+    q<HTMLElement>('.ay-solo-voz').textContent = `${T.paso(pos + 1, cuentan.length)}. ${donde ? `${donde.nombre}. ` : ''}${paso.titulo}. ${paso.texto}`
 
     m = { r, i, paso, falta: '', objetivo: null, traido: false, desde: performance.now(), fin: false, escena: null }
     const alto = window.innerHeight
@@ -136,12 +159,14 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
       m.escena = montarEscena(cuerpo.querySelector<HTMLElement>('.ay-escena')!, paso.escena, {
         etiqueta: etiquetaBoton(paso.texto),
         ejemplo: paso.ejemplo,
+        idioma: c.idioma,
       })
     } else {
       cuerpo.querySelector('.ay-escena')!.remove()
     }
 
     capa.dataset.velo = 'fuerte'
+    globo.dataset.falta = ''
     geo = ''
     viajeHasta = antes && !reducido() ? performance.now() + 520 : 0
     if (!reducido()) {
@@ -165,12 +190,20 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     }
   }
 
+  /** En qué aparato va el paso, dicho desde el que la persona tiene al frente. */
+  function aparato(donde: 'aqui' | 'otra') {
+    const este = pantalla()
+    if (donde === 'aqui') return { icono: este, nombre: este === 'celular' ? T.enCelular : T.enComputador }
+    return este === 'computador' ? { icono: 'celular' as const, nombre: T.enCelular } : { icono: 'computador' as const, nombre: T.enOtro }
+  }
+
   /** El botón que se pide tocar se lee como botón, no como una cita. */
   const marcarBoton = (t: string) => esc(t).replace(CITA_BOTON, '$1<b class="ay-tecla">$2</b>')
 
   function decirFalta(clave: string, html: string) {
     if (!m || m.falta === clave) return
     m.falta = clave
+    globo.dataset.falta = clave
     const caja = cuerpo.querySelector<HTMLElement>('.ay-falta')
     if (!caja) return
     caja.innerHTML = html
@@ -193,12 +226,12 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     let i = resolverPaso(r, Math.min(a.paso, r.pasos.length - 1), l)
 
     // Lo que en esta pantalla no existe se salta sin decir nada: la página la
-    // pintó el servidor completa, así que si no está es que no aplica.
-    while (r.pasos[i] && !aplica(r.pasos[i])) {
-      const sig = i + a.dir
-      if (sig < 0) break
-      if (sig >= r.pasos.length) return acabar()
-      i = sig
+    // pintó el servidor completa, así que si no está es que no aplica. Y lo que
+    // ya pasó no se vuelve a pedir.
+    if (sobra(r.pasos[i])) {
+      const sig = vecino(r, i, a.dir)
+      if (sig >= 0) i = sig
+      else if (a.dir === 1) return acabar()
     }
     if (i !== a.paso) alm.guardar(irAPaso(alm.leer(), i, a.dir, Date.now()))
 
@@ -208,17 +241,21 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     const falta = queFalta(paso, l)
 
     let objetivo: HTMLElement | null = null
-    if (falta) {
+    if (r.corta && visible(r.corta.si)) {
+      decirFalta('corta', `<span>${esc(r.corta.texto)}</span><button type="button" class="ay-btn ay-btn-llevar" data-corta>${esc(r.corta.boton)}${icono.ir}</button>`)
+      m!.objetivo = null
+      m!.fin = true
+    } else if (falta) {
       const boton = visible(paso.abrir)
       if (falta.que === 'pagina') {
-        decirFalta('pagina', `<span>Este paso es en otra página.</span>${llevame()}`)
+        decirFalta('pagina', `<span>${T.otraPagina}</span>${llevame()}`)
       } else if (falta.que === 'cerrar') {
-        decirFalta('cerrar', `<span>Hay una ventana abierta encima.</span>${llevame('Cerrarla y seguir')}`)
+        decirFalta('cerrar', `<span>${T.hayVentana}</span>${llevame(T.cerrarVentana)}`)
       } else if (boton) {
         objetivo = boton
-        decirFalta(falta.que, `<span>Para seguir, toca el botón iluminado.</span>${llevame()}`)
+        decirFalta(falta.que, paso.aMano ? `<span>${esc(paso.comoLlegar ?? T.tocaIluminado)}</span>` : `<span>${T.tocaIluminado}</span>${llevame()}`)
       } else {
-        decirFalta('sin-boton', `<span>${esc(paso.comoLlegar ?? 'Este paso es en una ventana que todavía no está abierta.')}</span>`)
+        decirFalta('sin-boton', `<span>${esc(paso.comoLlegar ?? T.sinAbrir)}</span>`)
       }
       m!.objetivo = objetivo
       m!.fin = false
@@ -228,7 +265,7 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
         // Un instante de gracia: puede estar terminando de abrirse una ventana.
         if (performance.now() - m!.desde > 500) {
           m!.fin = !!paso.siNoHay
-          decirFalta('no-esta', `<span>${esc(paso.siNoHay ?? 'No encuentro esto en la pantalla. Prueba recargando la página.')}</span>`)
+          decirFalta('no-esta', `<span>${esc(paso.siNoHay ?? paso.mientras ?? T.noEsta)}</span>`)
         } else {
           window.setTimeout(pedir, 520)
         }
@@ -237,10 +274,10 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
       }
       m!.objetivo = objetivo
     }
-    btnSig.textContent = m!.fin ? 'Entendido' : btnSig.dataset.fin ? 'Terminar' : 'Siguiente'
+    btnSig.textContent = m!.fin ? T.entendido : btnSig.dataset.fin ? T.terminar : T.siguiente
     // Con un «Llévame» a la vista, ese es el botón: dos rellenos competirían y el
     // de siempre invita a pasar de largo un paso que no se ha visto.
-    const hayLlevame = !!cuerpo.querySelector('.ay-falta:not([hidden]) [data-llevar]')
+    const hayLlevame = !!cuerpo.querySelector('.ay-falta:not([hidden]) [data-llevar], .ay-falta:not([hidden]) [data-corta]')
     btnSig.classList.toggle('ay-btn-fuerte', !hayLlevame)
     btnSig.classList.toggle('ay-btn-suave', hayLlevame)
 
@@ -252,7 +289,7 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     if (performance.now() < viajeHasta) pedir()
   }
 
-  const llevame = (t = 'Llévame') => `<button type="button" class="ay-btn ay-btn-llevar" data-llevar>${t}${icono.ir}</button>`
+  const llevame = (t = T.llevame) => `<button type="button" class="ay-btn ay-btn-llevar" data-llevar>${t}${icono.ir}</button>`
 
   // ── Colocar foco, trazo y globo ─────────────────────────────────────────
 
@@ -333,10 +370,12 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     if (!falta || intentos <= 0) return pedir()
     if (falta.que === 'pagina') {
       marcarLlegada()
-      location.href = falta.href
+      location.href = localizedHref(falta.href, c.idioma)
       return
     }
     if (falta.que === 'cerrar') dialogoAbierto()?.close()
+    // Un consentimiento lo da la persona: la guía llega hasta la casilla y espera.
+    else if (paso.aMano) return pedir()
     else {
       const b = visible(paso.abrir)
       if (!b) return pedir()
@@ -359,9 +398,8 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     if (!act || !m) return
     if (m.fin) return salir()
     if (dir === 1 && btnSig.dataset.fin) return acabar()
-    let i = m.i + dir
-    while (act.r.pasos[i] && !aplica(act.r.pasos[i])) i += dir
-    if (!act.r.pasos[i]) return dir === 1 ? acabar() : undefined
+    const i = vecino(act.r, m.i, dir)
+    if (i < 0) return dir === 1 ? acabar() : undefined
     alm.guardar(irAPaso(alm.leer(), i, dir, Date.now()))
     pedir()
   }
@@ -389,6 +427,9 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
 
   function vigilar() {
     if (vigia.length) return
+    // Lo que el sitio lanza por su cuenta (el globo del asesor) se calla mientras tanto.
+    document.documentElement.setAttribute('data-ayuda-activa', '')
+    vigia.push(() => document.documentElement.removeAttribute('data-ayuda-activa'))
     const oir = (en: Window | Document, ev: string, fn: EventListener, op: AddEventListenerOptions = {}) => {
       en.addEventListener(ev, fn, op)
       vigia.push(() => en.removeEventListener(ev, fn, op))
@@ -398,6 +439,13 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     oir(window, 'resize', pedir)
     oir(document, 'portal:live', pedir)
     oir(document, 'click', (() => window.setTimeout(pedir, 0)) as EventListener)
+    // Lo que llega de otro aparato, o de una respuesta del servidor, no es un
+    // gesto de esta página: solo en esos pasos se mira cada tanto.
+    const reloj = window.setInterval(() => {
+      const p = m?.paso
+      if (p && (p.mientras || p.avanza?.tipo === 'aparece' || p.avanza?.tipo === 'llega' || m!.r.corta)) pedir()
+    }, MIRAR_MS)
+    vigia.push(() => window.clearInterval(reloj))
     const ro = new ResizeObserver(pedir)
     ro.observe(document.body)
     ro.observe(globo)
@@ -432,13 +480,16 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     }) as EventListener, { capture: true })
   }
 
+  // El `value` de una casilla es siempre el mismo, marcada o no.
+  const lleno = (el: HTMLInputElement) => (el.type === 'checkbox' ? el.checked : !!el.value)
+
   const alActuar =
     (tipo: 'clic' | 'lleno' | 'envio'): EventListener =>
     (e) => {
       const av = m?.paso.avanza
       if (!m || !av || av.tipo !== tipo || !(e.target instanceof Element)) return
       const el = e.target.closest<HTMLElement>(av.selector)
-      if (!el || (tipo === 'lleno' && !(el as HTMLInputElement).value)) return
+      if (!el || (tipo === 'lleno' && !lleno(el as HTMLInputElement))) return
       if (btnSig.dataset.fin) acabar(av.navega === true)
       else mover(1)
     }
@@ -449,17 +500,17 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     document.querySelector('.ay-cierre')?.remove()
     const hechas = alm.leer().hechas
     const n = recorridos.filter((x) => hechas.includes(x.id)).length
-    const sig = sugerido(recorridos, hechas)
+    const sig = sugerido(recorridos, hechas, pantalla())
     const el = document.createElement('section')
     el.className = 'ay-cierre'
     el.setAttribute('popover', 'manual')
     el.setAttribute('role', 'status')
     el.innerHTML = `
       <span class="ay-cierre-anillo" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="base" cx="24" cy="24" r="20"/><circle class="arco" cx="24" cy="24" r="20" pathLength="1" style="--hasta:${n / recorridos.length}"/><path pathLength="1" d="M15.5 24.8l6 6L33 18.5"/></svg></span>
-      <div class="ay-cierre-texto"><b>Terminaste «${esc(r.titulo)}»</b>
-        <span>${sig ? `Sigue «${esc(sig.titulo)}», o vuelve cuando quieras.` : 'Ya hiciste todos. Los puedes repetir desde «Ayuda».'}</span></div>
-      <button type="button" class="ay-x" data-cerrar aria-label="Cerrar">${icono.cerrar}</button>
-      ${sig ? `<button type="button" class="ay-btn ay-btn-fuerte" data-seguir="${esc(sig.id)}">Seguir</button>` : ''}`
+      <div class="ay-cierre-texto"><b>${esc(T.terminaste(r.titulo))}</b>
+        <span>${esc(sig ? T.sigue(sig.titulo) : n < recorridos.length ? T.quedanOtros : T.todosHechos)}</span></div>
+      <button type="button" class="ay-x" data-cerrar aria-label="${T.cerrar}">${icono.cerrar}</button>
+      ${sig ? `<button type="button" class="ay-btn ay-btn-fuerte" data-seguir="${esc(sig.id)}">${T.seguir}</button>` : ''}`
     el.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('button')
       if (!b) return
@@ -471,14 +522,14 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
 
   // ── Arranque ────────────────────────────────────────────────────────────
 
-  function iniciar(id: string) {
+  function iniciar(id: string, desde?: number) {
     const r = recorridos.find((x) => x.id === id)
     if (!r) return
     document.querySelector('.ay-cierre')?.remove()
     const l = lugar()
     const e = alm.leer()
     const retoma = e.pausada?.id === id && r.pasos[e.pausada.paso] ? e.pausada.paso : null
-    const i = retoma ?? pasoInicial(r, l)
+    const i = desde ?? retoma ?? pasoInicial(r, l)
     desmontar()
     alm.guardar(empezar(e, id, i, Date.now()))
     vigilar()
@@ -497,6 +548,7 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     else if (b.matches('[data-atras]')) mover(-1)
     else if (b.matches('[data-sig]')) mover(1)
     else if (b.matches('[data-llevar]') && m) llevar(m.paso)
+    else if (b.matches('[data-corta]') && m?.r.corta) iniciar(m.r.corta.recorrido, 0)
   })
 
   // Al recargar o llegar a otra página con un recorrido abierto.

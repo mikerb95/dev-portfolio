@@ -3,6 +3,8 @@
 export const prerender = true
 
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import AyudaPublica from '../../../components/ayuda/AyudaPublica.astro'
+import PistaLab from '../../../components/ayuda/PistaLab.astro'
 import HuellaVisor from '../../../components/HuellaVisor.astro'
 import { getDictionary, getLocaleFromUrl, localizedHref } from '../../../i18n'
 import { jsonEnScript } from '../../../lib/json-script'
@@ -13,6 +15,9 @@ const t = getDictionary(locale)
 const fp = t.fingerprint
 const mo = fp.motion
 const L = (path: string) => localizedHref(path, locale)
+
+// La ficha de cada línea de «Qué vamos a recolectar», en el orden de `fp.collect`.
+const FICHAS = ['senal-canvas', 'senal-audio', 'senal-fonts', 'contexto', 'gestos']
 ---
 
 <BaseLayout temaClaro title={fp.title} description={fp.description} image="/og-default.png">
@@ -36,6 +41,7 @@ const L = (path: string) => localizedHref(path, locale)
         <p class="text-[16px] text-ink-100 max-w-xl leading-relaxed" data-hero-sigue>
           {fp.introPre} <strong class="text-ink-50">{fp.introStrong}</strong>{fp.introPost}
         </p>
+        <div class="mt-7" data-hero-sigue><AyudaPublica /></div>
       </div>
 
       <div data-hero-pieza>
@@ -52,13 +58,13 @@ const L = (path: string) => localizedHref(path, locale)
 
     <div class="fp-cuerpo">
       <div>
-        <section class="rounded-2xl glass p-6 mb-8">
+        <section class="rounded-2xl glass p-6 mb-8" data-ayuda="senales">
           <h2 class="text-[13px] font-medium text-ink-50 mb-1">{fp.collectHeading}</h2>
           <p class="fl-sub" aria-hidden="true">{mo.libro.titulo}</p>
           <ul class="fl-lista" data-libro aria-label={mo.libro.etiqueta}>
             {fp.collect.map((item, i) => (
               <li class="fl-fila" data-fila>
-                <span class="fl-txt">{item}</span>
+                <span class="fl-txt">{item.slice(0, item.lastIndexOf(' '))} <span class="fl-cola">{item.slice(item.lastIndexOf(' ') + 1)}<PistaLab id={FICHAS[i]} punto class="fl-ficha" /></span></span>
                 <span class="fl-meta">
                   <span class="fl-puntos" aria-hidden="true">
                     {(LIBRO[i] ?? []).map((clave) => <i data-clave={clave}></i>)}
@@ -77,7 +83,7 @@ const L = (path: string) => localizedHref(path, locale)
 
       <div>
         <section class="fm rounded-2xl glass p-6 mb-8" data-medidor aria-label={mo.unicidad.etiqueta}>
-          <div class="text-[10px] font-mono uppercase tracking-[.18em] text-ink-300 mb-2">{mo.unicidad.titulo}</div>
+          <div class="text-[10px] font-mono uppercase tracking-[.18em] text-ink-300 mb-2 flex items-center gap-2">{mo.unicidad.titulo} <PistaLab id="bits" punto /></div>
           <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span class="text-3xl font-medium text-cyan tabular-nums" data-bits></span>
             <span class="text-[12px] font-mono text-ink-200 tabular-nums" data-uno-en></span>
@@ -88,7 +94,7 @@ const L = (path: string) => localizedHref(path, locale)
           <p class="text-[11px] text-ink-400 mt-4 leading-relaxed">{mo.unicidad.nota}</p>
         </section>
 
-        <section class="rounded-2xl glass p-6 mb-8">
+        <section class="rounded-2xl glass p-6 mb-8" data-ayuda="acepto">
           <label class="flex items-start gap-3 text-[13px] text-ink-100 leading-relaxed cursor-pointer">
             <input id="consent" type="checkbox" class="mt-1 accent-cyan" />
             {fp.consentLabel}
@@ -144,6 +150,9 @@ const L = (path: string) => localizedHref(path, locale)
   .fl-fila:first-child { border-top: 0; }
   .fl-meta { display: none; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-300); }
   .fl-vivo .fl-meta { display: inline-flex; }
+  /* El «?» no se separa de la última palabra: solo en otra línea parecería suelto. */
+  .fl-cola { white-space: nowrap; }
+  .fl-cola :global(.fl-ficha) { margin-inline-start: 7px; }
   .fl-puntos { display: inline-flex; gap: 5px; }
   .fl-puntos i { width: 8px; height: 8px; border-radius: 99px; border: 1.5px solid rgb(var(--rgb-luz) / 0.28); transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease; }
   .fl-puntos i[data-leida] { background: var(--color-cyan); border-color: var(--color-cyan); box-shadow: 0 0 8px -1px rgb(var(--rgb-cian) / 0.7); }
@@ -173,9 +182,15 @@ const L = (path: string) => localizedHref(path, locale)
   const status = document.getElementById('status')!
   const L = JSON.parse(document.getElementById('fingerprint-i18n')!.textContent!) as Record<string, string>
 
-  consent.addEventListener('change', () => {
+  const seccion = consent.closest<HTMLElement>('[data-ayuda]')
+  const alAceptar = () => {
     btn.disabled = !consent.checked
-  })
+    // La ayuda señala la casilla mientras falta y el botón cuando ya se puede.
+    seccion?.toggleAttribute('data-marcada', consent.checked)
+  }
+  consent.addEventListener('change', alAceptar)
+  // Al recargar, algunos navegadores devuelven la casilla marcada sin avisar.
+  alAceptar()
 
   btn.addEventListener('click', async () => {
     btn.disabled = true

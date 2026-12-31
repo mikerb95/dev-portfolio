@@ -6,7 +6,8 @@ import { eq, desc, and, gte, isNull } from 'drizzle-orm'
 import { parseRates, fmtUSD } from '../../../lib/money'
 import { projectPnL } from '../../../lib/pnl'
 import { MONITOR_DOT, MONITOR_LABEL, type MonitorState } from '../../../lib/monitors'
-import { daysUntil, domainAlertState } from '../../../lib/domains'
+import { diasHasta } from '../../../lib/fecha-co'
+import { estadoDeFecha } from '../../../lib/vencimientos/reglas'
 import { recentLatency } from '../../../lib/latency'
 import { parseTechStack } from '../../../lib/tech-stack'
 import { existsSync } from 'node:fs'
@@ -123,7 +124,7 @@ type MonitorCard = {
   uptime30d: number | null
   avgMs30d: number | null
   sslDays: number | null
-  sslState: ReturnType<typeof domainAlertState>
+  sslState: ReturnType<typeof estadoDeFecha>
   openIncident: { startedAt: Date | null; lastError: string | null } | null
   latency: number[]
 }
@@ -181,8 +182,8 @@ if (projectMonitors.length > 0) {
       uptime7d: uptimePct(m.id, 7 * DAY),
       uptime30d: uptimePct(m.id, 30 * DAY),
       avgMs30d: avgMs(m.id),
-      sslDays: m.sslExpiresAt ? Math.round(daysUntil(m.sslExpiresAt)) : null,
-      sslState: domainAlertState(m.sslExpiresAt),
+      sslDays: m.sslExpiresAt ? diasHasta(m.sslExpiresAt.getTime(), Date.now()) : null,
+      sslState: estadoDeFecha('certificado', m.sslExpiresAt),
       openIncident: openByMonitor.get(m.id) ?? null,
       latency: (latencyByMonitor.get(m.id) ?? []).map((p) => p.ms),
     }

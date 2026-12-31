@@ -50,7 +50,8 @@ export function avisosDelDia(vs: Vencimiento[], marcas: Marcas, ahora: number, f
 
 const SUJETO: Partial<Record<Tipo, (v: Vencimiento) => string>> = {
   certificado: (v) => `El certificado de ${v.nombre}`,
-  llave: (v) => `La llave ${v.nombre}`,
+  // Muchas ya se llaman "Llave de algo": sin esto el aviso diría "La llave Llave de algo".
+  llave: (v) => (/^(llave|token|clave)\b/i.test(v.nombre) ? v.nombre : `La llave ${v.nombre}`),
   cobro: (v) => `La cuenta ${v.nombre}`,
 }
 

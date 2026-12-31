@@ -5,7 +5,7 @@
 
 import { diaDeFecha, diaDeInstante } from '../fecha-co'
 import { avisosDelDia } from './avisos'
-import { estadoDe, sumarMeses, UMBRALES } from './reglas'
+import { estadoDe, MESES, sumarMeses, UMBRALES } from './reglas'
 import type { Aviso, Estado, Marcas, Vencimiento } from './tipos'
 
 const DIA = 86_400_000
@@ -39,7 +39,7 @@ export function venceEn(v: Vencimiento, hoy: number, t: number, falla = false): 
 
   // Un dominio o servicio que ya venció tampoco se renovó solo.
   if (dia < hoy) return dia
-  const meses = v.tipo === 'dominio' || v.ciclo === 'annual' ? 12 : v.ciclo === 'quarterly' ? 3 : v.ciclo === 'monthly' ? 1 : 0
+  const meses = v.tipo === 'dominio' ? 12 : v.ciclo ? MESES[v.ciclo] : undefined
   if (!meses) return dia
   const base = dia
   for (let n = 1; dia < t; n++) dia = sumarMeses(base, n * meses)

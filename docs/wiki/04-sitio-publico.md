@@ -94,6 +94,20 @@ privado). Índice en `/docs`. Páginas:
 - Precios en inglés: USD donde el tarifario lo define; capacitación sigue en COP
   a propósito.
 
+## Ayuda guiada en el laboratorio
+
+`/lab`, `/lab/site-check` y las tres pantallas de `/lab/fingerprint` llevan el
+botón «Ayuda paso a paso» (`AyudaPublica.astro`), recorridos y términos que se
+explican al pasar el cursor, enfocar o tocar (RF-511).
+
+- Textos en `src/data/ayuda/lab-es.ts` y `lab-en.ts`; solo baja el del idioma de
+  la página, y solo cuando alguien usa la ayuda.
+- **La ayuda nunca acepta por la persona**: un paso con `aMano` llega hasta la
+  casilla y espera.
+- Lo que se señala lleva `data-ayuda="..."`. Si una pantalla cambia,
+  `tests/ayuda-lab.test.ts` falla cuando un recorrido queda señalando la nada.
+- Plan y decisiones en [`docs/plan-ayuda-guiada.md`](../plan-ayuda-guiada.md).
+
 ## SEO y AEO
 
 - `sitemap.xml`, `robots.txt` y `rss.xml` **generados** (endpoints `.ts`).

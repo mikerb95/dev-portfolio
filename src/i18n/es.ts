@@ -1946,7 +1946,6 @@ const es = {
       experiments: 'Experimentos superados',
       absorbed: 'Ataques absorbidos (pagos)',
       mutationScore: 'Mutation score',
-      mutationTitle: '% de mutantes detectados por los tests sobre src/lib - no solo qué línea se ejecutó, sino si algún test se entera cuando se rompe',
     },
     pipeline: {
       heading: 'Pipeline CI/CD · con health check y rollback automático',
@@ -2124,13 +2123,15 @@ const es = {
     h1Line2: 'dominio.',
     intro: 'Pega una URL o dominio y obtén, en vivo, cabeceras de seguridad, certificado TLS, DNS, SEO básico, rendimiento y una revisión heurística de accesibilidad. Todo se lee de respuestas HTTP públicas del sitio - no es un escaneo intrusivo.',
     disclaimer: 'Úsalo solo con sitios propios o donde tengas permiso para analizarlos. Límite: 5 análisis por minuto por IP.',
-    howItWorks: 'Cómo funciona',
-    modalTitle: 'Cómo funciona el analizador',
-    close: 'Cerrar',
-    stepsHeading: 'Paso a paso',
+    // Bajo el formulario: cada una abre su ficha de ayuda.
+    promises: { passive: 'Solo lee lo público', ephemeral: 'No guarda nada', networks: 'No entra a redes internas' },
     testsHeading: 'Las 12 pruebas',
+    verdicts: { pass: 'bien', warn: 'se puede mejorar', fail: 'hay que arreglarlo', info: 'informativo' },
+    insideHeading: 'Cómo funciona por dentro',
+    stepsHeading: 'Paso a paso',
+    testsDetailHeading: 'Qué mira cada prueba',
     technicalHeading: 'Detalles técnicos',
-    // Listas del modal "cómo funciona". Llevan marcado inline propio (nunca
+    // Listas de "cómo funciona por dentro". Llevan marcado inline propio (nunca
     // entrada de usuario), así que se renderizan con set:html.
     steps: [
       'Pegas una URL o dominio y das clic en <span class="text-ink-50">Analizar</span>.',
@@ -2159,6 +2160,7 @@ const es = {
       '<span class="text-ink-50">Lighthouse real es opcional.</span> Depende de una clave de Google PageSpeed Insights configurada en el servidor; si falta, esa tarjeta simplemente indica que no está configurada.',
     ],
     inputPlaceholder: 'ejemplo.com',
+    inputLabel: 'Dominio que quieres analizar',
     analyze: 'Analizar',
     analyzing: 'Analizando…',
     analyzingHost: 'Analizando {host}… 0/{total}',
@@ -2227,6 +2229,12 @@ const es = {
     gateTitle: 'Antes de empezar',
     gateBody: 'Al continuar, tu navegador va a compartir señales técnicas (canvas, GPU, fuentes, audio, pantalla, comportamiento de mouse/teclado) con el tablero de esta sala, para demostrar cómo funciona el fingerprinting. Nada se guarda tras cerrarse la sala (máx. 2 horas).',
     accept: 'Entiendo, continuar',
+    // Los nombres de las señales, por su clave en `fingerprint-client.ts`.
+    signals: {
+      canvas: 'Render de canvas (2D)', webgl: 'GPU (WebGL vendor/renderer)', audio: 'Huella de AudioContext', fonts: 'Fuentes instaladas ({n} detectadas)',
+      screen: 'Resolución y densidad de pantalla', timezone: 'Zona horaria', hwConcurrency: 'Núcleos de CPU reportados', deviceMemory: 'Memoria reportada (GB)',
+      platform: 'Plataforma', languages: 'Idiomas', touch: 'Puntos de toque máximos', ua: 'User-Agent',
+    },
     youAre: 'Eres el',
     returningNote: 'Este dispositivo ya había pasado por aquí - reconocido de nuevo sin cookies.',
     revealed: 'Esto es lo que tu navegador reveló, sin que dieras ningún permiso especial:',

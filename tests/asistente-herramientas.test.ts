@@ -297,6 +297,9 @@ describe('vencimientos, pagos y búsqueda', () => {
       { name: 'viejo.com', category: 'domain', cost: 15, currency: 'USD', billingCycle: 'annual', renewalDate: dias(-2), autoRenew: false, createdAt: AHORA },
       { name: 'lejano.dev', category: 'domain', cost: 12, currency: 'USD', billingCycle: 'annual', renewalDate: dias(200), createdAt: AHORA },
       { name: 'Vercel Pro', category: 'hosting', cost: 20, currency: 'USD', billingCycle: 'monthly', renewalDate: dias(20), createdAt: AHORA },
+      // Se cobra solo y nadie volvió a tocar su fecha: no está vencido, le toca el mes que viene.
+      { name: 'Correo mensual', category: 'subscription', cost: 5, currency: 'USD', billingCycle: 'monthly', renewalDate: dias(-40), createdAt: AHORA },
+      { name: 'API de mapas', category: 'token', billingCycle: 'free', renewalDate: dias(3), autoRenew: true, createdAt: AHORA },
     ])
     const d = await datos('vencimientos', { tipo: 'dominios' })
     expect(d.servicios.map((s: any) => s.nombre)).toEqual(['viejo.com', 'barberianorte.co'])
@@ -305,9 +308,16 @@ describe('vencimientos, pagos y búsqueda', () => {
     expect(d.servicios[1]).toMatchObject({ diasQueFaltan: 12, cliente: 'Barbería Norte' })
     expect(JSON.stringify(d)).not.toContain(SECRETO)
     expect(JSON.stringify(d)).not.toContain('usuario-registrador')
-    expect(d.enlace).toBe('/admin/domains')
+    expect(d.enlace).toBe('/admin/vencimientos')
     // Con "todos" entra también el hosting que se renueva en 20 días.
-    expect((await datos('vencimientos')).servicios.map((s: any) => s.nombre)).toContain('Vercel Pro')
+    const todos = await datos('vencimientos')
+    expect(todos.servicios.map((s: any) => s.nombre)).toContain('Vercel Pro')
+    expect(todos.vencidos).toBe(1)
+    const mensual = todos.servicios.find((s: any) => s.nombre === 'Correo mensual')
+    expect(mensual.diasQueFaltan).toBeGreaterThanOrEqual(0)
+    expect(mensual.diasQueFaltan).toBeLessThanOrEqual(31)
+    // Una llave no se renueva sola, aunque la casilla venga marcada.
+    expect(todos.servicios.find((s: any) => s.nombre === 'API de mapas')).toMatchObject({ estado: 'urgente', seRenuevaSolo: false })
   })
 
   it('pagos_recibidos no suma dos veces el pago que salda una cuenta, ni cuenta simulados o rechazados', async () => {
@@ -333,7 +343,7 @@ describe('vencimientos, pagos y búsqueda', () => {
     expect(d.resultados.map((r: any) => r.titulo)).toContain('Barbería Norte')
     expect(d.resultados.map((r: any) => r.href)).toContain('/admin/projects/' + (await db.select().from(projects)).find((p) => p.slug === 'barberia-reservas')!.id)
     const paginas = await datos('buscar_en_panel', { consulta: 'qué dominios vencen' })
-    expect(paginas.resultados[0]).toMatchObject({ tipo: 'pagina', href: '/admin/domains' })
+    expect(paginas.resultados[0]).toMatchObject({ tipo: 'pagina', href: '/admin/vencimientos' })
     const cuenta = await datos('buscar_en_panel', { consulta: 'CC-2026-003' })
     expect(cuenta.resultados[0]).toMatchObject({ tipo: 'cuenta', titulo: 'CC-2026-003' })
   })

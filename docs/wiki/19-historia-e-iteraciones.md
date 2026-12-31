@@ -77,6 +77,7 @@ trabajo commitea cada edición, así que la historia es muy granular).
 | 65 | 28 oct | Esta wiki |
 | 66 | 23-28 dic | **Avisos que abren su sección** y sesión del panel de 30 días |
 | 67 | 28 dic | **Micro-SIEM corregido** antes de volverlo una skill, su motor portable en JavaScript y la recepción de avisos de otros proyectos |
+| 69 | 31 dic | **Vencimientos**: una sola vista de lo que puede fallar por una fecha, con avisos de dominios, servicios, llaves y cuentas de cobro |
 
 Todas las fechas son de 2026. Las iteraciones 51 a 53 se añadieron al kanban
 después de las del 6 oct, así que las que antes eran 51 a 54 (Plano, dashboard,

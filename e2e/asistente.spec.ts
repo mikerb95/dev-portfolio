@@ -59,7 +59,7 @@ test('la caja busca sin IA mientras se escribe', async ({ page }) => {
   const lista = page.locator('#asis-resultados')
   await expect(lista).toBeVisible()
   await expect(lista.locator('.es-ia')).toContainText('Preguntarle a la IA')
-  await expect(lista.getByRole('option', { name: /Dominios/ })).toBeVisible()
+  await expect(lista.getByRole('option', { name: /Vencimientos/ })).toBeVisible()
   // La búsqueda no abre conversaciones ni gasta.
   const n = await db.execute('SELECT count(*) n FROM asistente_conversaciones')
   expect(Number(n.rows[0]!.n)).toBe(0)
@@ -72,7 +72,7 @@ test('una pregunta muestra los pasos, la respuesta y solo enlaces internos', asy
   const turno = page.locator('.turno').first()
   await expect(turno.locator('.turno-pasos')).toContainText('Revisando qué dominios vencen', { timeout: 60_000 })
   await expect(turno.locator('.turno-respuesta')).toContainText('dominios por vencer', { timeout: 60_000 })
-  await expect(turno.locator('a.enlace', { hasText: 'Dominios' })).toHaveAttribute('href', '/admin/domains')
+  await expect(turno.locator('a.enlace', { hasText: 'Vencimientos' })).toHaveAttribute('href', '/admin/vencimientos')
   // El enlace externo que "escribió" el modelo queda como texto plano.
   await expect(turno.locator('a', { hasText: 'afuera' })).toHaveCount(0)
   await expect(turno.locator('.turno-pie')).toContainText('US$')

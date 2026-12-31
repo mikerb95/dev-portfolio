@@ -1,0 +1,72 @@
+---
+// Anotar algo que vence, o cambiarle la fecha. La vista previa usa las mismas
+// reglas que el chequeo: antes de guardar ya se sabe qué días va a avisar.
+import IconoVz from './IconoVz.astro'
+import { diaDeInstante } from '../../lib/fecha-co'
+import { posicion } from '../../lib/vencimientos/horizonte'
+import { ICONO, ICONO_TIPO } from '../../lib/vencimientos/iconos'
+
+interface Props { proyectos: { id: number; titulo: string; estado: string | null }[]; ahora: number }
+const { proyectos, ahora } = Astro.props
+const orden = [...proyectos].sort((a, b) => Number(b.estado === 'activo') - Number(a.estado === 'activo') || a.titulo.localeCompare(b.titulo, 'es'))
+const TIPOS = [
+  { id: 'dominio', texto: 'Dominio' },
+  { id: 'llave', texto: 'Llave' },
+  { id: 'servicio', texto: 'Servicio' },
+] as const
+---
+
+<dialog class="an" data-anotar data-hoy={diaDeInstante(ahora)} aria-labelledby="an-titulo">
+  <form method="dialog" novalidate data-formulario>
+    <div class="an-cab">
+      <h2 id="an-titulo" data-an-titulo>Anotar algo que vence</h2>
+      <button type="button" class="an-x" data-an-cerrar aria-label="Cerrar"><IconoVz d={ICONO.mal} t={15} ancho={2} /></button>
+    </div>
+
+    <fieldset class="an-tipos" data-solo-nuevo>
+      <legend class="sr-only">Qué es</legend>
+      {TIPOS.map((t, i) => <label><input type="radio" name="tipo" value={t.id} checked={i === 0} /><span><IconoVz d={ICONO_TIPO[t.id]} t={17} />{t.texto}</span></label>)}
+    </fieldset>
+
+    <div class="an-previa" data-previa data-estado="ok">
+      <div class="an-carril" aria-hidden="true">
+        <i class="an-hoy" style={`--x:${posicion(0)}`}></i><i class="an-7" style={`--x:${posicion(7)}`}></i><i class="an-30" style={`--x:${posicion(30)}`}></i>
+        <span class="an-lineas"></span>
+        <span class="an-marca" data-an-marca style={`--x:${posicion(365)}`}>{TIPOS.map((t) => <span data-t={t.id}><IconoVz d={ICONO_TIPO[t.id]} t={14} ancho={1.9} /></span>)}</span>
+      </div>
+      <p data-an-aviso aria-live="polite"></p>
+    </div>
+
+    <label class="an-campo" data-solo-nuevo><span data-an-rotulo>Dominio</span><input type="text" name="nombre" autocomplete="off" spellcheck="false" maxlength="120" /></label>
+    <p class="an-nota" data-para="llave" data-solo-nuevo>Solo un nombre para reconocerla. La llave no se escribe aquí: se queda donde la usas.</p>
+
+    <div class="an-par">
+      <label class="an-campo"><span>Vence el</span><input type="date" name="fecha" /></label>
+      <label class="an-campo" data-solo-nuevo><span>Proyecto</span>
+        <select name="proyecto"><option value="">Ninguno</option>{orden.map((p) => <option value={p.id}>{p.titulo}</option>)}</select>
+      </label>
+    </div>
+    <p class="an-nota" data-para="dominio" data-solo-nuevo>Si no sabes la fecha, déjala vacía: se le pregunta al registro.</p>
+
+    <div class="an-par" data-para="servicio" data-solo-nuevo>
+      <label class="an-campo"><span>Se cobra</span>
+        <select name="ciclo"><option value="monthly">Cada mes</option><option value="quarterly">Cada tres meses</option><option value="annual">Cada año</option><option value="one_time">Una vez</option></select>
+      </label>
+      <label class="an-campo"><span>Valor</span>
+        <span class="an-valor"><input type="text" name="costo" inputmode="decimal" placeholder="0" /><select name="moneda" aria-label="Moneda"><option>USD</option><option>COP</option></select></span>
+      </label>
+    </div>
+
+    <label class="an-campo" data-solo-nuevo><span data-an-donde>Dónde se renueva</span><input type="text" name="donde" autocomplete="off" maxlength="60" /></label>
+
+    <label class="an-auto" data-para="dominio servicio" data-solo-nuevo>
+      <input type="checkbox" name="auto" checked role="switch" /><span class="hz-interruptor" aria-hidden="true"></span><span>Se renueva solo</span>
+    </label>
+
+    <p class="an-error" data-an-error role="alert" hidden></p>
+    <div class="an-pie">
+      <button type="button" class="vz-boton an-cancelar" data-an-cerrar>Cancelar</button>
+      <button type="submit" class="an-guardar" data-an-guardar>Guardar</button>
+    </div>
+  </form>
+</dialog>

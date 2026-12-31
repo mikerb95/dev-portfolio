@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../../../../layouts/BaseLayout.astro'
+import AyudaPublica from '../../../../components/ayuda/AyudaPublica.astro'
+import PistaLab from '../../../../components/ayuda/PistaLab.astro'
 import HuellaCrestas from '../../../../components/lab/HuellaCrestas.astro'
 import { getRoom } from '../../../../lib/fingerprint'
 import QRCode from 'qrcode'
@@ -39,12 +41,12 @@ const defensas = [
     <div class="grid lg:grid-cols-[300px_minmax(0,1fr)] gap-8">
       <!-- QR + info -->
       <div class="lg:sticky lg:top-28 lg:self-start" data-hero-sigue>
-        <div class="rounded-2xl glass p-6 text-center mb-4">
+        <div class="rounded-2xl glass p-6 text-center mb-4" data-ayuda="qr">
           <div class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-300 mb-4">{b.scanToEnter}</div>
           <div class="rounded-xl overflow-hidden [&_svg]:block [&_svg]:w-full [&_svg]:h-auto" set:html={qrSvg} />
           <p class="text-[11px] font-mono text-ink-400 mt-4 break-all">{joinUrl}</p>
         </div>
-        <div class="rounded-2xl glass p-5">
+        <div class="rounded-2xl glass p-5" data-ayuda="contador">
           <div class="text-[10px] font-mono uppercase tracking-[.18em] text-ink-300">{b.devicesInRoom}</div>
           <div id="device-count" class="mt-1.5 text-3xl font-medium text-cyan tabular-nums">0</div>
         </div>
@@ -61,8 +63,9 @@ const defensas = [
             <span data-hero-linea class="block text-ink-50">{b.hallOfMirrors}</span>
           </h1>
           <p class="text-[14px] text-ink-100 max-w-2xl leading-relaxed" data-hero-sigue>
-            {b.boardIntroPre} <span class="text-ember">{b.revisitsWord}</span> {b.boardIntroPost}
+            {b.boardIntroPre} <PistaLab id="sin-cookies" class="text-ember">{b.revisitsWord}</PistaLab> {b.boardIntroPost}
           </p>
+          <div class="mt-5" data-hero-sigue><AyudaPublica /></div>
         </header>
 
         <p id="board-expired" class="hidden text-[13px] text-ember mb-6">
@@ -87,7 +90,7 @@ const defensas = [
     <!-- Cierre pedagógico: sin JS son los tres párrafos de siempre; con JS se
          convierten en una comprobación con cuatro dispositivos de ejemplo. -->
     <section class="mt-16 rounded-2xl glass p-6 md:p-8" data-defensas>
-      <h2 class="text-[13px] font-mono uppercase tracking-[.18em] text-ink-200 mb-4">{b.howToDefend}</h2>
+      <h2 class="text-[13px] font-mono uppercase tracking-[.18em] text-ink-200 mb-4 flex items-center gap-2.5">{b.howToDefend} <PistaLab id="defensas" punto /></h2>
 
       <div class="grid md:grid-cols-3 gap-6 text-[13px] text-ink-100 leading-relaxed" data-textos>
         <p data-defensa="incognito"><strong class="text-ink-50">{b.incognitoWarning}</strong> {b.incognitoText}</p>
@@ -226,7 +229,7 @@ const defensas = [
         ].filter(Boolean).join(' · ') || L.noBehaviorData
       : L.noBehaviorData
     const revisitBadge = d.revisits > 0
-      ? `<span class="text-[10px] font-mono uppercase tracking-[.15em] px-2.5 py-1 rounded-full border text-ember border-ember/40 bg-ember/15">${d.revisits} ${d.revisits === 1 ? L.revisitOne : L.revisitMany}</span>`
+      ? `<span data-revisita class="text-[10px] font-mono uppercase tracking-[.15em] px-2.5 py-1 rounded-full border text-ember border-ember/40 bg-ember/15">${d.revisits} ${d.revisits === 1 ? L.revisitOne : L.revisitMany}</span>`
       : ''
     const libLine = d.libFpHash
       ? `<div class="text-[11px] font-mono text-ink-400 mt-2">FingerprintJS: <span class="text-cyan">${esc(d.libFpHash.slice(0, 12))}</span></div>`

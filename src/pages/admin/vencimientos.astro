@@ -1,0 +1,81 @@
+---
+// Vencimientos: todo lo que puede apagarse, atrasarse o quedarse sin pagar, en
+// un solo sitio. Reemplaza a Dominios, que solo veía una de esas cosas.
+import '../../styles/vencimientos.css'
+import '../../styles/vencimientos-escenas.css'
+import AdminLayout from '../../layouts/AdminLayout.astro'
+import Anotar from '../../components/vencimientos/Anotar.astro'
+import Atender from '../../components/vencimientos/Atender.astro'
+import Cobertura from '../../components/vencimientos/Cobertura.astro'
+import Horizonte from '../../components/vencimientos/Horizonte.astro'
+import Lista from '../../components/vencimientos/Lista.astro'
+import Resumen from '../../components/vencimientos/Resumen.astro'
+import VidaDominio from '../../components/vencimientos/VidaDominio.astro'
+import { ultimasCorridas } from '../../lib/cron-runs'
+import { isDemoBlockedPath } from '../../lib/demo'
+import { jsonEnScript } from '../../lib/json-script'
+import { armar } from '../../lib/vencimientos/armar'
+import { FUENTES, leerFilas } from '../../lib/vencimientos/db'
+import type { Contexto } from '../../lib/vencimientos/ui/fichas'
+
+const ahora = Date.now()
+const isDemo = Astro.locals.demo === true
+const { filas, marcas, fallas } = await leerFilas()
+const tablero = armar(filas, ahora)
+// Hay páginas vetadas en la demo: un enlace hacia ellas solo lleva a un error.
+if (isDemo) for (const v of tablero.vencimientos) if (isDemoBlockedPath(v.enlace)) v.enlace = ''
+
+// 26 horas y no 24: una corrida que se atrase un rato no es una que falte.
+const revision = await ultimasCorridas(new Date(ahora - 26 * 3_600_000))
+  .then((m) => m.get('domain-check')?.getTime() ?? null)
+  .catch(() => null)
+const contexto: Contexto = {
+  ahora,
+  vs: tablero.vencimientos,
+  marcas,
+  carriles: tablero.carriles,
+  cobertura: tablero.cobertura,
+  sinFecha: tablero.sinFecha,
+  canales: { celular: Boolean(process.env.NTFY_TOPIC), correo: Boolean(process.env.RESEND_API_KEY && process.env.ALERT_EMAIL_TO) },
+  revision,
+  soloLectura: isDemo,
+}
+---
+
+<AdminLayout title="Vencimientos">
+  <div class="vz grid gap-5" data-vz>
+    <Resumen tablero={tablero} ahora={ahora} canales={contexto.canales} revision={revision} soloLectura={isDemo} fallas={fallas.map((f) => FUENTES[f])} />
+    <Atender tablero={tablero} ahora={ahora} soloLectura={isDemo} />
+    {tablero.vencimientos.length > 0 && <Horizonte tablero={tablero} marcas={marcas} ahora={ahora} />}
+    <Cobertura tablero={tablero} soloLectura={isDemo} />
+    <VidaDominio tablero={tablero} ahora={ahora} />
+    <Lista tablero={tablero} marcas={marcas} ahora={ahora} soloLectura={isDemo} />
+    {!isDemo && <Anotar proyectos={filas.proyectos} ahora={ahora} />}
+    <script is:inline type="application/json" id="vz-contexto" set:html={jsonEnScript(contexto)}></script>
+  </div>
+</AdminLayout>
+
+<script>
+  import { montarAcciones } from '../../lib/vencimientos/ui/acciones'
+  import { montarCobertura } from '../../lib/vencimientos/ui/cobertura'
+  import { pausarSiNoSeVe } from '../../lib/vencimientos/ui/dom'
+  import { montarFichas, type Contexto } from '../../lib/vencimientos/ui/fichas'
+  import { montarHorizonte } from '../../lib/vencimientos/ui/horizonte'
+  import { montarLista } from '../../lib/vencimientos/ui/lista'
+  import { montarVida } from '../../lib/vencimientos/ui/vida'
+
+  const raiz = document.querySelector<HTMLElement>('[data-vz]')
+  const crudo = document.getElementById('vz-contexto')?.textContent
+  if (raiz && crudo) {
+    const contexto = JSON.parse(crudo) as Contexto
+    const pieza = (s: string) => raiz.querySelector<HTMLElement>(s)
+    const con = <T,>(el: HTMLElement | null, fn: (el: HTMLElement) => T): T | null => (el ? fn(el) : null)
+    const horizonte = con(pieza('[data-horizonte]'), montarHorizonte)
+    montarFichas(raiz, contexto, horizonte)
+    con(pieza('[data-atender]'), pausarSiNoSeVe)
+    con(pieza('[data-cobertura]'), montarCobertura)
+    con(pieza('[data-vida]'), montarVida)
+    con(pieza('[data-lista]'), montarLista)
+    montarAcciones(raiz, contexto, horizonte)
+  }
+</script>
