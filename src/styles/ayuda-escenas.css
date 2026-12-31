@@ -1,0 +1,356 @@
+/* Escenas de la ayuda guiada (src/lib/motion/ayuda). Se descargan con ellas.
+
+   El estilo base de cada pieza es su estado final y las animaciones llegan a
+   él: quitarlas deja una imagen fija que se entiende sola. */
+
+.ae {
+  --t: 4.4s;
+  --cian: var(--color-cyan);
+  --lima: var(--color-lime);
+  --brasa: var(--color-ember);
+  --tinta: rgb(var(--rgb-tinta));
+  --linea: rgb(var(--rgb-luz) / .16);
+  --velo: rgb(var(--rgb-luz) / .05);
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font: 600 11.5px/1 var(--font-sans);
+  letter-spacing: 0;
+}
+.ae * { transform-box: fill-box; transform-origin: center; }
+.ae path { fill: none; stroke: var(--linea); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ae text { fill: var(--color-ink-100); }
+
+/* Todo lo animado comparte duración y número de vueltas. */
+.ae :is(.ae-cursor, .ae-onda, .ae-hoja, .ae-hilo, .ae-boton, .ae-tapa, .ae-caret, .ae-campo, .ae-hecho, .ae-hecho path,
+  .ae-parte, .ae-luz, .o1 .ae-bola, .o1 .ae-pista-sw, .ae-archivo, .ae-relleno, .ae-zona, .ae-flecha-sube, .ae-banda, .ae-lupa,
+  .ae-fila, .ae-via-luz, .ae-hito circle, .ae-vuelo-luz, .ae-sobre, .ae-sobre-y, .ae-llega, .ae-campana, .badajo, .ae-numero, .ae-tarjeta,
+  .ae-baja, .ae-flechas path, .corta, .fuera, .ae-corte, .ae-punto, .ae-fuerza, .arco, .ae-candado, .ae-aviso,
+  .vp-luz, .vp-nodo, .vp-pagada, .vp-carril, .vp-no, .ve-hoja, .ve-guia, .ve-nota) {
+  animation-duration: var(--t);
+  animation-iteration-count: 2;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
+}
+
+/* ── Piezas comunes ── */
+.ae-caja { fill: var(--velo); stroke: var(--linea); stroke-width: 1; }
+.ae-regla { stroke-width: 1 !important; }
+.ae-linea { fill: rgb(var(--rgb-luz) / .17); }
+.ae-linea.fuerte { fill: rgb(var(--rgb-luz) / .4); }
+.ae-acento { fill: var(--cian); }
+.ae-campo { fill: rgb(var(--rgb-pozo)); stroke: rgb(var(--rgb-cian-linea) / .7); stroke-width: 1.4; }
+
+.ae-cursor path { fill: var(--tinta); stroke: rgb(var(--rgb-pozo)); stroke-width: 1.4; }
+.ae-cursor { transform-origin: 0 0; animation-name: ae-cursor; }
+@keyframes ae-cursor {
+  0% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  8% { opacity: 1; }
+  30% { transform: translate(0, 0) scale(1); }
+  36% { transform: scale(.82); }
+  43%, 100% { transform: scale(1); opacity: 1; }
+}
+.ae-onda { fill: none; stroke: var(--cian); stroke-width: 1.6; opacity: 0; animation-name: ae-onda; }
+@keyframes ae-onda {
+  0%, 35% { transform: scale(.4); opacity: 0; }
+  37% { opacity: .95; }
+  56%, 100% { transform: scale(4.4); opacity: 0; }
+}
+
+.ae-hecho { animation-name: ae-hecho; }
+.ae-hecho circle { fill: var(--lima); }
+.ae-hecho path { stroke: var(--sobre-acento); stroke-width: 2.2; stroke-dasharray: 1; animation-name: ae-hecho-v; }
+@keyframes ae-hecho { 0%, 66% { transform: scale(0); } 73% { transform: scale(1.18); } 78%, 100% { transform: scale(1); } }
+@keyframes ae-hecho-v { 0%, 70% { stroke-dashoffset: 1; } 80%, 100% { stroke-dashoffset: 0; } }
+
+.ae-persona circle, .ae-persona path { fill: none; stroke: var(--color-ink-100); stroke-width: 1.7; }
+.ae-persona .fondo { fill: rgb(var(--rgb-pozo)); stroke: var(--linea); stroke-width: 1.2; }
+.ae-persona.otra .fondo { stroke: var(--cian); }
+
+/* ── Panorama ── */
+.ae-parte { animation-name: ae-parte; animation-delay: calc(var(--i) * .34s); }
+.ae-parte :is(rect, circle) { fill: rgb(var(--rgb-cian) / .1); stroke: rgb(var(--rgb-cian-linea) / .55); stroke-width: 1; }
+@keyframes ae-parte {
+  0%, 8% { opacity: .28; transform: translateY(3px); }
+  17% { opacity: 1; transform: translateY(-1.5px); }
+  25%, 100% { opacity: 1; transform: none; }
+}
+.ae-luz { fill: rgb(var(--rgb-cian) / .09); opacity: 0; animation-name: ae-luz; }
+@keyframes ae-luz { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 44% { opacity: 1; } 52%, 100% { transform: translateX(174px); opacity: 0; } }
+
+/* ── Tocar ── */
+.ae-boton { animation-name: ae-boton; }
+.ae-boton rect { fill: var(--color-cyan); }
+.ae-boton text { fill: var(--sobre-acento); }
+@keyframes ae-boton { 0%, 33% { transform: scale(1); } 37% { transform: scale(.95); } 44%, 100% { transform: scale(1); } }
+.ae-hilo { stroke: rgb(var(--rgb-cian-linea) / .5) !important; stroke-dasharray: 1; animation-name: ae-hilo; }
+@keyframes ae-hilo { 0%, 38% { stroke-dashoffset: 1; } 50%, 100% { stroke-dashoffset: 0; } }
+.ae-hoja { animation-name: ae-hoja; }
+@keyframes ae-hoja { 0%, 44% { transform: translateX(26px); opacity: 0; } 58%, 100% { transform: none; opacity: 1; } }
+
+/* ── Escribir ── */
+.ae-texto { font-size: 13px; font-weight: 500; fill: var(--color-ink-50) !important; }
+.ae-campo { animation-name: ae-campo; }
+@keyframes ae-campo { 0%, 8% { stroke: rgb(var(--rgb-luz) / .16); } 16%, 100% { stroke: rgb(var(--rgb-cian-linea) / .7); } }
+/* La tapa se recoge letra a letra. Un recorte animado haría lo mismo, pero
+   Safari lo repinta a saltos. */
+.ae-tapa { fill: rgb(var(--rgb-pozo)); transform: scaleX(0); transform-origin: right center; animation-name: ae-tapa; }
+@keyframes ae-tapa {
+  0%, 16% { transform: scaleX(1); animation-timing-function: steps(var(--n, 14)); }
+  58%, 100% { transform: scaleX(0); }
+}
+.ae-caret { fill: var(--cian); opacity: 0; animation-name: ae-caret; }
+@keyframes ae-caret {
+  0%, 10% { transform: translateX(calc(var(--w) * -1)); opacity: 0; }
+  11% { opacity: 1; }
+  16% { transform: translateX(calc(var(--w) * -1)); animation-timing-function: steps(var(--n, 14)); }
+  58% { transform: none; opacity: 1; }
+  66%, 100% { opacity: 0; }
+}
+
+/* ── Elegir ── */
+.ae-pista-sw { fill: rgb(var(--rgb-luz) / .16); }
+:is(.o0, .o1) .ae-pista-sw { fill: var(--cian); }
+.ae-bola { fill: var(--color-ink-50); }
+:is(.o0, .o1) .ae-bola { fill: var(--sobre-acento); }
+.o1 .ae-caja { stroke: rgb(var(--rgb-cian-linea) / .5); }
+.o1 .ae-bola { animation-name: ae-bola; }
+.o1 .ae-pista-sw { animation-name: ae-sw; }
+@keyframes ae-bola { 0%, 36% { transform: translateX(-12px); fill: var(--color-ink-50); } 46%, 100% { transform: none; fill: var(--sobre-acento); } }
+@keyframes ae-sw { 0%, 36% { fill: rgb(var(--rgb-luz) / .16); } 46%, 100% { fill: var(--color-cyan); } }
+
+/* ── Subir ── */
+.ae-zona { fill: rgb(var(--rgb-cian) / .05); stroke: rgb(var(--rgb-cian-linea) / .6); stroke-width: 1.3; stroke-dasharray: 5 5; animation-name: ae-zona; }
+@keyframes ae-zona { 0%, 22% { fill: rgb(var(--rgb-luz) / .02); stroke: var(--linea); } 36%, 100% { fill: rgb(var(--rgb-cian) / .05); stroke: rgb(var(--rgb-cian-linea) / .6); } }
+.ae-flecha-sube { opacity: 0; animation-name: ae-flecha-sube; }
+@keyframes ae-flecha-sube { 0% { opacity: .9; transform: translateY(3px); } 18% { transform: translateY(-3px); } 34%, 100% { opacity: 0; transform: none; } }
+.ae-huella { stroke-dasharray: 3 4; opacity: .7; }
+.ae-archivo { animation-name: ae-archivo; }
+.ae-archivo .hoja, .ae-baja .hoja { fill: var(--color-ink-700); stroke: rgb(var(--rgb-luz) / .34); }
+@keyframes ae-archivo {
+  0%, 8% { transform: translate(-183px, 8px); }
+  16% { transform: translate(-178px, -2px) rotate(-5deg); }
+  40% { transform: translate(6px, 2px) rotate(3deg); }
+  48%, 100% { transform: none; }
+}
+.ae-riel { fill: rgb(var(--rgb-luz) / .1); }
+.ae-relleno { fill: var(--cian); transform-origin: left center; animation-name: ae-relleno; }
+@keyframes ae-relleno { 0%, 46% { transform: scaleX(0); } 66%, 100% { transform: scaleX(1); } }
+
+/* ── Leer ── */
+.ae-fila circle { fill: var(--lima); }
+.f2 circle { fill: var(--brasa); }
+.f3 circle { fill: rgb(var(--rgb-luz) / .25); }
+.f2 .ae-linea { fill: var(--color-ink-50); }
+.ae-fila { animation-name: ae-fila; }
+@keyframes ae-fila { 0% { opacity: .35; } 20%, 100% { opacity: 1; } }
+.ae-banda { fill: rgb(var(--rgb-cian) / .1); stroke: rgb(var(--rgb-cian-linea) / .4); stroke-width: 1; animation-name: ae-banda; }
+@keyframes ae-banda {
+  0%, 10% { transform: translateY(-53.2px); opacity: 0; }
+  16%, 22% { transform: translateY(-53.2px); opacity: 1; }
+  32%, 38% { transform: translateY(-26.6px); }
+  50%, 100% { transform: none; opacity: 1; }
+}
+.ae-lupa circle { fill: rgb(var(--rgb-cian) / .1); stroke: var(--tinta); stroke-width: 2; }
+.ae-lupa path { stroke: var(--tinta); stroke-width: 3; }
+.ae-lupa { animation-name: ae-lupa; }
+@keyframes ae-lupa {
+  0% { transform: translate(40px, -58px); opacity: 0; }
+  12%, 22% { transform: translate(-34px, -53.2px); opacity: 1; }
+  32%, 38% { transform: translate(14px, -26.6px); }
+  50% { transform: none; }
+  58% { transform: scale(1.12); }
+  66%, 100% { transform: none; opacity: 1; }
+}
+
+/* ── Avanzar ── */
+.ae-via { stroke-width: 3 !important; }
+.ae-via-luz { stroke: var(--lima) !important; stroke-width: 3 !important; stroke-dasharray: 1; animation-name: ae-via; }
+@keyframes ae-via { 0%, 10% { stroke-dashoffset: 1; } 50%, 100% { stroke-dashoffset: 0; } }
+.ae-hito circle { fill: var(--color-ink-800); stroke: var(--linea); stroke-width: 1.8; }
+.h2 circle { stroke: var(--cian); animation-name: ae-actual; }
+.h3 circle { stroke: var(--brasa); }
+.ae-aviso { stroke: var(--brasa) !important; stroke-width: 2.4 !important; }
+@keyframes ae-actual { 0%, 48% { stroke: var(--linea); transform: none; } 55% { transform: scale(1.2); } 62%, 100% { stroke: var(--cian); transform: none; } }
+.ae-late { fill: var(--cian); animation: ae-late 1.5s ease-in-out 6 both; }
+@keyframes ae-late { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: .35; transform: scale(.7); } }
+.ae-avanzar .ae-hecho { animation-name: ae-hecho-1; }
+.ae-avanzar .ae-hecho ~ .ae-hecho { animation-name: ae-hecho-2; }
+@keyframes ae-hecho-1 { 0%, 10% { transform: scale(0); } 16% { transform: scale(1.16); } 21%, 100% { transform: none; } }
+@keyframes ae-hecho-2 { 0%, 28% { transform: scale(0); } 34% { transform: scale(1.16); } 39%, 100% { transform: none; } }
+.ae-avanzar .ae-hecho path { animation-name: none; }
+
+/* ── Correo ── */
+.ae-vuelo { stroke-dasharray: 2 6 !important; }
+.ae-vuelo-luz { stroke: rgb(var(--rgb-cian-linea) / .7) !important; stroke-dasharray: 1; animation-name: ae-vuelo; }
+@keyframes ae-vuelo { 0%, 16% { stroke-dashoffset: 1; opacity: 1; } 56% { stroke-dashoffset: 0; opacity: 1; } 78%, 100% { stroke-dashoffset: 0; opacity: .35; } }
+.ae-sobre rect { fill: var(--color-ink-700); stroke: var(--cian); stroke-width: 1.5; }
+.ae-sobre path { stroke: var(--cian) !important; }
+/* El arco sale de dos movimientos a la vez: uno de lado y otro que sube y baja. */
+.ae-sobre { animation-name: ae-sobre-x; }
+.ae-sobre-y { animation-name: ae-sobre-y; }
+@keyframes ae-sobre-x { 0%, 16% { transform: translateX(-180px); animation-timing-function: linear; } 56%, 100% { transform: none; } }
+@keyframes ae-sobre-y {
+  0% { transform: scale(.4); opacity: 0; }
+  8%, 16% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  36% { transform: translateY(-32px) rotate(0deg); animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
+  56% { transform: none; }
+  61% { transform: scale(1.08, .92); }
+  66%, 100% { transform: none; opacity: 1; }
+}
+.ae-llega { fill: none; stroke: var(--cian); stroke-width: 1.6; opacity: 0; animation-name: ae-llega; }
+@keyframes ae-llega { 0%, 56% { transform: none; opacity: 0; } 58% { opacity: .9; } 80%, 100% { transform: scale(1.55); opacity: 0; } }
+
+/* ── Avisos ── */
+.ae-campana path { fill: rgb(var(--rgb-cian) / .1); stroke: var(--cian); stroke-width: 2; }
+.ae-campana { transform-origin: 50% 0; animation-name: ae-campana; }
+.ae-campana .badajo { animation-name: ae-badajo; }
+@keyframes ae-campana { 0%, 14% { transform: none; } 19% { transform: rotate(15deg); } 25% { transform: rotate(-13deg); } 31% { transform: rotate(9deg); } 37% { transform: rotate(-6deg); } 43% { transform: rotate(3deg); } 50%, 100% { transform: none; } }
+@keyframes ae-badajo { 0%, 14% { transform: none; } 20% { transform: translateX(-6px); } 26% { transform: translateX(6px); } 32% { transform: translateX(-4px); } 42%, 100% { transform: none; } }
+.ae-numero circle { fill: var(--color-cyan); }
+.ae-numero text { fill: var(--sobre-acento); font-weight: 700; }
+.ae-numero { animation-name: ae-numero; }
+@keyframes ae-numero { 0%, 20% { transform: scale(0); } 28% { transform: scale(1.25); } 34%, 100% { transform: none; } }
+.ae-tarjeta .sello { fill: rgb(var(--rgb-cian) / .12); stroke: rgb(var(--rgb-cian-linea) / .7); stroke-width: 1.1; }
+.ae-tarjeta .sello-v { stroke: rgb(var(--rgb-cian-linea) / .7); stroke-width: 1.1; }
+.ae-tarjeta { animation-name: ae-tarjeta; }
+.ae-tarjeta.t1 { animation-name: ae-tarjeta-2; }
+@keyframes ae-tarjeta { 0%, 32% { transform: translateX(34px); opacity: 0; } 46%, 100% { transform: none; opacity: 1; } }
+@keyframes ae-tarjeta-2 { 0%, 42% { transform: translateX(34px); opacity: 0; } 56%, 100% { transform: none; opacity: 1; } }
+
+/* ── Descargar ── */
+.ae-pdf { fill: var(--brasa); }
+.ae-baja text { fill: var(--sobre-acento); font-size: 9px; font-weight: 800; }
+.ae-baja { animation-name: ae-baja; }
+@keyframes ae-baja { 0%, 10% { transform: translateY(-20px); opacity: 0; } 22% { transform: translateY(-14px); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 48% { transform: translateY(5px); } 56%, 100% { transform: none; opacity: 1; } }
+.ae-bandeja-fondo { fill: var(--color-ink-800) !important; stroke: none !important; }
+.ae-bandeja { stroke: var(--cian) !important; stroke-width: 1.8 !important; }
+.ae-flechas path { stroke: rgb(var(--rgb-cian-linea) / .35); animation-name: ae-flechas; }
+@keyframes ae-flechas { 0% { transform: translateY(-7px); stroke: var(--linea); } 34% { stroke: var(--cian); } 50%, 100% { transform: none; stroke: rgb(var(--rgb-cian-linea) / .35); } }
+
+/* ── Acceso ── */
+.ae-cable { stroke: rgb(var(--rgb-cian-linea) / .7) !important; stroke-width: 2 !important; }
+.ae-cable.corta { stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: ae-corta; }
+@keyframes ae-corta { 0%, 34% { stroke-dashoffset: 0; } 62%, 100% { stroke-dashoffset: 1; } }
+.ae-persona.dentro .fondo { stroke: var(--cian); }
+.ae-persona.fuera { opacity: .42; animation-name: ae-fuera; }
+@keyframes ae-fuera { 0%, 40% { opacity: 1; } 62%, 100% { opacity: .42; } }
+.ae-portal circle { fill: rgb(var(--rgb-luz) / .3); }
+.ae-corte circle { fill: var(--color-ink-800); stroke: var(--brasa); stroke-width: 1.6; }
+.ae-corte path { stroke: var(--brasa); stroke-width: 2; }
+.ae-corte { animation-name: ae-corte; }
+@keyframes ae-corte { 0%, 26% { transform: scale(0); } 34% { transform: scale(1.2); } 40%, 100% { transform: none; } }
+
+/* ── Clave ── */
+.ae-punto { fill: var(--color-ink-50); animation-name: ae-punto; animation-delay: calc(var(--i) * .11s); }
+@keyframes ae-punto { 0%, 8% { transform: scale(0); } 11% { transform: scale(1.4); } 14%, 100% { transform: none; } }
+.ae-fuerza { transform-origin: left center; fill: var(--lima); }
+.ae-fuerza.u0 { animation-name: ae-fuerza-0; }
+.ae-fuerza.u1 { animation-name: ae-fuerza-1; }
+.ae-fuerza.u2 { animation-name: ae-fuerza-2; }
+@keyframes ae-fuerza-0 { 0%, 12% { transform: scaleX(0); fill: var(--brasa); } 20%, 30% { transform: none; fill: var(--brasa); } 44%, 100% { transform: none; fill: var(--lima); } }
+@keyframes ae-fuerza-1 { 0%, 24% { transform: scaleX(0); fill: var(--color-ambar); } 32% { transform: none; fill: var(--color-ambar); } 44%, 100% { transform: none; fill: var(--lima); } }
+@keyframes ae-fuerza-2 { 0%, 36% { transform: scaleX(0); } 44%, 100% { transform: none; } }
+.ae-candado rect { fill: rgb(var(--rgb-lima) / .14); stroke: var(--lima); stroke-width: 1.8; }
+.ae-candado path { stroke: var(--lima); stroke-width: 2.4; }
+.ae-candado { animation-name: ae-candado; }
+.ae-candado .arco { animation-name: ae-arco; }
+@keyframes ae-arco { 0%, 48% { transform: translateY(-6px); } 56%, 100% { transform: none; } }
+@keyframes ae-candado { 0%, 54% { transform: none; } 58% { transform: translateY(2px); } 64%, 100% { transform: none; } }
+
+/* ── Explicador: el viaje del pago ── */
+.ae-viaje { --t: 6.4s; }
+.vp-nodo > rect { fill: var(--color-ink-800); stroke: rgb(var(--rgb-luz) / .24); stroke-width: 1.3; }
+.vp-nodo text { font-size: 10.5px; }
+.vp-icono :is(rect, path) { fill: none; stroke: var(--color-ink-50); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.vp-ruta { stroke-dasharray: 2 5; }
+.vp-luz { stroke: var(--cian) !important; stroke-width: 2.2 !important; stroke-dasharray: 1; }
+.vp-luz.ida1 { animation-name: vp-ida1; }
+.vp-luz.ida2 { animation-name: vp-ida2; }
+.vp-luz:is(.vuelta1, .vuelta2) { stroke: var(--lima) !important; }
+.vp-luz.vuelta1 { animation-name: vp-vuelta1; }
+.vp-luz.vuelta2 { animation-name: vp-vuelta2; }
+@keyframes vp-ida1 { 0%, 8% { stroke-dashoffset: 1; } 20%, 100% { stroke-dashoffset: 0; } }
+@keyframes vp-ida2 { 0%, 30% { stroke-dashoffset: 1; } 42%, 100% { stroke-dashoffset: 0; } }
+@keyframes vp-vuelta1 { 0%, 48% { stroke-dashoffset: 1; } 58%, 100% { stroke-dashoffset: 0; } }
+@keyframes vp-vuelta2 { 0%, 60% { stroke-dashoffset: 1; } 70%, 100% { stroke-dashoffset: 0; } }
+.vp-nodo.n0 { animation-name: vp-n0; }
+.vp-nodo.n1 { animation-name: vp-n1; }
+.vp-nodo.n2 { animation-name: vp-n2; }
+@keyframes vp-n0 { 0% { transform: none; } 6% { transform: scale(1.07); } 12%, 68% { transform: none; } 74% { transform: scale(1.07); } 82%, 100% { transform: none; } }
+@keyframes vp-n1 { 0%, 18% { transform: none; } 24% { transform: scale(1.07); } 31%, 100% { transform: none; } }
+@keyframes vp-n2 { 0%, 40% { transform: none; } 46% { transform: scale(1.07); } 53%, 100% { transform: none; } }
+.vp-pagada rect { fill: var(--color-lime); }
+.vp-pagada text { fill: var(--sobre-acento); font-size: 10px; font-weight: 700; }
+.vp-pagada { animation-name: vp-pagada; }
+@keyframes vp-pagada { 0%, 69% { transform: translateY(8px) scale(.6); opacity: 0; } 76% { transform: scale(1.08); opacity: 1; } 82%, 100% { transform: none; opacity: 1; } }
+.vp-carril rect { fill: rgb(var(--rgb-cian) / .1); stroke: rgb(var(--rgb-cian-linea) / .4); stroke-width: 1; }
+.vp-carril.tarjeta rect { fill: rgb(var(--rgb-violeta) / .13); stroke: rgb(var(--rgb-violeta-linea) / .5); }
+.vp-carril text, .vp-no text { font-size: 10.5px; font-weight: 500; }
+.vp-carril.valor { transform-origin: left center; animation-name: vp-valor; }
+.vp-carril.tarjeta { animation-name: vp-tarjeta; }
+@keyframes vp-valor { 0%, 8% { opacity: 0; transform: translateX(-8px); } 20%, 100% { opacity: 1; transform: none; } }
+@keyframes vp-tarjeta { 0%, 24% { opacity: 0; transform: translateX(8px); } 38%, 100% { opacity: 1; transform: none; } }
+.vp-no rect { fill: none; stroke: var(--linea); stroke-width: 1; stroke-dasharray: 3 4; }
+.vp-no path { stroke: var(--brasa); stroke-width: 2; }
+.vp-no { animation-name: vp-no; }
+@keyframes vp-no { 0%, 38% { opacity: 0; } 50%, 100% { opacity: 1; } }
+
+/* ── Explicador: versiones ── */
+.ve-hoja > rect:first-child { fill: var(--color-ink-800); stroke: rgb(var(--rgb-luz) / .22); stroke-width: 1.2; }
+.ve-hoja text { font-size: 9.5px; font-weight: 700; fill: var(--color-ink-100); }
+.ve-tag { fill: rgb(var(--rgb-luz) / .1); }
+.ve-hoja.v3 > rect:first-child { fill: var(--color-ink-700); stroke: var(--cian); }
+.ve-hoja.v3 .ve-tag { fill: var(--color-cyan); }
+.ve-hoja.v3 text { fill: var(--sobre-acento); }
+.ve-hoja.v1 { animation-name: ve-v1; }
+.ve-hoja.v2 { animation-name: ve-v2; }
+.ve-hoja.v3 { animation-name: ve-v3; }
+@keyframes ve-v1 { 0%, 14% { transform: translate(28px, 8px); } 26%, 100% { transform: none; } }
+@keyframes ve-v2 { 0%, 6% { transform: translate(56px, 0); opacity: 0; } 22%, 100% { transform: none; opacity: 1; } }
+@keyframes ve-v3 { 0%, 34% { transform: translate(64px, -10px) rotate(5deg); opacity: 0; } 54%, 100% { transform: none; opacity: 1; } }
+.ve-guia { stroke-dasharray: 1; animation-name: ve-guia; }
+.ve-guia.una { stroke: rgb(var(--rgb-cian-linea) / .7); }
+@keyframes ve-guia { 0%, 56% { stroke-dashoffset: 1; } 68%, 100% { stroke-dashoffset: 0; } }
+.ve-nota text { font-size: 12.5px; fill: var(--color-ink-50); }
+.ve-nota .menor { font-size: 10.5px; font-weight: 500; fill: var(--color-ink-100); }
+.ve-nota { animation-name: ve-nota; }
+@keyframes ve-nota { 0%, 62% { opacity: 0; transform: translateX(-5px); } 74%, 100% { opacity: 1; transform: none; } }
+
+/* ── Explicador: roles ── */
+.ax-roles { display: grid; gap: 12px; }
+.ax-personas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ax-persona {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 4px 7px;
+  border: 1px solid rgb(var(--rgb-luz) / .1); border-radius: 11px; background: rgb(var(--rgb-luz) / .03);
+  color: var(--color-ink-100); font: 500 11.5px/1.2 var(--font-sans); cursor: pointer;
+  transition: background .25s, border-color .25s, color .25s;
+}
+.ax-persona svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.ax-persona[aria-pressed="true"] { background: rgb(var(--rgb-cian) / .12); border-color: rgb(var(--rgb-cian-linea) / .55); color: var(--color-ink-50); }
+.ax-persona[aria-pressed="true"] svg { color: var(--color-cyan); }
+.ax-persona:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+.ax-puertas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 0; padding: 0; list-style: none; }
+.ax-puerta { display: grid; justify-items: center; gap: 5px; color: var(--color-ink-200); }
+.ax-nombre { font-size: 10px; line-height: 1.2; letter-spacing: -.01em; transition: color .3s; }
+.ax-marco {
+  position: relative; display: grid; place-items: center; width: 100%; max-width: 46px; height: 50px;
+  border: 1.4px solid rgb(var(--rgb-luz) / .18); border-bottom-width: 2.4px; border-radius: 8px 8px 2px 2px;
+  background: rgb(var(--rgb-hondo) / .35); perspective: 190px; transition: border-color .35s, background .35s;
+}
+.ax-marco svg { width: 20px; height: 20px; fill: none; stroke: var(--color-cyan); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .25; transition: opacity .35s .1s; }
+.ax-hoja {
+  position: absolute; inset: 0; border-radius: 6px 6px 0 0; background: var(--color-ink-600);
+  transform-origin: left center; transition: transform .6s cubic-bezier(.3, .8, .3, 1), background .4s; transition-delay: calc(var(--i) * 45ms);
+}
+.ax-hoja::after { content: ""; position: absolute; right: 5px; top: 52%; width: 4px; height: 4px; border-radius: 50%; background: var(--color-ink-200); }
+.ax-puerta[data-abierta] { color: var(--color-ink-50); }
+.ax-puerta[data-abierta] .ax-marco { border-color: rgb(var(--rgb-cian-linea) / .6); background: rgb(var(--rgb-cian) / .1); }
+.ax-puerta[data-abierta] .ax-marco svg { opacity: 1; }
+.ax-puerta[data-abierta] .ax-hoja { transform: rotateY(-104deg); background: var(--color-ink-500); }
+.ax-frase { margin: 0; min-height: 2.8em; font-size: 12.5px; line-height: 1.4; color: var(--color-ink-100); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ae *, .ax-roles * { animation: none !important; transition: none !important; }
+}

@@ -127,3 +127,41 @@ export function enPaso(p: Punto, ancla: Caja, ficha: Caja): boolean {
   const der = a.left + a.width + (b.left + b.width - a.left - a.width) * t
   return p.x >= izq - 8 && p.x <= der + 8
 }
+
+const choca = (a: Caja, b: Caja, m = 4) =>
+  a.left < b.left + b.width + m && b.left < a.left + a.width + m && a.top < b.top + b.height + m && b.top < a.top + a.height + m
+
+/**
+ * Dónde va el nombre de cada zona del mapa. Prueba lugares alrededor de su marco
+ * y se queda con el primero que no tape otro nombre ni se salga; si ninguno
+ * sirve devuelve null, y ese nombre solo se lee al elegir la zona.
+ */
+export function etiquetasMapa(zonas: readonly Caja[], anchos: readonly number[], vw: number, vh: number, alto = 24): (Caja | null)[] {
+  const puestas: Caja[] = []
+  return zonas.map((z, i) => {
+    const w = anchos[i]
+    const der = z.left + z.width
+    const aba = z.top + z.height
+    const candidatas: [number, number][] = [
+      [z.left + 10, z.top - alto / 2],
+      [der - w - 10, z.top - alto / 2],
+      [z.left, z.top - alto - 5],
+      [z.left, aba + 5],
+      [der - w, aba + 5],
+      [z.left - w - 6, z.top + z.height / 2 - alto / 2],
+      [der + 6, z.top + z.height / 2 - alto / 2],
+      [z.left + 10, aba - alto / 2],
+    ]
+    for (const [left, top] of candidatas) {
+      const c = { left, top, width: w, height: alto }
+      // Sobre el borde solo si el marco es más ancho que el nombre.
+      const sobreBorde = top === z.top - alto / 2 || top === aba - alto / 2
+      if (sobreBorde && z.width < w + 20) continue
+      if (left < 6 || top < 6 || left + w > vw - 6 || top + alto > vh - 6) continue
+      if (puestas.some((p) => choca(p, c))) continue
+      puestas.push(c)
+      return c
+    }
+    return null
+  })
+}

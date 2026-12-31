@@ -7,10 +7,10 @@ import { NOMBRE_ROL, PERMISOS, puede, ROLES_PORTAL, type AreaPortal, type RolPor
 export const AREAS: Readonly<Record<AreaPortal, { nombre: string; icono: string }>> = {
   proyecto: { nombre: 'Proyecto', icono: '<path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/>' },
   facturas: { nombre: 'Facturas', icono: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>' },
-  pagar: { nombre: 'Pagar', icono: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.500h18M7 15h3"/>' },
+  pagar: { nombre: 'Pagar', icono: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h3"/>' },
   mensajes: { nombre: 'Mensajes', icono: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>' },
   documentos: { nombre: 'Documentos', icono: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>' },
-  equipo: { nombre: 'Equipo', icono: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-4 3-5.5 6-5.500s5.4 1.5 6 5.5"/><path d="M16 5.500a3 3 0 0 1 0 5.600M18 14c1.8.7 2.8 2.3 3 5"/>' },
+  equipo: { nombre: 'Equipo', icono: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-4 3-5.5 6-5.5s5.4 1.5 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14c1.8.7 2.8 2.3 3 5"/>' },
 }
 
 const FRASE: Readonly<Record<RolPortal, string>> = {
@@ -22,7 +22,7 @@ const FRASE: Readonly<Record<RolPortal, string>> = {
 export function dibujarRoles(rol: RolPortal): string {
   const personas = ROLES_PORTAL.map(
     (r) => `<button type="button" class="ax-persona" data-rol="${r}" aria-pressed="${r === rol}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4.7 3.8-6.5 7.5-6.500s6.7 1.8 7.5 6.5"/></svg>${NOMBRE_ROL[r]}</button>`
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4.7 3.8-6.5 7.5-6.5s6.7 1.8 7.5 6.5"/></svg>${NOMBRE_ROL[r]}</button>`
   ).join('')
   const puertas = (Object.keys(PERMISOS) as AreaPortal[])
     .map(

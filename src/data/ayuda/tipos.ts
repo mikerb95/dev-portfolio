@@ -16,6 +16,8 @@ export type ContextoAyuda = {
   soloLectura: boolean
   /** El avance dura lo que la pestaña: en la demo o cuando mira el admin. */
   efimero: boolean
+  /** Pantallas de acceso: todavía no hay sesión, así que solo hay fichas. */
+  soloPistas?: boolean
 }
 
 export type Escena =

@@ -19,6 +19,26 @@ function montar(c: ContextoAyuda) {
   const empezar = (id: string) =>
     import('./recorrido').then((m) => m.motorRecorridos(c)).then((r) => r.iniciar(id)).catch(quieto)
 
+  // La primera señal de interés por un término trae las fichas, y ese mismo
+  // gesto se repite sobre ellas: la persona no nota que faltaban.
+  const primera = (e: Event) => {
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pista]') : null
+    if (!el) return
+    soltar()
+    import('./pistas')
+      .then((m) => m.montarPistas(c, { el, tipo: e.type, puntero: e instanceof PointerEvent ? e.pointerType : '' }))
+      .catch((err) => {
+        quieto(err)
+        escuchar()
+      })
+  }
+  const GESTOS = ['pointerover', 'focusin', 'click'] as const
+  const escuchar = () => GESTOS.forEach((g) => document.addEventListener(g, primera))
+  const soltar = () => GESTOS.forEach((g) => document.removeEventListener(g, primera))
+  escuchar()
+
+  if (c.soloPistas) return
+
   document.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return
     const abrir = e.target.closest<HTMLElement>('[data-ayuda-abrir]')
@@ -39,24 +59,6 @@ function montar(c: ContextoAyuda) {
     e.preventDefault()
     void abrirCentro(t)
   })
-
-  // La primera señal de interés por un término trae las fichas, y ese mismo
-  // gesto se repite sobre ellas: la persona no nota que faltaban.
-  const primera = (e: Event) => {
-    const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pista]') : null
-    if (!el) return
-    soltar()
-    import('./pistas')
-      .then((m) => m.montarPistas(c, { el, tipo: e.type, puntero: e instanceof PointerEvent ? e.pointerType : '' }))
-      .catch((err) => {
-        quieto(err)
-        escuchar()
-      })
-  }
-  const GESTOS = ['pointerover', 'focusin', 'click'] as const
-  const escuchar = () => GESTOS.forEach((g) => document.addEventListener(g, primera))
-  const soltar = () => GESTOS.forEach((g) => document.removeEventListener(g, primera))
-  escuchar()
 
   const e = alm.leer()
   if (e.activa || e.reciente) import('./recorrido').then((m) => m.motorRecorridos(c)).catch(quieto)

@@ -12,7 +12,7 @@ export function dibujarViajePago(): string {
     <path class="vp-luz vuelta1" pathLength="1" d="M253 54H187"/><path class="vp-luz vuelta2" pathLength="1" d="M133 54H67"/>
     ${nodo(44, 0, 'Tu portal', '<rect x="0" y="1" width="18" height="16" rx="3"/><path d="M0 6h18M4 11h6"/>')}
     ${nodo(160, 1, 'Wompi', '<rect x="0" y="2" width="18" height="13" rx="3"/><path d="M0 6.5h18M3 11h4"/>')}
-    ${nodo(276, 2, 'Tu banco', '<path d="M0 6l9-5 9 5zM2.5 8v6M7 8v6M11 8v6M15.5 8v6M0 16.500h18"/>')}
+    ${nodo(276, 2, 'Tu banco', '<path d="M0 6l9-5 9 5zM2.5 8v6M7 8v6M11 8v6M15.5 8v6M0 16.5h18"/>')}
     <g class="vp-pagada"><rect x="13" y="6" width="62" height="16" rx="8"/><text x="44" y="17.2" text-anchor="middle">Pagada</text></g>
     <g class="vp-carril valor"><rect x="21" y="100" width="278" height="26" rx="8"/><text x="33" y="117">Factura y valor</text></g>
     <g class="vp-carril tarjeta"><rect x="137" y="134" width="162" height="26" rx="8"/><text x="149" y="151">Datos de tu tarjeta</text></g>
