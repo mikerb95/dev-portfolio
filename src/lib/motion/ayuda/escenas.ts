@@ -9,11 +9,14 @@
 //
 // Son decorativas (el texto ya lo dice): van ocultas al lector de pantalla.
 
-import '../../../styles/ayuda-escenas.css'
+import css from '../../../styles/ayuda-escenas.css?inline'
 import type { Escena, Explicador } from '../../../data/ayuda/tipos'
+import { ponerEstilos } from '../../ayuda/ui/estilos'
 import { montarRoles } from './roles'
 import { dibujarVersiones } from './versiones'
 import { dibujarViajePago } from './viaje-pago'
+
+ponerEstilos(css)
 
 export type DatosEscena = {
   /** El botón que hay que tocar, tal como se lee en la pantalla. */

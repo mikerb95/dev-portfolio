@@ -6,6 +6,7 @@
 
 import type { ContextoAyuda } from '../../../data/ayuda/tipos'
 import { almacen, leerContexto } from './almacen'
+import type { Gesto } from './pistas'
 
 const c = leerContexto()
 if (c) montar(c)
@@ -19,23 +20,27 @@ function montar(c: ContextoAyuda) {
   const empezar = (id: string) =>
     import('./recorrido').then((m) => m.motorRecorridos(c)).then((r) => r.iniciar(id)).catch(quieto)
 
-  // La primera señal de interés por un término trae las fichas, y ese mismo
-  // gesto se repite sobre ellas: la persona no nota que faltaban.
-  const primera = (e: Event) => {
+  // La primera señal de interés por un término trae las fichas, y el último
+  // gesto se repite sobre ellas: la persona no nota que faltaban. El último y no
+  // el primero, porque un toque llega en tres partes (pasar, enfocar, tocar) y la
+  // que cuenta es la final, que ocurre con la descarga ya en marcha.
+  let gesto: Gesto | null = null
+  const anotar = (e: Event) => {
     const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pista]') : null
     if (!el) return
-    soltar()
+    const cargando = gesto !== null
+    gesto = { el, tipo: e.type, puntero: e instanceof PointerEvent ? e.pointerType : '' }
+    if (cargando) return
     import('./pistas')
-      .then((m) => m.montarPistas(c, { el, tipo: e.type, puntero: e instanceof PointerEvent ? e.pointerType : '' }))
+      .then((m) => m.montarPistas(c, () => gesto))
+      .then(() => GESTOS.forEach((g) => document.removeEventListener(g, anotar)))
       .catch((err) => {
+        gesto = null
         quieto(err)
-        escuchar()
       })
   }
   const GESTOS = ['pointerover', 'focusin', 'click'] as const
-  const escuchar = () => GESTOS.forEach((g) => document.addEventListener(g, primera))
-  const soltar = () => GESTOS.forEach((g) => document.removeEventListener(g, primera))
-  escuchar()
+  GESTOS.forEach((g) => document.addEventListener(g, anotar))
 
   if (c.soloPistas) return
 

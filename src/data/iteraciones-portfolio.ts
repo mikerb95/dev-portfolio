@@ -2990,6 +2990,40 @@ export const ITERACIONES: Iteracion[] = [
       },
     ],
   },
+  // ───────────────────────────────────────────────────────────────────────
+  {
+    id: 'pf-ayuda-guiada',
+    fase: 'Fase 68 · Que el portal se explique solo',
+    nombre: 'Ayuda guiada: el motor y el portal de clientes',
+    rango: '31 dic 2026',
+    ghSince: '2026-12-31',
+    ghUntil: '2026-12-31',
+    resumen:
+      'Un cliente que entra al portal por primera vez no sabe qué puede hacer ahí ni qué pasa cuando paga. Se construyó una ayuda que se lo muestra sobre la pantalla real: señala, dibuja la acción y espera a que la persona la haga. El motor sirve para el resto del sitio, pero hoy solo está en el portal.',
+    historias: [
+      {
+        id: 'PF-AG-01', titulo: 'Como cliente, quiero que el portal me muestre cómo pagar, escribir o invitar a alguien sin tener que preguntar',
+        tipo: 'historia', valor: 'alto', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['portal', 'ayuda', 'fase-68'],
+        dod: [
+          ok('Nueve recorridos y 18 fichas, filtrados por rol (RF-812).'),
+          ok('Funciona dentro de las ventanas del portal, donde lo de afuera queda inerte (RF-722).'),
+          ok('Un test falla si un recorrido señala algo que la pantalla ya no tiene.'),
+          ok('Recorrido en el navegador con los tres roles, en computador y celular.'),
+        ],
+      },
+      {
+        id: 'PF-AG-02', titulo: 'Como Mike, quiero la misma ayuda en el laboratorio, el panel y las páginas públicas',
+        tipo: 'historia', valor: 'medio', col: 'cola', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['laboratorio', 'panel', 'ayuda', 'fase-68'],
+        dod: [
+          ok('Plan por fases en docs/plan-ayuda-guiada.md.'),
+          pend('Laboratorio de huella con sus explicadores.'),
+          pend('Propuestas, acuerdos, cobros, panel, demo y vitrinas.'),
+        ],
+      },
+    ],
+  },
 ]
 
 export const COMMITS_POR_MES = [

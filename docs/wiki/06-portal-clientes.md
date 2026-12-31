@@ -99,6 +99,26 @@ vuelve. Existe para que la sustentación funcione con la base caída.
 `/api/portal/health` + `lib/portal/health.ts`: el portal se vigila a sí mismo
 como un monitor más (`scripts/register-portal-monitor.mjs`).
 
+## Ayuda guiada (RF-722, RF-812)
+
+Botón «Ayuda» en la cabecera (o la tecla `?`): recorridos por tarea sobre la
+pantalla real, un mapa «¿Qué es cada cosa?», buscador y fichas al pasar el cursor
+o tocar un término subrayado. En la primera visita, Inicio pregunta «¿Te muestro
+el portal?» y nada se abre solo.
+
+- Textos en `src/data/ayuda/`; motor en `src/lib/ayuda/`; dibujos animados en
+  `src/lib/motion/ayuda/`. Plan y decisiones en
+  [`docs/plan-ayuda-guiada.md`](../plan-ayuda-guiada.md).
+- Lo que se señala lleva `data-ayuda="..."`. **Si se cambia una pantalla,
+  `tests/ayuda-portal.test.ts` falla** cuando un recorrido queda señalando algo
+  que ya no existe.
+- El avance vive en el navegador (`localStorage`, o `sessionStorage` en la demo y
+  en «ver como cliente»). No usa tablas ni endpoints.
+- La ayuda solo señala: quien toca los botones es la persona.
+- Qué puede cada rol está en `src/lib/portal/permisos.ts` y lo usan el menú, los
+  botones y la ayuda. **No es la autorización**: esa sigue en el `requireRole` de
+  cada endpoint.
+
 ## Accesibilidad
 
 `PortalLayout` tiene salto al contenido, regiones `aria-live` para avisos y foco

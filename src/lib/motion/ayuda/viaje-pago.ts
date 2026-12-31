@@ -6,7 +6,7 @@ const nodo = (x: number, i: number, nombre: string, icono: string) =>
   `<g class="vp-nodo n${i}"><rect x="${x - 23}" y="26" width="46" height="40" rx="12"/><g class="vp-icono" transform="translate(${x - 9} 37)">${icono}</g><text x="${x}" y="82" text-anchor="middle">${nombre}</text></g>`
 
 export function dibujarViajePago(): string {
-  return `<svg class="ae ae-viaje" viewBox="0 0 320 176" aria-hidden="true" focusable="false">
+  return `<svg class="ae ae-viaje" viewBox="0 0 320 166" aria-hidden="true" focusable="false">
     <path class="vp-ruta" d="M67 40H133M187 40H253M253 54H187M133 54H67"/>
     <path class="vp-luz ida1" pathLength="1" d="M67 40H133"/><path class="vp-luz ida2" pathLength="1" d="M187 40H253"/>
     <path class="vp-luz vuelta1" pathLength="1" d="M253 54H187"/><path class="vp-luz vuelta2" pathLength="1" d="M133 54H67"/>

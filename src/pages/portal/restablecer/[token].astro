@@ -1,5 +1,6 @@
 ---
 import PortalAuthLayout from '../../../layouts/PortalAuthLayout.astro'
+import Pista from '../../../components/ayuda/Pista.astro'
 import { resolveToken } from '../../../lib/portal/invitations'
 
 const { token } = Astro.params
@@ -35,7 +36,10 @@ const valid = reset?.kind === 'reset'
     <PortalAuthLayout title="Elige una contraseña nueva" subtitle={reset.email}>
       <form id="form" class="space-y-4" novalidate>
         <div>
-          <label for="password" class="block text-[12px] font-medium text-ink-100 mb-1.5">Contraseña nueva</label>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <label for="password" class="text-[12px] font-medium text-ink-100">Contraseña nueva</label>
+            <Pista id="clave-segura" punto />
+          </div>
           <input
             type="password"
             id="password"

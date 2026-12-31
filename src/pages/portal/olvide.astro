@@ -1,5 +1,6 @@
 ---
 import PortalAuthLayout from '../../layouts/PortalAuthLayout.astro'
+import Pista from '../../components/ayuda/Pista.astro'
 ---
 
 <PortalAuthLayout
@@ -40,7 +41,7 @@ import PortalAuthLayout from '../../layouts/PortalAuthLayout.astro'
       Si ese correo tiene una cuenta en el portal, el enlace ya va en camino.
     </p>
     <p class="mt-3 text-[13px] leading-relaxed text-ink-200">
-      Caduca en 30 minutos. Revisa también la carpeta de spam.
+      Caduca en 30 minutos. <Pista id="olvide-clave">¿No te llega?</Pista>
     </p>
   </div>
 

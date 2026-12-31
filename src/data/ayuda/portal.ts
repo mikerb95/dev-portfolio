@@ -279,7 +279,7 @@ export const RECORRIDOS_PORTAL: readonly Recorrido[] = [
         abrir: '#btn-invite',
         objetivo: '#inv-role',
         titulo: 'Qué puede hacer',
-        texto: 'El rol decide qué puertas se le abren. Pasa el cursor por cada persona del dibujo para comparar.',
+        texto: 'El rol decide a qué entra. Miembro: proyecto, mensajes y documentos. Facturación: solo facturas y pagos. Administrador: todo, incluido invitar.',
         escena: 'roles',
       },
       {

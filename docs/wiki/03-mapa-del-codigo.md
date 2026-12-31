@@ -66,7 +66,9 @@ escalado 1 h → 1 d → 7 d, caché 30 s), `autoblock.ts`, `ratelimit-durable.t
 `projects.ts`, `hitos.ts`, `invoices.ts`, `invoice-pdf.ts`, `settlement.ts`
 (pago → factura), `threads.ts`, `documents.ts`, `notifications.ts`, `live.ts`
 (digest de tiempo real), `activity.ts`, `audit.ts`, `demo.ts`, `respaldo.ts`,
-`health.ts`, `paths.ts`, `format.ts`.
+`health.ts`, `paths.ts`, `format.ts`, `permisos.ts` (qué ve cada rol),
+`ayuda.ts` y `primeros-pasos.ts` (contexto de la ayuda guiada, cuyo motor vive en
+`lib/ayuda/`).
 
 ### Dinero
 

@@ -98,9 +98,15 @@ export const sugerido = (rs: readonly Recorrido[], hechas: readonly string[]): R
 export const zonasDe = (zonas: readonly Zona[], ruta: string, rol: RolAyuda): Zona[] =>
   zonas.filter((z) => casaRuta(z.pagina, ruta) && incluye(z.roles, rol))
 
-/** El texto entre «»: es el botón que hay que tocar, y la escena lo dibuja. */
+/**
+ * El botón que hay que tocar: el texto entre «» que sigue a «Toca» o abre la
+ * frase. No toda cita es un botón: «Al día» es un estado, y dibujarlo como tecla
+ * mandaría a buscar algo que no se puede tocar.
+ */
+export const CITA_BOTON = /(^|\btoca |\btocarías )«([^»]{1,40})»/i
+
 export function etiquetaBoton(texto: string): string | undefined {
-  return texto.match(/«([^»]{1,40})»/)?.[1]
+  return texto.match(CITA_BOTON)?.[2]
 }
 
 const plano = (s: string) =>

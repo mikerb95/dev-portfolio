@@ -3,9 +3,10 @@
 Plan vivo. Se actualiza al implementar: fases marcadas ✅ y decisiones nuevas
 documentadas aquí, no en un documento aparte.
 
-**Estado al 31 dic 2026: solo existe este plan.** No hay ninguna línea de código
-de la ayuda guiada en el repositorio. Lo único probado es el prototipo de §4.1,
-hecho fuera del repo.
+**Estado al 31 dic 2026:** construidas las fases 0, 1 y 2 (motor y portal de
+clientes). De la 3 a la 7 no hay código: laboratorio, propuestas y cobros,
+panel, demo y páginas públicas siguen sin ayuda. Lo que cambió al construir está
+en §17, y manda sobre lo que digan las secciones anteriores.
 
 Punto de partida: la skill `guia-panel`, que ya resolvió los recorridos paso a
 paso en el panel de otro proyecto. Aquí se reutiliza su lógica y se le suma lo
@@ -491,16 +492,16 @@ capturas se revisaron. No cuando compila.
 
 Cada fase queda usable por sí sola.
 
-**Fase 0. Cimientos.** Prototipo del globo en Safari y Firefox, táctil incluido;
+**Fase 0. Cimientos. ✅ (31 dic 2026)** Prototipo del globo en Safari y Firefox, táctil incluido;
 adaptadores de lugar; alta de los requisitos en `documentacion.ts` como
 `planeado`. *Cierra cuando* el mismo globo funciona en una página, un `<dialog>`,
 un overlay y un formulario en línea.
 
-**Fase 1. Motor y pistas.** Lógica pura con pruebas, anfitrión, centro de ayuda,
+**Fase 1. Motor y pistas. ✅ (31 dic 2026)** Lógica pura con pruebas, anfitrión, centro de ayuda,
 pistas, mapa y escenas. `CardPopover` migra. *Cierra cuando* `/engineering`
 usa el sistema nuevo sin perder nada.
 
-**Fase 2. Portal.** Los 9 recorridos, primeros pasos, estados vacíos, pistas y
+**Fase 2. Portal. ✅ (31 dic 2026)** Los 9 recorridos, primeros pasos, estados vacíos, pistas y
 los explicadores `roles`, `viaje-pago` y `versiones`. *Cierra cuando* los tres
 roles completan los suyos en computador y celular.
 
@@ -554,13 +555,74 @@ código).
 | El catálogo es grande | Las fases entregan valor por separado. Los C pueden no hacerse nunca |
 | Cambios en paralelo sobre las mismas pantallas | La ayuda solo agrega ids y `data-*`; no toca la lógica de las páginas |
 
-## 16. Decisiones pendientes de Mike
+## 16. Decisiones de Mike (31 dic 2026)
 
-1. **Por dónde empezar.** Recomendado: el portal, porque ahí hay clientes reales
-   y el plan de capacitación ya lo promete. Alternativa: el laboratorio, que luce
-   más el motion.
-2. **Primera visita de un cliente.** Recomendado: la tarjeta "¿Te muestro el
-   portal?". Alternativas: que el recorrido arranque solo, o que solo esté el
-   botón «Ayuda».
-3. **Demo del panel.** Recomendado: incluir sus dos recorridos. Son lo que verá
-   un cliente o reclutador que entre sin compañía.
+1. **Se empieza por el portal**, porque ahí hay clientes reales.
+2. **Primera visita:** la tarjeta "¿Te muestro el portal?", que se puede ignorar.
+   Nada se abre solo.
+3. **La demo del panel lleva sus dos recorridos**, en la Fase 5.
+
+## 17. Lo que cambió al construir
+
+| Tema | Plan | Quedó así, y por qué |
+|---|---|---|
+| `CardPopover` | Migraba a las pistas en la Fase 1 | No se toca: el puntero de la sustentación depende de su comportamiento (RF-717). El sistema nuevo se probó en el portal |
+| Filtro | El servidor manda los recorridos del rol | Manda solo el contexto (superficie, rol, solo lectura). Los textos bajan con la ayuda, un archivo por superficie, y el navegador filtra |
+| (?) junto a cada título | En todos los `h1` | No está. Con «Ayuda» fija en la cabecera y la tecla `?` sobraba |
+| Largo de los textos | 240 caracteres | 165, medido en el celular: con más, la hoja tapa lo que señala |
+| Versiones de documentos | El cliente ve las fechas de la pila | El cliente no crea versiones y siempre ve la última. El dibujo explica eso |
+| Primeros pasos | Perfil, proyecto, mensaje, equipo | Conocer el portal, primer mensaje, invitar al equipo (solo `owner`) y elegir avisos. Mensaje y equipo se marcan con datos del servidor; el resto, al terminar su recorrido |
+| Solo lectura | Se ocultan los pasos que escriben | Se muestran con otro texto: "Aquí tocarías «Enviar»... En este modo no se envía nada". Así la demo enseña la tarea completa |
+| Botón entre «» | Toda cita es un botón | Solo la que sigue a "Toca" o abre la frase. «Al día» es un estado y se dibujaba como tecla |
+| Ventanas | El globo va cerca del campo | Va **al lado** de la ventana si cabe: encima tapaba los campos siguientes |
+| Globo sin sitio | Esquina inferior | Antes de rendirse se acuesta (escena a un lado, texto al otro), que ocupa la mitad de alto |
+| Permisos por rol | Se daban por sabidos | Viven en `src/lib/portal/permisos.ts`, y un test los compara con los `requireRole` de los endpoints. De paso, un `member` ya no ve «Pagar» en una factura que no puede pagar |
+
+Archivos reales (los nombres de §4.2 eran tentativos):
+
+```
+src/data/ayuda/{tipos,portal,pistas-portal}.ts
+src/lib/ayuda/{estado,logica,geometria}.ts                       puros
+src/lib/ayuda/ui/{lanzador,centro,recorrido,pistas,mapa,bienvenida,almacen,cargar,dom,estilos}.ts
+src/lib/motion/ayuda/{escenas,roles,viaje-pago,versiones}.ts
+src/lib/portal/{ayuda,permisos,primeros-pasos}.ts
+src/components/ayuda/{AyudaRaiz,AyudaBoton,Pista,PrimerosPasos}.astro
+src/styles/{ayuda,ayuda-escenas}.css
+```
+
+Peso medido en el build (gzip): 1,8 KB al abrir cualquier página del portal, 25 KB
+más con la primera ficha (motor, dibujos y textos) y 8 KB más con el centro y los
+recorridos. En Inicio, mientras la tarjeta esté a la vista, los dibujos (9 KB)
+bajan de una vez.
+
+### Lo que falta por comprobar
+
+- **Safari.** Firefox se probó (guía dentro de una ventana, foco, Escape y fichas);
+  el WebKit de esta máquina no arranca con la versión de Playwright del repo.
+- **Paneles `overlay` y formularios en línea** (§4.1): el portal solo usa
+  `<dialog>`. Se prueban con el panel, en la Fase 4.
+- **Topes de peso:** se midieron a mano; ningún test los vigila.
+
+### Para sumar otra superficie
+
+1. Marcar con `data-ayuda="..."` lo que se va a señalar.
+2. Escribir sus recorridos, zonas y fichas en `src/data/ayuda/` y registrarlos en
+   `ui/cargar.ts`.
+3. Poner `AyudaRaiz` y `AyudaBoton` en el layout, con su contexto.
+4. Copiar `tests/ayuda-portal.test.ts`: es lo que evita guías que señalan la nada.
+
+### Fallos que costó ver
+
+- **El primer toque se perdía** mientras bajaba el archivo de fichas. Un toque
+  llega en tres partes (pasar, enfocar, tocar) y se repetía la primera, que en
+  táctil no abre nada. Ahora se repite la última.
+- **Un instante inerte al abrir una ventana.** La guía entraba a ella en el
+  fotograma siguiente, y hasta entonces no recibía foco: Escape cerraba la
+  ventana y no la guía. Ahora entra en el mismo turno.
+- **El CSS diferido no lo era.** Un `import './x.css'` dentro de un módulo de carga
+  diferida termina enlazado en el `<head>`: Astro sigue la cadena de imports y no
+  distingue. Solo se ve en el build. Ahora entra con `?inline` y lo pone el módulo
+  (`ui/estilos.ts`).
+- **Playwright se congelaba al cambiar de página.** Chromium sin pantalla deja de
+  producir fotogramas tras una transición entre documentos (`@view-transition`
+  en `global.css`). En los e2e se apaga solo esa función.

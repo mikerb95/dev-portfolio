@@ -17,8 +17,11 @@ export type Sitio = Caja & { modo: 'flota' | 'hoja'; lado: 'abajo' | 'arriba' | 
  * El globo va debajo del objetivo si cabe; si no, encima; si no, al lado; y si
  * no cabe en ninguna parte, abajo a la derecha. En celular es una hoja en el
  * borde contrario al objetivo, para no taparlo.
+ *
+ * `ventana` es el formulario donde está el objetivo: si hay sitio, el globo va
+ * a su lado, porque encima taparía los campos que siguen.
  */
-export function ubicarGlobo(objetivo: Caja | null, alto: number, vw: number, vh: number, ancho = 364): Sitio {
+export function ubicarGlobo(objetivo: Caja | null, alto: number, vw: number, vh: number, ancho = 364, ventana: Caja | null = null): Sitio {
   if (vw < ANGOSTO) {
     const abajo = !objetivo || objetivo.top + objetivo.height / 2 <= vh * 0.5
     return {
@@ -34,6 +37,14 @@ export function ubicarGlobo(objetivo: Caja | null, alto: number, vw: number, vh:
   const SEP = 18
   const base = { width: ancho, height: alto, modo: 'flota' as const }
   if (!objetivo) return { ...base, left: vw - ancho - 24, top: Math.max(M, vh - alto - 24), lado: 'suelto' }
+
+  if (ventana) {
+    const top = acotar(objetivo.top + objetivo.height / 2 - alto / 2, M, vh - alto - M)
+    const der = ventana.left + ventana.width + SEP * 2
+    if (der + ancho <= vw - M) return { ...base, left: der, top, lado: 'derecha' }
+    const alOtro = ventana.left - SEP * 2 - ancho
+    if (alOtro >= M) return { ...base, left: alOtro, top, lado: 'izquierda' }
+  }
 
   const izq = acotar(objetivo.left + objetivo.width / 2 - ancho / 2, M, vw - ancho - M)
   const debajo = objetivo.top + objetivo.height + SEP

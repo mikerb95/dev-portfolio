@@ -18,7 +18,7 @@
 .ay-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
 .ay-btn:hover svg { transform: translateX(3px); }
 .ay-btn-fuerte { background: var(--color-cyan); color: var(--sobre-acento); }
-.ay-btn-fuerte:hover { background: var(--color-cyan-glow); }
+@media (hover: hover) { .ay-btn-fuerte:hover { background: var(--color-cyan-glow); } }
 .ay-btn-suave { background: rgb(var(--rgb-luz) / .05); border-color: rgb(var(--rgb-luz) / .12); color: var(--color-ink-50); }
 .ay-btn-suave:hover { background: rgb(var(--rgb-luz) / .1); }
 .ay-btn:disabled { opacity: .35; cursor: default; }
@@ -83,6 +83,8 @@
 @keyframes ay-llenar { from { transform: scaleX(0); } }
 .ay-cuerpo { overflow: hidden auto; padding: 13px 17px 4px; }
 .ay-escena { margin-bottom: 13px; padding: 9px 10px; border: 1px solid rgb(var(--rgb-luz) / .07); border-radius: 12px; background: radial-gradient(circle at 50% 0, rgb(var(--rgb-cian) / .06), transparent 70%), rgb(var(--rgb-pozo)); }
+.ay-globo[data-forma="ancho"] .ay-cuerpo { display: grid; grid-template-columns: 270px 1fr; align-items: center; gap: 18px; }
+.ay-globo[data-forma="ancho"] .ay-escena { margin: 0; }
 .ay-paso { margin: 0 0 5px; font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; color: var(--color-ink-50); }
 .ay-texto { margin: 0; font-size: 14px; line-height: 1.52; color: var(--color-ink-100); }
 .ay-tecla { padding: 1px 7px; border: 1px solid rgb(var(--rgb-luz) / .16); border-radius: 6px; background: rgb(var(--rgb-luz) / .06); font-size: .92em; font-weight: 550; color: var(--color-ink-50); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -169,6 +171,7 @@
 .ay-buscar svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--color-ink-200); stroke-width: 2; stroke-linecap: round; }
 /* 16 px: con menos, iOS acerca la página al enfocar el campo. */
 .ay-buscar input { flex: 1; min-width: 0; height: 42px; border: 0; background: none; font: 400 16px var(--font-sans); color: var(--color-ink-50); outline: none; }
+.ay-buscar input::-webkit-search-cancel-button { display: none; }
 .ay-buscar input::placeholder { color: var(--color-ink-200); }
 .ay-centro-lista { flex: 1; overflow: hidden auto; padding: 12px 12px 20px; scrollbar-width: thin; scrollbar-color: var(--scroll-pulgar-hover) transparent; }
 .ay-centro ul { margin: 0; padding: 0; list-style: none; }

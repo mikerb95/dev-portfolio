@@ -18,3 +18,13 @@ export function contextoPortal(l: Pick<App.Locals, 'portal' | 'portalDemo' | 'po
     efimero: prestada,
   }
 }
+
+/** Las pantallas sin sesión (invitación, recuperar contraseña): solo fichas. */
+export const CONTEXTO_ACCESO: ContextoAyuda = {
+  superficie: 'portal',
+  usuario: 'acceso',
+  rol: 'member',
+  soloLectura: true,
+  efimero: true,
+  soloPistas: true,
+}

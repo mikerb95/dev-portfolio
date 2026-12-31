@@ -10,7 +10,7 @@ import type { ContextoAyuda, Zona } from '../../../data/ayuda/tipos'
 import { etiquetasMapa, type Caja } from '../geometria'
 import { zonasDe } from '../logica'
 import { cargarAyuda } from './cargar'
-import { caja, esc, icono, reducido, traer, visible } from './dom'
+import { cabecera, caja, esc, icono, reducido, traer, visible } from './dom'
 
 type Puesta = Zona & { el: HTMLElement; c: Caja }
 
@@ -50,17 +50,25 @@ export async function abrirMapa(c: ContextoAyuda, origen: HTMLElement | null): P
     pedido = 0
     const vw = document.documentElement.clientWidth
     const vh = window.innerHeight
-    const puestas: Puesta[] = presentes.map((z) => ({ ...z, c: caja(z.el, 5) }))
-    const anchos = nombres.map((n) => n.offsetWidth)
-    const lugares = etiquetasMapa(puestas.map((p) => p.c), anchos, vw, vh)
+    const techo = cabecera() + 4
+    const puestas: Puesta[] = presentes.map((z) => {
+      const c = caja(z.el, 5)
+      if (z.el.closest('header')) return { ...z, c }
+      // Lo que ya se metió debajo de la cabecera fija no se ve: se recorta ahí.
+      const top = Math.max(c.top, techo)
+      return { ...z, c: { ...c, top, height: Math.max(0, c.top + c.height - top) } }
+    })
+    const lugares = etiquetasMapa(puestas.map((p) => p.c), nombres.map((n) => n.offsetWidth), vw, vh)
     let hueco = `M0 0H${vw}V${vh}H0Z`
     puestas.forEach(({ c: z }, i) => {
+      const seVe = z.height > 16 && z.top < vh
+      botones[i].style.visibility = seVe ? '' : 'hidden'
+      nombres[i].toggleAttribute('data-sin-sitio', !seVe || !lugares[i])
+      if (!seVe) return
       const r = Math.min(14, z.height / 2, z.width / 2)
       hueco += `M${z.left + r} ${z.top}h${z.width - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${z.height - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - z.width}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - z.height}a${r} ${r} 0 0 1 ${r} ${-r}z`
       Object.assign(botones[i].style, { left: `${z.left}px`, top: `${z.top}px`, width: `${z.width}px`, height: `${z.height}px`, borderRadius: `${r}px` })
       const l = lugares[i]
-      nombres[i].hidden = false
-      nombres[i].toggleAttribute('data-sin-sitio', !l)
       if (l) Object.assign(nombres[i].style, { left: `${l.left}px`, top: `${l.top}px` })
     })
     velo.setAttribute('d', hueco)

@@ -12,16 +12,16 @@ import { montarEscena, type EscenaMontada } from '../../motion/ayuda/escenas'
 import { ANGOSTO, enPaso, ubicarFicha } from '../geometria'
 import { recorridosPara } from '../logica'
 import { cargarAyuda } from './cargar'
-import { caja, esc, icono, reducido } from './dom'
+import { caja, esc, icono, reducido, traer } from './dom'
 
 /** Lo justo para no abrir fichas al cruzar la página con el cursor. */
 const ABRIR_MS = 130
 const CERRAR_MS = 200
 
-type Gesto = { el: HTMLElement; tipo: string; puntero: string }
+export type Gesto = { el: HTMLElement; tipo: string; puntero: string }
 type Abierta = { el: HTMLElement; ficha: HTMLElement; fija: boolean; escena: EscenaMontada | null; resaltada: Element | null }
 
-export async function montarPistas(c: ContextoAyuda, primero: Gesto): Promise<void> {
+export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | null): Promise<void> {
   const ayuda = await cargarAyuda(c.superficie)
   const conRecorrido = c.soloPistas ? new Set<string>() : new Set(recorridosPara(ayuda.recorridos, c).map((r) => r.id))
   let abierta: Abierta | null = null
@@ -96,6 +96,8 @@ export async function montarPistas(c: ContextoAyuda, primero: Gesto): Promise<vo
     el.setAttribute('aria-controls', 'ay-ficha')
     abierta = { el, ficha, fija, escena, resaltada }
     colocar()
+    // La hoja ocupa la parte de abajo: si el término quedó debajo, sube.
+    if (ficha.dataset.modo === 'hoja') traer(el)
     if (!reducido() && !vecina) {
       const desde = ficha.dataset.modo === 'hoja' ? 'translateY(18px)' : `translateY(${ficha.dataset.lado === 'arriba' ? 5 : -5}px) scale(.97)`
       ficha.animate([{ opacity: 0, transform: desde }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' })
@@ -193,8 +195,8 @@ export async function montarPistas(c: ContextoAyuda, primero: Gesto): Promise<vo
   window.addEventListener('resize', colocar)
 
   // El gesto que trajo este archivo ya pasó: se repite aquí.
-  if (primero.tipo === 'click') abrir(primero.el, true)
-  else if (primero.tipo === 'focusin' ? primero.el.matches(':focus-visible') : primero.puntero === 'mouse' && primero.el.matches(':hover')) {
-    abrir(primero.el, false)
-  }
+  const g = ultimoGesto()
+  if (!g) return
+  if (g.tipo === 'click') abrir(g.el, true)
+  else if (g.tipo === 'focusin' ? g.el.matches(':focus-visible') : g.puntero === 'mouse' && g.el.matches(':hover')) abrir(g.el, false)
 }

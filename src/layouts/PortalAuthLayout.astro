@@ -12,6 +12,8 @@
 //     pantallas a la que alguien llega sin haber pulsado antes un enlace mío.
 import '../styles/global.css'
 import AmbientBlobs from '../components/AmbientBlobs.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import { CONTEXTO_ACCESO } from '../lib/portal/ayuda'
 
 interface Props {
   title: string
@@ -92,6 +94,7 @@ const split = Astro.slots.has('aside')
         <a href="/" class="hover:text-cyan transition-colors">codebymike.net</a>
       </p>
     </footer>
+    <AyudaRaiz contexto={CONTEXTO_ACCESO} />
 
     <style>
       /* Entrada escalonada y muy corta: es una puerta, no una presentación.

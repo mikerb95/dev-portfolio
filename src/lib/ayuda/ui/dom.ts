@@ -1,8 +1,11 @@
 // Piezas de DOM que comparten el recorrido, las pistas, el mapa y el centro.
 // Solo navegador.
 
-import '../../../styles/ayuda.css'
+import css from '../../../styles/ayuda.css?inline'
 import type { Caja } from '../geometria'
+import { ponerEstilos } from './estilos'
+
+ponerEstilos(css)
 
 export const reducido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -80,7 +83,7 @@ export function caja(el: Element, margen = 0): Caja {
 }
 
 /** Alto de lo que quede fijo arriba (la cabecera), para no llevar nada debajo de ella. */
-const cabecera = () => document.querySelector('header')?.getBoundingClientRect().height ?? 0
+export const cabecera = () => document.querySelector('header')?.getBoundingClientRect().height ?? 0
 
 /**
  * Trae `el` a la vista. En celular va arriba, porque la mitad de abajo es de la

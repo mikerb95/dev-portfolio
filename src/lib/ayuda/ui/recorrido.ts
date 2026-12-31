@@ -7,10 +7,11 @@
 import type { ContextoAyuda, Paso, Recorrido } from '../../../data/ayuda/tipos'
 import { montarEscena, type EscenaMontada } from '../../motion/ayuda/escenas'
 import { empezar, irAPaso, pausar, terminar } from '../estado'
-import { conector, ubicarGlobo, type Caja } from '../geometria'
+import { ANGOSTO, conector, ubicarGlobo, type Caja } from '../geometria'
 import {
   casaRuta,
   enLugar,
+  CITA_BOTON,
   etiquetaBoton,
   pasoInicial,
   queFalta,
@@ -50,14 +51,14 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     <svg class="ay-trazo" aria-hidden="true"><path class="ay-trazo-base"/><path class="ay-trazo-luz" pathLength="1"/><circle class="ay-trazo-onda" r="4"/><circle class="ay-trazo-punta" r="4"/></svg>
     <span class="ay-mano" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z"/></svg></span>
     <section class="ay-globo" role="dialog" aria-modal="false" aria-labelledby="ay-paso" aria-describedby="ay-texto">
-      <header class="ay-globo-cab"><span class="ay-globo-nombre"></span><button type="button" class="ay-x" data-salir aria-label="Salir del recorrido">${icono.cerrar}</button></header>
+      <div class="ay-globo-cab"><span class="ay-globo-nombre"></span><button type="button" class="ay-x" data-salir aria-label="Salir del recorrido">${icono.cerrar}</button></div>
       <div class="ay-tramos" aria-hidden="true"></div>
       <div class="ay-cuerpo"></div>
-      <footer class="ay-globo-pie">
+      <div class="ay-globo-pie">
         <button type="button" class="ay-btn ay-btn-suave" data-atras>Atrás</button>
         <span class="ay-cuenta"></span>
         <button type="button" class="ay-btn ay-btn-fuerte" data-sig>Siguiente</button>
-      </footer>
+      </div>
       <div class="ay-solo-voz" role="status" aria-live="polite"></div>
     </section>`
 
@@ -117,9 +118,9 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     q<HTMLElement>('.ay-cuenta').textContent = `${pos + 1} de ${cuentan.length}`
     cuerpo.innerHTML = `
       <div class="ay-escena"></div>
-      <h2 id="ay-paso" class="ay-paso">${esc(paso.titulo)}</h2>
-      <p id="ay-texto" class="ay-texto">${marcarBoton(paso.texto)}</p>
-      <div class="ay-falta" hidden></div>`
+      <div class="ay-dicho"><h2 id="ay-paso" class="ay-paso">${esc(paso.titulo)}</h2>
+        <p id="ay-texto" class="ay-texto">${marcarBoton(paso.texto)}</p>
+        <div class="ay-falta" hidden></div></div>`
     btnAtras.disabled = pos === 0
     btnSig.textContent = ultimo ? 'Terminar' : 'Siguiente'
     btnSig.dataset.fin = ultimo ? 'si' : ''
@@ -164,8 +165,8 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     }
   }
 
-  /** El botón entre «» se lee como botón, no como una cita. */
-  const marcarBoton = (t: string) => esc(t).replace(/«([^»]+)»/g, '<b class="ay-tecla">$1</b>')
+  /** El botón que se pide tocar se lee como botón, no como una cita. */
+  const marcarBoton = (t: string) => esc(t).replace(CITA_BOTON, '$1<b class="ay-tecla">$2</b>')
 
   function decirFalta(clave: string, html: string) {
     if (!m || m.falta === clave) return
@@ -237,6 +238,11 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
       m!.objetivo = objetivo
     }
     btnSig.textContent = m!.fin ? 'Entendido' : btnSig.dataset.fin ? 'Terminar' : 'Siguiente'
+    // Con un «Llévame» a la vista, ese es el botón: dos rellenos competirían y el
+    // de siempre invita a pasar de largo un paso que no se ha visto.
+    const hayLlevame = !!cuerpo.querySelector('.ay-falta:not([hidden]) [data-llevar]')
+    btnSig.classList.toggle('ay-btn-fuerte', !hayLlevame)
+    btnSig.classList.toggle('ay-btn-suave', hayLlevame)
 
     if (objetivo && !m!.traido) {
       m!.traido = true
@@ -268,14 +274,26 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
       }
       if (c.height < 8 || c.width < 8) c = null
     }
-    const alto = globo.offsetHeight
-    const g = ubicarGlobo(c, alto, vw, vh)
+    // La forma normal es una columna. Si así taparía lo que señala, se acuesta:
+    // la escena a un lado y el texto al otro ocupan la mitad de alto.
+    const medir = (forma: 'alto' | 'ancho', ancho: number) => {
+      globo.dataset.forma = forma
+      if (vw >= ANGOSTO) globo.style.width = `${ancho}px`
+      return ubicarGlobo(c, globo.offsetHeight, vw, vh, ancho, ventana)
+    }
+    const v = objetivo?.closest('dialog')
+    const ventana = v ? caja(v.firstElementChild ?? v) : null
+    let g = medir('alto', 364)
+    if (g.lado === 'suelto' && c && vw >= 760) {
+      const acostado = medir('ancho', 620)
+      g = acostado.lado === 'suelto' ? medir('alto', 364) : acostado
+    }
+    const alto = g.height
+    capa.classList.toggle('viaja', performance.now() < viajeHasta)
     const nueva = [c?.left, c?.top, c?.width, c?.height, g.left, g.top, g.width, alto, vw, vh].map((v) => Math.round(v ?? -1)).join()
     if (nueva === geo) return
     geo = nueva
 
-    const viaja = performance.now() < viajeHasta
-    capa.classList.toggle('viaja', viaja)
     globo.dataset.modo = g.modo
     globo.style.width = `${g.width}px`
     globo.style.transform = `translate(${Math.round(g.left)}px, ${Math.round(g.top)}px)`
@@ -383,7 +401,13 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     const ro = new ResizeObserver(pedir)
     ro.observe(document.body)
     ro.observe(globo)
-    vigia.push(() => ro.disconnect(), alCambiarDialogo(pedir))
+    // Al abrirse una ventana la guía entra en ella ya mismo, sin esperar al
+    // siguiente fotograma: mientras está afuera es inerte y no recibe ni el foco.
+    const alAbrirse = () => {
+      if (encima(capa)) geo = ''
+      pedir()
+    }
+    vigia.push(() => ro.disconnect(), alCambiarDialogo(alAbrirse))
 
     // Lo que la persona hace en la página, sin interferir con ello.
     oir(document, 'click', alActuar('clic'), { capture: true })
@@ -432,8 +456,8 @@ function crear(alm: Almacen, recorridos: Recorrido[]): Motor {
     el.setAttribute('role', 'status')
     el.innerHTML = `
       <span class="ay-cierre-anillo" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="base" cx="24" cy="24" r="20"/><circle class="arco" cx="24" cy="24" r="20" pathLength="1" style="--hasta:${n / recorridos.length}"/><path pathLength="1" d="M15.5 24.8l6 6L33 18.5"/></svg></span>
-      <div class="ay-cierre-texto"><b>Listo: ${esc(r.titulo.charAt(0).toLowerCase() + r.titulo.slice(1))}</b>
-        <span>${sig ? `Puedes seguir con «${esc(sig.titulo)}» o volver cuando quieras.` : 'Ya hiciste todos. Los puedes repetir desde «Ayuda».'}</span></div>
+      <div class="ay-cierre-texto"><b>Terminaste «${esc(r.titulo)}»</b>
+        <span>${sig ? `Sigue «${esc(sig.titulo)}», o vuelve cuando quieras.` : 'Ya hiciste todos. Los puedes repetir desde «Ayuda».'}</span></div>
       <button type="button" class="ay-x" data-cerrar aria-label="Cerrar">${icono.cerrar}</button>
       ${sig ? `<button type="button" class="ay-btn ay-btn-fuerte" data-seguir="${esc(sig.id)}">Seguir</button>` : ''}`
     el.addEventListener('click', (e) => {
