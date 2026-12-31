@@ -4,10 +4,14 @@
 
 import type { Locale } from '../../i18n/config'
 
-export type Superficie = 'portal' | 'lab'
+export type Superficie = 'portal' | 'lab' | 'cliente' | 'admin' | 'publico' | 'ep'
 
-/** `visitante` es quien entra a una página pública: no hay cuenta ni permisos. */
-export type RolAyuda = 'owner' | 'member' | 'billing' | 'visitante'
+/**
+ * `visitante` es quien entra a una página pública: no hay cuenta ni permisos. En
+ * el panel, `admin` es la sesión real, `pin` quien entró solo a Cotiza y `demo`
+ * quien lo recorre con datos ficticios.
+ */
+export type RolAyuda = 'owner' | 'member' | 'billing' | 'visitante' | 'admin' | 'pin' | 'demo'
 
 /** Quién mira la pantalla y qué puede hacer en ella. Lo arma el servidor. */
 export type ContextoAyuda = {
@@ -40,10 +44,19 @@ export type Escena =
   | 'escanear'
   | 'esperar'
   | 'reconocer'
+  | 'copiar'
+  | 'compartir'
+  | 'cifrar'
+  | 'sellar'
+  | 'sumar'
+  | 'vigilar'
+  | 'bloquear'
+  | 'proyectar'
 
 export type Explicador =
   | 'roles'
   | 'viaje-pago'
+  | 'viaje-cobro'
   | 'versiones'
   | 'multitud'
   | 'trazo-canvas'
@@ -52,6 +65,14 @@ export type Explicador =
   | 'cookies-huella'
   | 'mutante'
   | 'repetido'
+  | 'cono'
+  | 'cupos'
+  | 'retencion'
+  | 'margen'
+  | 'presupuesto'
+  | 'percentil'
+  | 'vitals'
+  | 'latido'
 
 /** Qué cuenta como "ya lo hizo", además de llegar al lugar del paso siguiente. */
 export type Avance = {
@@ -76,7 +97,7 @@ export type Paso = {
   pagina: string
   /** Desde dónde se llega a una página con `[id]`: «Llévame» no puede adivinar el id. */
   desde?: string
-  /** Id del panel (dialog, capa o formulario) que tiene que estar abierto. */
+  /** Id del panel (dialog, capa, pestaña o formulario) que tiene que estar abierto. */
   panel?: string
   /** Botón que abre ese panel, o enlace que lleva a esa página. */
   abrir?: string
@@ -165,6 +186,11 @@ export type AyudaSuperficie = {
   zonas: readonly Zona[]
   /** Título de los recorridos que no pasan por esta pantalla. */
   resto: string
+  /**
+   * Ventanas hechas con un `<div>` y no con `<dialog>`: su id y el botón que las
+   * cierra. Tapan la página igual, pero el navegador no avisa que se abrieron.
+   */
+  capas?: Readonly<Record<string, string>>
   /** A quién acudir cuando la ayuda no alcanza. */
   contacto: (rol: RolAyuda) => { texto: string; href: string }
 }

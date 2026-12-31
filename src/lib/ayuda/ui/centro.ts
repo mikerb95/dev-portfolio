@@ -4,12 +4,11 @@
 // Solo navegador.
 
 import type { ContextoAyuda, Pista, Recorrido } from '../../../data/ayuda/tipos'
-import { localizedHref } from '../../../i18n/routing'
 import { coincide, recorridosDeAqui, recorridosPara, sugerido, zonasDe } from '../logica'
 import { textosAyuda } from '../textos'
 import { almacen } from './almacen'
 import { cargarAyuda } from './cargar'
-import { esc, icono, pantalla, rutaAqui, visible } from './dom'
+import { destino, esc, icono, pantalla, rutaAqui, visible } from './dom'
 import { abrirMapa } from './mapa'
 import { motorRecorridos } from './recorrido'
 
@@ -65,7 +64,7 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
       </div>
       <div data-vista="busqueda" hidden></div>
     </div>
-    <footer class="ay-centro-pie"><span>${T.noEstaLoQueBuscas}</span><a href="${esc(localizedHref(contacto.href, c.idioma))}">${esc(contacto.texto)}${icono.ir}</a></footer>
+    <footer class="ay-centro-pie"><span>${T.noEstaLoQueBuscas}</span><a href="${esc(destino(contacto.href, c.idioma))}">${esc(contacto.texto)}${icono.ir}</a></footer>
     <div class="ay-solo-voz" role="status" aria-live="polite"></div>`
   document.body.append(d)
   if (sig) d.querySelector(`[data-recorrido="${CSS.escape(sig.id)}"].ay-fila`)?.setAttribute('data-sugerido', '')

@@ -1,0 +1,74 @@
+/* Explicadores de propuestas, acuerdos y cuentas. Se descargan con ellos. */
+
+/* ── El cono ── */
+.ax-cono svg { display: block; width: 100%; height: auto; overflow: visible; font: 500 11.5px/1 var(--font-sans); }
+.ax-cono text { fill: var(--color-ink-100); }
+.co-suelo { fill: none; stroke: rgb(var(--rgb-luz) / .12); stroke-dasharray: 2 5; }
+.co-area { fill: rgb(var(--rgb-cian) / .13); }
+.co-borde { fill: none; stroke: rgb(var(--rgb-cian-linea) / .7); stroke-width: 1.8; stroke-linejoin: round; }
+.co-regla path { stroke: var(--color-lime); stroke-width: 3; stroke-linecap: round; }
+.co-regla circle { fill: var(--color-lime); }
+.ax-cono .co-pct { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; fill: var(--color-ink-50); }
+.co-pregunta { margin-top: 9px; }
+.co-pregunta > b { display: block; font-size: 12px; font-weight: 550; line-height: 1.35; color: var(--color-ink-100); }
+.ax-cono .ax-dice { min-height: 1.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── Los cupos ── */
+.ax-cupos { display: grid; gap: 7px; }
+.cu-incluido, .cu-aparte { padding: 9px 11px 10px; border: 1px solid rgb(var(--rgb-luz) / .12); border-radius: 12px; }
+.cu-incluido { display: grid; gap: 8px; }
+.ax-cupos small { font-size: 11.5px; color: var(--color-ink-200); }
+.cu-fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; font-size: 12.5px; line-height: 1.25; color: var(--color-ink-50); }
+.cu-huecos, .cu-extras { display: flex; gap: 6px; }
+.cu-huecos i { width: 24px; height: 24px; border: 1.5px dashed rgb(var(--rgb-luz) / .28); border-radius: 8px; transition: border-color .3s, background .3s; }
+.cu-huecos i[data-lleno] { border: 0; background: var(--color-cyan); }
+.cu-huecos i[data-lleno="ronda"] { background: var(--color-violet); }
+.cu-fila button { height: 28px; padding: 0 11px; border: 1px solid rgb(var(--rgb-luz) / .16); border-radius: 99px; background: rgb(var(--rgb-luz) / .04); font: 550 11.5px/1 var(--font-sans); color: var(--color-ink-50); cursor: pointer; transition: background .2s, border-color .2s; }
+.cu-fila button:hover { border-color: rgb(var(--rgb-cian-linea) / .6); background: rgb(var(--rgb-cian) / .1); }
+.cu-fila button:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+.cu-aparte { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 45px; border-style: dashed; transition: border-color .3s, background .3s; }
+[data-aparte] .cu-aparte { border-color: rgb(var(--rgb-ember-linea) / .7); background: rgb(var(--rgb-ember) / .08); }
+.cu-extra { width: 24px; height: 24px; border-radius: 8px; background: var(--color-ember); }
+.ax-cupos .ax-dice { margin-top: 1px !important; }
+
+/* ── De bruto a neto ── */
+.rt-barra { display: flex; gap: 3px; height: 30px; margin-bottom: 9px; }
+.rt-barra i { flex: 0 1 0; min-width: 0; border-radius: 7px; opacity: .55; transition: flex-grow .7s cubic-bezier(.3, .9, .2, 1), opacity .25s, transform .35s; }
+.rt-barra i[data-hay] { min-width: 7px; }
+.rt-barra [data-p="neto"] { background: var(--color-lime); }
+.rt-barra :is([data-p="honorarios"], [data-p="servicios"]) { background: var(--color-ember); }
+.rt-barra [data-p="reteica"] { background: var(--color-ambar); }
+.rt-barra i[data-mira] { opacity: 1; }
+.rt-cuentas { display: grid; gap: 1px; margin: 0 -7px; padding: 0; list-style: none; }
+.rt-cuentas li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 7px; border-radius: 7px; font-size: 12.5px; line-height: 1.35; color: var(--color-ink-100); cursor: default; transition: background .2s; }
+.rt-cuentas b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink-50); }
+.rt-cuentas li:is([data-mira], :hover) { background: rgb(var(--rgb-luz) / .06); }
+.rt-cuentas li:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: -2px; }
+.rt-cuentas li:last-child { color: var(--color-ink-50); }
+.rt-cuentas li:last-child b { color: var(--color-lime); }
+
+/* ── El margen ── */
+.mg-banco { display: grid; grid-template-columns: 1fr 66px; gap: 14px; }
+.mg-banco ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.mg-banco li { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 6px 9px; border-radius: 9px; background: rgb(var(--rgb-luz) / .04); font-size: 12px; line-height: 1.35; cursor: default; transition: background .25s; }
+.mg-banco li b { font-weight: 600; color: var(--color-ink-50); }
+.mg-banco li span { grid-column: 1; color: var(--color-ink-100); }
+.mg-banco li em { grid-column: 2; grid-row: 1 / 3; align-self: center; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ember); opacity: 0; transform: translateX(-8px); transition: opacity .35s, transform .45s; }
+.mg-banco li[data-listo] em { opacity: 1; transform: none; }
+.mg-banco li[data-mira] { background: rgb(var(--rgb-ember) / .13); }
+.mg-banco li:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 1px; }
+.mg-columna { display: flex; flex-direction: column; gap: 2px; min-height: 128px; }
+.mg-columna i { display: grid; place-items: center; border-radius: 6px; font-style: normal; }
+.mg-queda { flex: 1; background: var(--background-color-lime); }
+.mg-queda b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sobre-acento); opacity: 0; transition: opacity .4s; }
+[data-fin] .mg-queda b { opacity: 1; }
+.mg-columna i[data-i] { flex: 0 0 0; background: var(--color-ember); opacity: .75; transition: flex-basis .6s cubic-bezier(.3, .9, .2, 1), opacity .25s; }
+.mg-columna i[data-listo] { flex-basis: var(--alto); }
+.mg-columna i[data-mira] { opacity: 1; }
+
+@media (max-width: 639px) {
+  .ay-globo :is(.co-pregunta, .rt-cuentas li:not(:first-child, :last-child)) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.ax-cono, .ax-cupos, .ax-retencion, .ax-margen) * { animation: none !important; transition: none !important; }
+}

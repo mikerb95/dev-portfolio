@@ -8,8 +8,11 @@
 
 import type { ContextoAyuda, Pantalla, Paso, Recorrido, RolAyuda, Zona } from '../../data/ayuda/tipos'
 
-/** Dónde está la persona: la ruta y el panel que tenga abierto encima. */
-export type Lugar = { pagina: string; panel: string | null }
+/**
+ * Dónde está la persona: la ruta, el panel que tenga abierto encima y los que
+ * están abiertos sin tapar nada (una pestaña, un formulario en la misma página).
+ */
+export type Lugar = { pagina: string; panel: string | null; sueltos?: readonly string[] }
 
 /** `/portal/facturas/[id]` casa con `/portal/facturas/2`, no con `/portal/facturas`. */
 export function casaRuta(patron: string, ruta: string): boolean {
@@ -20,8 +23,12 @@ export function casaRuta(patron: string, ruta: string): boolean {
   return p.length === r.length && p.every((s, i) => (s.startsWith('[') ? r[i] !== '' : s === r[i]))
 }
 
+/** Un panel suelto cuenta como abierto solo si nada lo está tapando. */
+const panelPuesto = (panel: string | null, l: Lugar): boolean =>
+  panel === l.panel || (l.panel === null && panel !== null && !!l.sueltos?.includes(panel))
+
 export const enLugar = (paso: Paso, l: Lugar): boolean =>
-  casaRuta(paso.pagina, l.pagina) && (paso.panel ?? null) === l.panel
+  casaRuta(paso.pagina, l.pagina) && panelPuesto(paso.panel ?? null, l)
 
 const clave = (p: Paso) => `${p.pagina}|${p.panel ?? ''}`
 
@@ -66,7 +73,7 @@ export function queFalta(paso: Paso, l: Lugar): Falta | null {
   }
   const panel = paso.panel ?? null
   if (l.panel && l.panel !== panel) return { que: 'cerrar' }
-  if (panel && l.panel !== panel) return { que: 'abrir' }
+  if (!panelPuesto(panel, l)) return { que: 'abrir' }
   return null
 }
 

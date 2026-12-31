@@ -1,14 +1,6 @@
 /* Explicadores del laboratorio. Se descargan con ellos, no con las fichas. */
 
-.ax-origen { margin: 0 0 8px !important; font-size: 11.5px !important; line-height: 1.35 !important; color: var(--color-ink-200) !important; }
-.ax-dice { margin: 8px 0 0 !important; min-height: 2.8em; font-size: 12.5px !important; line-height: 1.4 !important; color: var(--color-ink-50) !important; }
-.ax-fichitas { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.ax-fichitas button {
-  display: inline-flex; align-items: center; gap: 6px; height: 25px; padding: 0 9px; border: 1px solid rgb(var(--rgb-luz) / .13); border-radius: 99px;
-  background: rgb(var(--rgb-luz) / .03); font: 500 11.5px/1 var(--font-sans); color: var(--color-ink-100); cursor: pointer; transition: background .25s, border-color .25s, color .25s;
-}
-.ax-fichitas button[aria-pressed="true"] { border-color: rgb(var(--rgb-cian-linea) / .6); background: rgb(var(--rgb-cian) / .13); color: var(--color-ink-50); }
-:is(.ax-fichitas button, .mu-casos button, .re-pagar):focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+:is(.mu-casos button, .re-pagar):focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
 
 /* ── Multitud ── */
 .ax-multitud canvas { display: block; width: 100%; aspect-ratio: 2.15; }
@@ -129,7 +121,6 @@
 
 /* En el recorrido el globo ya trae su propio texto: aquí sobra lo de menos. */
 @media (max-width: 639px) {
-  .ay-globo :is(.ax-origen, .ax-fichitas) { display: none; }
   .ay-globo .ax-multitud canvas { aspect-ratio: 3; }
 }
 

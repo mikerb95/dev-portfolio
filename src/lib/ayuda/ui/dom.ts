@@ -4,7 +4,8 @@
 import type { Pantalla } from '../../../data/ayuda/tipos'
 import css from '../../../styles/ayuda.css?inline'
 // De `routing` y no del índice de i18n: el índice trae los dos diccionarios.
-import { delocalizePath } from '../../../i18n/routing'
+import { delocalizePath, localizedHref } from '../../../i18n/routing'
+import type { Locale } from '../../../i18n/config'
 import { desplazador } from '../../motion/desplazador'
 import type { Caja } from '../geometria'
 import { ponerEstilos } from './estilos'
@@ -77,6 +78,9 @@ export function alCambiarDialogo(fn: () => void): () => void {
   return () => mo.disconnect()
 }
 
+/** Dirección de un enlace de la ayuda: las de afuera se dejan como están. */
+export const destino = (href: string, idioma: Locale) => (/^https?:/.test(href) ? href : localizedHref(href, idioma))
+
 /** El primer elemento del selector que se ve de verdad. */
 export function visible(selector: string | undefined): HTMLElement | null {
   if (!selector) return null
@@ -92,8 +96,8 @@ export function caja(el: Element, margen = 0): Caja {
   return { left: r.left - margen, top: r.top - margen, width: r.width + margen * 2, height: r.height + margen * 2 }
 }
 
-/** La barra del sitio es el primer `header`; los demás son títulos de sección. */
-const barra = () => document.querySelector('header')
+/** La barra del sitio es el primer `header`, salvo que la página marque otra. */
+const barra = () => document.querySelector('[data-ayuda-barra]') ?? document.querySelector('header')
 export const enCabecera = (el: Element) => !!barra()?.contains(el)
 
 /** Hasta dónde llega lo que queda fijo arriba, para no llevar nada debajo de eso. */

@@ -42,6 +42,30 @@ describe('qué paso toca', () => {
   })
 })
 
+describe('pestañas y formularios en la misma página', () => {
+  const p = paso({ panel: 'form-new' })
+  const con = (panel: string | null, ...sueltos: string[]) => ({ pagina: '/a', panel, sueltos })
+
+  it('cuentan como abiertos si están a la vista', () => {
+    expect(queFalta(p, con(null))).toEqual({ que: 'abrir' })
+    expect(queFalta(p, con(null, 'form-new'))).toBeNull()
+  })
+
+  it('una ventana encima los tapa', () => {
+    expect(queFalta(p, con('dlg', 'form-new'))).toEqual({ que: 'cerrar' })
+  })
+
+  it('un paso sin panel sirve aunque haya un formulario abierto', () => {
+    expect(queFalta(paso({}), con(null, 'form-new'))).toBeNull()
+  })
+
+  it('abrirlo hace avanzar el recorrido', () => {
+    const r = recorrido([{ objetivo: '#btn' }, { panel: 'form-new' }])
+    expect(resolverPaso(r, 0, con(null))).toBe(0)
+    expect(pasoInicial(r, con(null))).toBe(0)
+  })
+})
+
 describe('qué falta para llegar', () => {
   it('va en orden: página, cerrar lo que estorba, abrir', () => {
     const p = paso({ panel: 'dlg' })

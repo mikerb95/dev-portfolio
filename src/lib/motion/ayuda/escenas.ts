@@ -13,7 +13,9 @@ import css from '../../../styles/ayuda-escenas.css?inline'
 import type { Escena, Explicador } from '../../../data/ayuda/tipos'
 import type { Locale } from '../../../i18n/config'
 import { ponerEstilos } from '../../ayuda/ui/estilos'
-import type { ExplicadorLab } from './lab'
+import type { EXPLICADORES_DINERO } from './dinero'
+import type { EXPLICADORES_LAB } from './lab'
+import type { EXPLICADORES_SISTEMA } from './sistema'
 import { montarRoles } from './roles'
 import { dibujarVersiones } from './versiones'
 import { dibujarViajePago } from './viaje-pago'
@@ -198,6 +200,80 @@ const DIBUJOS: Record<Escena, (d: DatosEscena) => string> = {
     ${Array.from({ length: 10 }, (_, i) => `<circle class="ae-punto" style="--i:${i}" cx="${50 + i * 17}" cy="54" r="4"/>`).join('')}
     ${[0, 1, 2].map((i) => `<rect class="ae-riel" x="${30 + i * 68}" y="86" width="62" height="6" rx="3"/><rect class="ae-fuerza u${i}" x="${30 + i * 68}" y="86" width="62" height="6" rx="3"/>`).join('')}
     <g class="ae-candado"><path class="arco" d="M254 56V47a11 11 0 0 1 22 0v9"/><rect x="247" y="55" width="36" height="29" rx="8"/><path class="ojo" d="M265 66v7"/></g>`,
+
+  // El enlace se copia: una segunda hoja sale de la primera.
+  copiar: ({ etiqueta, idioma }) => {
+    const t = corto(etiqueta ?? (idioma === 'en' ? 'Copy' : 'Copiar'), 18)
+    const w = Math.round(26 + t.length * 6.4)
+    return `
+    <g class="ae-copia"><rect class="ae-caja" x="30" y="26" width="260" height="38" rx="11"/>${linea(46, 42.5, 96, 0, 'fija')}${linea(150, 42.5, 58, 0, 'fija')}</g>
+    <rect class="ae-campo fijo" x="22" y="18" width="260" height="38" rx="11"/>
+    <path class="ae-eslabon" d="M41 37h9m-12.5 4.6a4.6 4.6 0 0 1 0-9.2h4m8 0h4a4.6 4.6 0 0 1 0 9.2h-4"/>
+    ${linea(66, 34.5, 92, 0, 'fuerte')}${linea(164, 34.5, 60, 0, 'fija')}
+    <g class="ae-boton"><rect x="${160 - w / 2}" y="82" width="${w}" height="32" rx="16"/><text x="160" y="102.4" text-anchor="middle">${esc(t)}</text></g>
+    ${cursor(160 + w * 0.2, 101)}`
+  },
+
+  // El enlace sale del computador y llega como mensaje al celular de otra persona.
+  compartir: () => `
+    <rect class="ae-caja" x="22" y="24" width="112" height="78" rx="10"/><path class="ae-regla" d="M22 40h112"/><circle class="ae-luzca" cx="32" cy="32" r="2.4"/><circle class="ae-luzca" cx="40" cy="32" r="2.4"/>
+    ${linea(36, 54, 58, 0, 'fuerte')}${linea(36, 66, 80, 1, 'fija')}${linea(36, 78, 66, 2, 'fija')}
+    <path class="ae-vuelo" d="M140 56C166 34 186 34 208 50"/><path class="ae-vuelo-luz" pathLength="1" d="M140 56C166 34 186 34 208 50"/>
+    <g class="ae-tel"><rect class="cuerpo" x="212" y="6" width="74" height="120" rx="13"/><path class="ae-regla" d="M240 14h18"/></g>
+    <g class="ae-burbuja b0"><path d="M222 32a6 6 0 0 1 6-6h34a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-34l-6 5z"/>${linea(230, 34, 28, 0, 'fija')}</g>
+    <g class="ae-burbuja b1"><path d="M276 64a6 6 0 0 0-6-6h-38a6 6 0 0 0-6 6v24a6 6 0 0 0 6 6h38l6 5z"/><rect class="ae-acento" x="232" y="64" width="38" height="12" rx="3"/>${linea(232, 82, 30, 0, 'fuerte')}</g>
+    <path class="ae-visto" pathLength="1" d="M258 107l3.4 3.4 6-7M264.6 110.4l6-7"/>`,
+
+  // Lo escrito se vuelve ilegible antes de guardarse.
+  cifrar: () => `
+    <rect class="ae-campo fijo" x="28" y="40" width="190" height="44" rx="12"/>
+    <text class="ae-clave-clara" x="44" y="67">mi-clave-secreta</text>
+    ${Array.from({ length: 12 }, (_, i) => `<rect class="ae-cifra" style="--i:${i}" x="${44 + i * 13.4}" y="${54 + (i % 3) * 2}" width="9" height="${15 - (i % 3) * 4}" rx="2.4"/>`).join('')}
+    <path class="ae-hilo" pathLength="1" d="M222 62h22"/>
+    <g class="ae-candado"><path class="arco" d="M256 56V47a11 11 0 0 1 22 0v9"/><rect x="249" y="55" width="36" height="29" rx="8"/><path class="ojo" d="M267 66v7"/></g>`,
+
+  // Una versión que ya no cambia: el sello cae y las líneas quedan fijas.
+  sellar: () => `
+    <rect class="ae-caja" x="86" y="8" width="148" height="116" rx="12"/>
+    ${linea(104, 26, 66, 0, 'fuerte')}${[0, 1, 2, 3].map((i) => linea(104, 44 + i * 14, [112, 96, 104, 70][i], i, 'fija')).join('')}
+    <path class="ae-regla" d="M104 102h52"/>
+    <circle class="ae-choque" cx="206" cy="94" r="21"/>
+    <g class="ae-sello"><circle cx="206" cy="94" r="21"/><circle class="borde" cx="206" cy="94" r="15.5"/><path pathLength="1" d="M199 94.5l5 5 9.4-10.4"/></g>`,
+
+  // Tres renglones con su valor y el total que se arma con ellos.
+  sumar: () => `
+    <rect class="ae-caja" x="64" y="6" width="192" height="120" rx="12"/>
+    ${[0, 1, 2].map((i) => `<g class="ae-renglon" style="--i:${i}">${linea(82, 22 + i * 19, [84, 62, 74][i], i, 'fija')}<rect class="ae-valor" x="${238 - [36, 28, 42][i]}" y="${20.5 + i * 19}" width="${[36, 28, 42][i]}" height="8" rx="3"/></g>`).join('')}
+    <path class="ae-regla" d="M82 84h156"/>
+    ${linea(82, 100, 40, 0, 'fuerte')}
+    <g class="ae-total">${[0, 1, 2].map((i) => `<rect style="--i:${i}" x="${[180, 200, 214][i]}" y="95" width="${[21, 15, 24][i]}" height="14" rx="${i === 1 ? 0 : 3}"/>`).join('')}</g>
+    ${hecho(256, 102, 10)}`,
+
+  // El pulso de un sitio: varias revisiones bien, una mal, y el aviso.
+  vigilar: () => `
+    <path class="ae-regla" d="M22 96h212"/>
+    <path class="ae-pulso-base" d="M22 70h26l7-20 9 36 8-24 5 8h28l7-20 9 36 8-24 5 8h64"/>
+    <path class="ae-pulso-luz" pathLength="1" d="M22 70h26l7-20 9 36 8-24 5 8h28l7-20 9 36 8-24 5 8h64"/>
+    ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle class="ae-revision${i === 6 ? ' mal' : ''}" style="--i:${i}" cx="${30 + i * 31}" cy="110" r="5"/>`).join('')}
+    <g class="ae-campana chica"><path d="M268 34c-9 0-15 7-15 16 0 12-5 16-8 19h46c-3-3-8-7-8-19 0-9-6-16-15-16z"/><path class="badajo" d="M263 75a5.4 5.4 0 0 0 10 0"/></g>
+    <g class="ae-numero"><circle cx="285" cy="37" r="9"/><text x="285" y="41" text-anchor="middle">!</text></g>`,
+
+  // Las visitas pasan; la que ataca choca con el escudo.
+  bloquear: () => `
+    <path class="ae-vuelo" d="M24 40H292M24 66H292M24 92H292"/>
+    <circle class="ae-visita" style="--i:0" cx="286" cy="40" r="6"/><circle class="ae-visita" style="--i:2" cx="286" cy="92" r="6"/>
+    <circle class="ae-ataque" cx="126" cy="66" r="7"/>
+    <circle class="ae-choque malo" cx="150" cy="66" r="15"/>
+    <g class="ae-escudo"><path d="M172 26l28 10v24c0 19-12 32-28 40-16-8-28-21-28-40V36z"/><path class="veto" d="M163 55l18 18m0-18l-18 18"/></g>`,
+
+  // El computador manda la imagen a la pantalla grande y el celular la mueve.
+  proyectar: () => `
+    <g class="ae-lona"><rect x="158" y="8" width="140" height="84" rx="7"/>${linea(174, 26, 62, 0, 'fuerte')}${linea(174, 40, 92, 1, 'fija')}${linea(174, 52, 76, 2, 'fija')}<rect class="ae-acento" x="174" y="68" width="34" height="9" rx="4.5"/></g>
+    <path class="ae-regla" d="M228 92v22M206 114h44"/>
+    <path class="ae-hilo" pathLength="1" d="M104 62C124 46 136 44 154 46"/>
+    <g class="ae-movil"><rect class="cuerpo" x="46" y="18" width="56" height="98" rx="11"/><path class="ae-regla" d="M66 25h16"/>
+      <rect class="ae-tecla-m" x="55" y="70" width="17" height="24" rx="6"/><rect class="ae-tecla-m sig" x="76" y="70" width="17" height="24" rx="6"/><path d="M65.4 78l-4 4 4 4M83 78l4 4-4 4"/>${linea(56, 40, 30, 0, 'fuerte')}${linea(56, 52, 22, 1)}</g>
+    <circle class="ae-onda" cx="85" cy="82" r="5"/>`,
 }
 
 /** El SVG de una escena, sin montarlo: es lo que se prueba. */
@@ -205,23 +281,26 @@ export const dibujar = (id: Escena, d: DatosEscena = {}): string =>
   `<svg class="ae ae-${id}" viewBox="0 0 320 132" aria-hidden="true" focusable="false">${DIBUJOS[id](d)}</svg>`
 
 type Montar = (host: HTMLElement, idioma: Locale) => void | (() => void)
+type ExplicadorLab = keyof typeof EXPLICADORES_LAB
+type ExplicadorDinero = keyof typeof EXPLICADORES_DINERO
+type ExplicadorSistema = keyof typeof EXPLICADORES_SISTEMA
 
 /**
- * Los del laboratorio van en su propia descarga: el portal nunca los usa. El
- * hueco reserva su alto con CSS mientras llegan, y si no llegan desaparece: el
- * texto de la ficha explica lo mismo.
+ * Los que se tocan van por familias, cada una en su descarga: el portal nunca usa
+ * los del laboratorio. El hueco reserva su alto con CSS mientras llegan, y si no
+ * llegan desaparece: el texto de la ficha explica lo mismo.
  */
-const delLab =
-  (id: ExplicadorLab): Montar =>
+const diferido =
+  (cual: string, cargar: () => Promise<Montar>): Montar =>
   (host, idioma) => {
     let limpiar: void | (() => void)
     let fin = false
-    host.dataset.espera = id
-    import('./lab')
-      .then((m) => {
+    host.dataset.espera = cual
+    cargar()
+      .then((montar) => {
         if (fin) return
         delete host.dataset.espera
-        limpiar = m.EXPLICADORES_LAB[id](host, idioma)
+        limpiar = montar(host, idioma)
       })
       .catch(() => host.remove())
     return () => {
@@ -229,10 +308,14 @@ const delLab =
       limpiar?.()
     }
   }
+const delLab = (id: ExplicadorLab) => diferido(id, () => import('./lab').then((m) => m.EXPLICADORES_LAB[id]))
+const deDinero = (id: ExplicadorDinero) => diferido(id, () => import('./dinero').then((m) => m.EXPLICADORES_DINERO[id]))
+const deSistema = (id: ExplicadorSistema) => diferido(id, () => import('./sistema').then((m) => m.EXPLICADORES_SISTEMA[id]))
 
 const EXPLICADORES: Record<Explicador, Montar> = {
   roles: montarRoles,
   'viaje-pago': (host) => void (host.innerHTML = dibujarViajePago()),
+  'viaje-cobro': (host) => void (host.innerHTML = dibujarViajePago('Este enlace', 'Cobro y valor')),
   versiones: (host) => void (host.innerHTML = dibujarVersiones()),
   multitud: delLab('multitud'),
   'trazo-canvas': delLab('trazo-canvas'),
@@ -241,6 +324,14 @@ const EXPLICADORES: Record<Explicador, Montar> = {
   'cookies-huella': delLab('cookies-huella'),
   mutante: delLab('mutante'),
   repetido: delLab('repetido'),
+  cono: deDinero('cono'),
+  cupos: deDinero('cupos'),
+  retencion: deDinero('retencion'),
+  margen: deDinero('margen'),
+  presupuesto: deSistema('presupuesto'),
+  percentil: deSistema('percentil'),
+  vitals: deSistema('vitals'),
+  latido: deSistema('latido'),
 }
 
 const esExplicador = (id: Escena | Explicador): id is Explicador => id in EXPLICADORES

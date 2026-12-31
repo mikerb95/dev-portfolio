@@ -33,22 +33,17 @@ const MIRAR_MS = 350
 /** Marca que se llegó a esta página con «Llévame»: falta abrir el panel del paso. */
 const LLEVAR = 'cbm-ayuda-llevar'
 
-const lugar = (): Lugar => ({
-  pagina: rutaAqui(),
-  panel: dialogoAbierto()?.id || null,
-})
-
 type Motor = { iniciar: (id: string, desde?: number) => void; pausarActivo: () => void }
 
 let motor: Promise<Motor> | null = null
 
 /** Un solo motor por página, creado la primera vez que hace falta. */
 export function motorRecorridos(c: ContextoAyuda): Promise<Motor> {
-  motor ??= cargarAyuda(c).then((a) => crear(c, almacen(c), recorridosPara(a.recorridos, c)))
+  motor ??= cargarAyuda(c).then((a) => crear(c, almacen(c), recorridosPara(a.recorridos, c), a.capas ?? {}))
   return motor
 }
 
-function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[]): Motor {
+function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[], capas: Readonly<Record<string, string>>): Motor {
   const T = textosAyuda(c.idioma)
   const capa = document.createElement('div')
   capa.className = 'ay-capa'
@@ -95,6 +90,22 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[]): Motor {
   let geo = ''
   let viajeHasta = 0
   let vigia: (() => void)[] = []
+
+  /** La ventana hecha con un `<div>` que está abierta. Un `<dialog>` va por encima. */
+  const capaAbierta = () => (dialogoAbierto() ? undefined : Object.keys(capas).find((id) => visible(`#${id}`)))
+  const paneles = [...new Set(recorridos.flatMap((r) => r.pasos.flatMap((p) => p.panel ?? [])))].filter((id) => !(id in capas))
+
+  const lugar = (): Lugar => ({
+    pagina: rutaAqui(),
+    panel: dialogoAbierto()?.id || capaAbierta() || null,
+    sueltos: paneles.filter((id) => visible(`#${id}:not(dialog)`)),
+  })
+
+  const cerrarPanel = () => {
+    const capa = capaAbierta()
+    if (capa) visible(capas[capa])?.click()
+    else dialogoAbierto()?.close()
+  }
 
   const activo = () => {
     const a = alm.leer().activa
@@ -318,8 +329,10 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[]): Motor {
       if (vw >= ANGOSTO) globo.style.width = `${ancho}px`
       return ubicarGlobo(c, globo.offsetHeight, vw, vh, ancho, ventana)
     }
+    // De una ventana hecha con `<div>`, lo que se ve es su formulario: el resto es velo.
     const v = objetivo?.closest('dialog')
-    const ventana = v ? caja(v.firstElementChild ?? v) : null
+    const marco = v ? (v.firstElementChild ?? v) : objetivo && capaAbierta() ? objetivo.closest('form') : null
+    const ventana = marco ? caja(marco) : null
     let g = medir('alto', 364)
     if (g.lado === 'suelto' && c && vw >= 760) {
       const acostado = medir('ancho', 620)
@@ -373,7 +386,7 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[]): Motor {
       location.href = localizedHref(falta.href, c.idioma)
       return
     }
-    if (falta.que === 'cerrar') dialogoAbierto()?.close()
+    if (falta.que === 'cerrar') cerrarPanel()
     // Un consentimiento lo da la persona: la guía llega hasta la casilla y espera.
     else if (paso.aMano) return pedir()
     else {
@@ -473,7 +486,7 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[]): Motor {
       if (e.key !== 'Escape') return
       const enGlobo = e.target instanceof Node && capa.contains(e.target)
       // Con el foco en la página, Escape es de la página (cierra su ventana).
-      if (!enGlobo && dialogoAbierto()) return
+      if (!enGlobo && (dialogoAbierto() || capaAbierta())) return
       e.preventDefault()
       e.stopPropagation()
       salir()

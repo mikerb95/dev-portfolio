@@ -19,6 +19,8 @@ function montar(c: ContextoAyuda) {
     import('./centro').then((m) => m.abrirCentro(c, origen)).catch(quieto)
   const empezar = (id: string) =>
     import('./recorrido').then((m) => m.motorRecorridos(c)).then((r) => r.iniciar(id)).catch(quieto)
+  const abrirMapa = (origen: HTMLElement) =>
+    import('./mapa').then((m) => m.abrirMapa(c, origen)).catch(quieto)
 
   // La primera señal de interés por un término trae las fichas, y el último
   // gesto se repite sobre ellas: la persona no nota que faltaban. El último y no
@@ -54,6 +56,8 @@ function montar(c: ContextoAyuda) {
       void abrirCentro(abrir)
       return
     }
+    const mapa = e.target.closest<HTMLElement>('[data-ayuda-mapa]')
+    if (mapa) return void abrirMapa(mapa)
     const ir = e.target.closest<HTMLElement>('[data-ayuda-empezar]')
     if (ir?.dataset.ayudaEmpezar) void empezar(ir.dataset.ayudaEmpezar)
   })
@@ -65,6 +69,16 @@ function montar(c: ContextoAyuda) {
     e.preventDefault()
     void abrirCentro(t)
   })
+
+  // `?guia=<id>` abre un recorrido desde un enlace: el buscador del panel, el
+  // asistente, la wiki. Se quita de la dirección para que recargar no lo repita.
+  const url = new URL(location.href)
+  const pedido = url.searchParams.get('guia')
+  if (pedido) {
+    url.searchParams.delete('guia')
+    history.replaceState(history.state, '', url)
+    return void empezar(pedido)
+  }
 
   const e = alm.leer()
   if (e.activa || e.reciente) import('./recorrido').then((m) => m.motorRecorridos(c)).catch(quieto)
