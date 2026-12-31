@@ -71,6 +71,26 @@ export const fechaISOEnColombia = (d: Date): string => fmtISO.format(d)
 export const formatterCO = (opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
   new Intl.DateTimeFormat('es-CO', { ...opts, timeZone: TZ_COLOMBIA })
 
+const DIA_MS = 86_400_000
+const DESFASE_MS = 5 * 3_600_000
+
+/** Número de día del calendario colombiano (días desde el 1 ene 1970) en que cae un instante. */
+export const diaDeInstante = (ms: number): number => Math.floor((ms - DESFASE_MS) / DIA_MS)
+
+/**
+ * Lo mismo para una fecha GUARDADA, que puede ser de cualquiera de las dos
+ * clases. A medianoche UTC exacta es un día elegido en un formulario que se
+ * guardó sin anclar (`normalizeServiceInput`): correrla cinco horas la dejaría
+ * en el día anterior. Cualquier otra hora es un instante de verdad.
+ *
+ * Contar días restando milisegundos falla justo de noche: a las 8 p. m. en
+ * Bogotá ya es el día siguiente en UTC y al vencimiento "le falta" un día menos.
+ */
+export const diaDeFecha = (ms: number): number => (ms % DIA_MS === 0 ? ms / DIA_MS : diaDeInstante(ms))
+
+/** Días de calendario entre hoy y una fecha guardada: 0 es hoy, negativo ya pasó. */
+export const diasHasta = (ms: number, ahora: number): number => diaDeFecha(ms) - diaDeInstante(ahora)
+
 const fmtLarga = formatterCO({ day: '2-digit', month: 'long', year: 'numeric' })
 const fmtCorta = formatterCO({ day: '2-digit', month: 'short', year: 'numeric' })
 
