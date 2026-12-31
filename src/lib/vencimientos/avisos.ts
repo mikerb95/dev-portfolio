@@ -18,9 +18,9 @@ export const PREFIJO: Partial<Record<Tipo, string>> = {
 /** Lo que revisa el chequeo diario. Los certificados los ve uptime-check en cada sondeo. */
 export const TIPOS_DEL_CHEQUEO: Tipo[] = ['dominio', 'servicio', 'llave', 'cobro']
 
-export const claveMarca = (v: Pick<Vencimiento, 'tipo' | 'id'>): string | null => {
-  const p = PREFIJO[v.tipo]
-  return p ? `${p}:${v.id}` : null
+export const claveMarca = (tipo: Tipo, id: number): string | null => {
+  const p = PREFIJO[tipo]
+  return p ? `${p}:${id}` : null
 }
 
 /** Solo se avisa cuando algo empeora: el mismo mensaje cada mañana enseña a ignorarlo. */
@@ -35,7 +35,7 @@ export function avisosDelDia(vs: Vencimiento[], marcas: Marcas, ahora: number, f
   const avisos: Aviso[] = []
   const nuevas: Marcas = {}
   for (const v of vs) {
-    const clave = claveMarca(v)
+    const clave = v.marca
     const desde = umbralDe(v).avisa
     const estado = estadoDe(v, ahora)
     const dias = diasDe(v, ahora)

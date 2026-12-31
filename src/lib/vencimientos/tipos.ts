@@ -31,6 +31,8 @@ export type Vencimiento = {
   desde?: number | null
   /** La cuenta no tiene fecha límite: `vence` se calcula con un plazo desde que se envió. */
   supuesta?: boolean
+  /** Clave en `app_settings` donde queda el último aviso. null: no avisa al celular. */
+  marca: string | null
   /** Este aviso lo manda otra tarea; el chequeo diario no debe repetirlo. */
   avisaAparte?: boolean
   /** Texto corto de contexto: monto, latencia, próximo paso acordado. */
