@@ -23,6 +23,7 @@ const CHIPS: { texto: string; pregunta?: string; rellenar?: string }[] = [
   { texto: '¿Quién me debe?', pregunta: '¿Quién me debe y cuánto? ¿Hay algo vencido?' },
   { texto: '¿Quién me pagó?', pregunta: '¿Quién me pagó este mes?' },
   { texto: '¿Qué dominios vencen?', pregunta: '¿Qué dominios van a vencer pronto?' },
+  { texto: 'Cliente nuevo', rellenar: 'Cliente nuevo: ' },
   { texto: 'Crear cuenta de cobro', rellenar: 'Ayúdame a crear una cuenta de cobro para ' },
 ]
 
@@ -40,7 +41,7 @@ const hace = (d: Date) => {
   <div class="asis-cabeza">
     <p class="asis-fecha">{fecha}</p>
     <h2 class="asis-saludo">{saludo}, <em>Mike</em>.</h2>
-    <p class="asis-sub">Pregunta por tu negocio, busca cualquier página o pídeme que prepare una cuenta de cobro.</p>
+    <p class="asis-sub">Pregunta por tu negocio, busca cualquier página o pídeme que prepare un cliente nuevo o una cuenta de cobro.</p>
   </div>
 
   <form class="asis-caja" id="asis-form" autocomplete="off">
@@ -152,8 +153,8 @@ const hace = (d: Date) => {
         form.classList.toggle('ocupada', ocupado)
         barra.hidden = hiloEl.hidden
       },
-      pedirCambios() {
-        input.placeholder = '¿Qué le cambio? Por ejemplo: "que venza el 30" o "agrega la retención de honorarios"'
+      pedirCambios(ejemplo) {
+        input.placeholder = `¿Qué le cambio? Por ejemplo: ${ejemplo}`
         input.focus()
       },
     })
@@ -316,7 +317,8 @@ const hace = (d: Date) => {
   .pensando .ondas i:nth-child(3) { animation-delay: .3s; }
 
   .turno-tarjeta { margin-top: .8rem; border-radius: .9rem; background: rgba(10, 10, 13, .55); border: 1px solid rgba(255, 255, 255, .08); overflow: hidden; transition: opacity .3s, border-color .3s; }
-  .turno-tarjeta.estado-descartada, .turno-tarjeta.estado-cambios { opacity: .55; }
+  .turno-tarjeta.estado-descartada, .turno-tarjeta.estado-cambios, .turno-tarjeta.estado-cerrada { opacity: .55; }
+  .turno-tarjeta.estado-fallida { border-color: rgb(var(--rgb-ember) / .35); }
   .turno-tarjeta.estado-aprobada { border-color: rgba(201, 255, 91, .25); }
   .tarjeta-cuenta { padding: 1rem 1.1rem .4rem; }
   .tc-cab { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
@@ -356,11 +358,51 @@ const hace = (d: Date) => {
   .tm-flecha { font-family: var(--font-mono); font-size: 12px; color: var(--color-ink-300); }
   .tm-despues { color: var(--color-ink-50); white-space: pre-line; }
   .tm-vacio { color: var(--color-ink-300); font-style: italic; }
+  /* Alta de un cliente: una sola columna de etiquetas para lo que se escribe y
+     lo que se va a crear, así se lee como una ficha. */
+  .tarjeta-alta { padding: 1rem 1.1rem .9rem; }
+  .ta-campos { margin-top: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+  .ta-fila { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .2rem 1rem; align-items: start; }
+  .ta-etiqueta { font-size: 12.5px; line-height: 1.5; color: var(--color-ink-200); }
+  .ta-campos .ta-etiqueta { padding-top: .47rem; }
+  .ta-input {
+    width: 100%; height: 2.15rem; padding: 0 .7rem; border-radius: .6rem; font-size: 14px; color: var(--color-ink-50);
+    background: rgb(var(--rgb-luz) / .04); border: 1px solid rgb(var(--rgb-luz) / .1); outline: none;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  .ta-input:hover:not(:disabled) { border-color: rgb(var(--rgb-luz) / .18); }
+  .ta-input:focus-visible { border-color: rgb(var(--rgb-cian-linea) / .5); background: rgb(var(--rgb-luz) / .06); box-shadow: 0 0 0 3px rgb(var(--rgb-cian-linea) / .1); }
+  .ta-input[aria-invalid='true'] { border-color: rgb(var(--rgb-ember) / .7); box-shadow: 0 0 0 3px rgb(var(--rgb-ember) / .1); }
+  .ta-input:disabled { opacity: .65; }
+  .ta-nota { margin-top: .25rem; font-size: 11.5px; line-height: 1.45; color: var(--color-ink-200); }
+  .ta-nota:empty { display: none; }
+  .ta-nota.mal { color: var(--color-ember); }
+  .ta-nota.del-chat { color: var(--color-violet); }
+  .ta-privado { margin-top: .55rem; padding-left: 7.5rem; font-size: 11.5px; color: var(--color-ink-200); }
+  .ta-detalle { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid rgb(var(--rgb-luz) / .06); display: flex; flex-direction: column; gap: .85rem; font-size: 13px; line-height: 1.5; color: var(--color-ink-100); }
+  .ta-fuerte { color: var(--color-ink-50); }
+  .ta-meta { margin-top: .15rem; font-size: 11.5px; color: var(--color-ink-200); }
+  .ta-lineas li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .05rem .9rem; }
+  .ta-lineas li + li { margin-top: .4rem; padding-top: .4rem; border-top: 1px solid rgb(var(--rgb-luz) / .05); }
+  .ta-nombre { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; color: var(--color-ink-50); }
+  .ta-nombre small { display: block; font-size: 11.5px; color: var(--color-ink-200); }
+  .ta-dato, .ta-estado { font-size: 11.5px; color: var(--color-ink-200); white-space: nowrap; }
+  .ta-valor { font-family: var(--font-mono); font-size: 12.5px; color: var(--color-ink-50); white-space: nowrap; }
+  .ta-estado { width: 4.6rem; text-align: right; }
+  .ta-estado[data-estado='ya pagado'] { color: var(--color-lime); }
+  .ta-casillas { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid rgb(var(--rgb-luz) / .06); }
+  .ta-casilla { display: flex; align-items: center; gap: .6rem; }
+  .ta-casilla input { width: 1rem; height: 1rem; flex-shrink: 0; accent-color: var(--color-cyan); cursor: pointer; }
+  .ta-casilla .ta-etiqueta { color: var(--color-ink-50); font-size: 13px; cursor: pointer; }
+  .tarjeta-error { flex-basis: 100%; font-size: 12.5px; color: var(--color-ember); }
+  .tarjeta-error:empty { display: none; }
+  .boton-pri:disabled, .boton-sec:disabled { opacity: .5; cursor: default; }
   .tarjeta-pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .7rem; padding: .75rem 1.1rem; background: rgba(255, 255, 255, .02); border-top: 1px solid rgba(255, 255, 255, .05); }
   .tarjeta-nota { font-size: 11.5px; color: var(--color-ink-200); }
   .tarjeta-acciones { display: flex; flex-wrap: wrap; gap: .45rem; margin-left: auto; }
   .tarjeta-sello { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--color-ink-200); }
   .estado-aprobada .tarjeta-sello { color: var(--color-lime); }
+  .estado-fallida .tarjeta-sello { color: var(--color-ember); }
 
   .boton-pri, .boton-sec { height: 2rem; padding: 0 .9rem; border-radius: 999px; font-size: 12.5px; transition: background .2s, color .2s, border-color .2s; }
   .boton-pri { background: var(--color-cyan); color: var(--color-ink-950); font-weight: 600; }
@@ -389,6 +431,16 @@ const hace = (d: Date) => {
     .tc-total { text-align: left; }
     .tc-lineas th:nth-child(2), .tc-lineas td:nth-child(2), .tc-lineas th:nth-child(3), .tc-lineas td:nth-child(3) { display: none; }
     .tm-fila { grid-template-columns: 1fr; gap: .2rem; }
+    .ta-fila { grid-template-columns: 1fr; }
+    .ta-campos .ta-etiqueta { padding-top: 0; }
+    .ta-privado { padding-left: 0; }
+    /* Con menos de 16px, Safari en iPhone acerca la página al tocar el campo. */
+    .ta-input { font-size: 16px; height: 2.5rem; }
+    .ta-nombre { flex-basis: 100%; }
+    .ta-estado { width: auto; }
+    .tarjeta-acciones { width: 100%; }
+    .tarjeta-acciones > * { flex: 1 1 auto; }
+    .tarjeta-acciones .boton-pri { flex-basis: 100%; height: 2.4rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .entra, .pensando .ondas i, .asis-caja.ocupada .asis-chispa, .paso.activo .paso-punto { animation: none; }

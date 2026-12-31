@@ -78,6 +78,8 @@ function guionAsesor(mensajes) {
 //    volver la decisión, confirma con el número que devolvió el servidor.
 //  - "leído": busca el mensaje con `mensajes` y propone marcarlo como leído
 //    (tarjeta de antes y después de la fase 5).
+//  - "cliente nuevo": propone el alta con mitad de anticipo; si le piden 40 % o
+//    que sea otro cliente, la vuelve a proponer así.
 //  - cualquier otra pregunta: consulta `vencimientos` y responde con un enlace.
 function resultadoDe(mensaje) {
   const r = Array.isArray(mensaje?.content) ? mensaje.content.find((b) => b.type === 'tool_result') : null
@@ -102,6 +104,25 @@ function guionAsistente(mensajes) {
     }
     if (r.error) return { stop: 'end_turn', bloques: [texto('Entendido, lo dejo sin leer.')] }
     return { stop: 'end_turn', bloques: [texto(`Listo: ${r.datos.resumen}. [Ver mensajes](${r.datos.enlace}).`)] }
+  }
+  if (/cliente nuevo/i.test(primera)) {
+    const alta = (anticipo, empresa = 'Alta E2E SAS') => ({
+      stop: 'tool_use',
+      bloques: [
+        uso(`toolu_asis_${Date.now()}`, 'alta_cliente', {
+          cliente: { empresa, contacto: empresa === 'Alta E2E SAS' ? 'Ana Prueba' : undefined },
+          proyecto: { titulo: 'Página web', descripcion: 'Sitio con catálogo y formulario de contacto.' },
+          valorTotal: 3_000_000,
+          pagos: [{ cuando: 'inicio', porcentaje: anticipo }, { cuando: 'Publicación' }],
+        }),
+      ],
+    })
+    if (!r) return { stop: 'tool_use', bloques: [uso(`toolu_asis_${Date.now()}`, 'clientes', {})] }
+    if (r.datos?.clientes) return alta(50)
+    if (r.error && /40 %/.test(r.texto ?? '')) return alta(40)
+    if (r.error && /otro cliente/.test(r.texto ?? '')) return alta(50, 'Ferretería Lejana')
+    if (r.error) return { stop: 'end_turn', bloques: [texto('Entendido, no lo creo. ¿Qué le cambio?')] }
+    return { stop: 'end_turn', bloques: [texto(`Listo: [${r.datos.resumen}](${r.datos.enlace}).`)] }
   }
   if (!/cuenta de cobro/i.test(primera)) {
     if (!r) return { stop: 'tool_use', bloques: [uso(`toolu_asis_${Date.now()}`, 'vencimientos', { tipo: 'dominios' })] }

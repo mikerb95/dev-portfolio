@@ -19,6 +19,7 @@ del código: verificar).
 | [plan-documentacion](../plan-documentacion.md) | `/docs` | Fase 1 + entregas posteriores |
 | [plan-docker](../plan-docker.md) | Docker de desarrollo | Fases 1-2; 3-5 pendientes |
 | [plan-portal-clientes](../plan-portal-clientes.md) | Portal | Fases 0-7 |
+| [plan-ayuda-guiada](../plan-ayuda-guiada.md) | Ayuda guiada: recorridos, explicaciones al pasar el cursor y motion en portal, panel y laboratorio | Solo el plan; nada construido |
 | [plan-portal-tiempo-real](../plan-portal-tiempo-real.md) | Portal vivo | Fases A-C |
 | [plan-cobrar](../plan-cobrar.md) | Cobros de campo | Implementado |
 | [plan-cuentas-de-cobro](../plan-cuentas-de-cobro.md) | Cuentas de cobro | Fases 0-3 y 5 |

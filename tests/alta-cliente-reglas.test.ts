@@ -19,7 +19,7 @@ describe('reparto de los pagos', () => {
     const r = plan({ valorTotal: 3_000_000, pagos: [{ cuando: 'inicio', porcentaje: 50 }, { cuando: 'Publicación' }] })
     expect(r.pagos).toEqual([
       { concepto: 'Anticipo al firmar', monto: 1_500_000, pct: 50, vence: null, yaPagado: false },
-      { concepto: 'Al cumplir: publicación', monto: 1_500_000, pct: null, vence: null, yaPagado: false },
+      { concepto: 'Al cumplir: publicación', monto: 1_500_000, pct: 50, vence: null, yaPagado: false },
     ])
     expect(r.hitos).toEqual([{ titulo: 'Publicación', descripcion: null, fecha: null }])
     expect(r.deReglas).toBe(false)
@@ -41,6 +41,12 @@ describe('reparto de los pagos', () => {
   it('valores en pesos: el que no trae nada es el resto, y sin total se suman', () => {
     expect(montos({ valorTotal: 3_000_000, pagos: [{ cuando: 'inicio', valor: 1_000_000 }, { cuando: 'Entrega' }] })).toEqual([1_000_000, 2_000_000])
     expect(plan({ pagos: [{ cuando: 'inicio', valor: 700_000 }, { cuando: 'Entrega', valor: 900_000 }] }).total).toBe(1_600_000)
+  })
+
+  it('dice qué parte del total es cada pago solo cuando da exacto', () => {
+    const pcts = (valor: number) => plan({ valorTotal: 3_000_000, pagos: [{ cuando: 'inicio', valor }, { cuando: 'Entrega' }] }).pagos.map((p) => p.pct)
+    expect(pcts(1_650_000)).toEqual([55, 45])
+    expect(pcts(1_000_000)).toEqual([null, null])
   })
 
   it('lo que no cuadra vuelve como error para que el asistente pregunte, nunca se corrige solo', () => {
@@ -141,8 +147,8 @@ describe('nota interna', () => {
     const nota = notaDeAlta(r, 'COP', '2026-12-28')
     expect(nota).toContain('el 2026-12-28')
     expect(nota).toContain('3.000.000 COP')
-    expect(nota).toMatch(/Anticipo al firmar: .*1\.500\.000 COP \(50 %\), ya pagado/)
-    expect(nota).toMatch(/publicación: .*vence el 2027-02-28, cuenta de cobro en borrador/)
+    expect(nota).toMatch(/Anticipo al firmar, .*1\.500\.000 COP \(50 %\), ya pagado/)
+    expect(nota).toMatch(/publicación, .*vence el 2027-02-28, cuenta de cobro en borrador/)
     expect(notaDeAlta(plan({ moneda: 'USD', valorTotal: 400 }), 'USD', '2026-12-28')).toMatch(/sin cuenta de cobro \(es en dólares\)/)
   })
 })

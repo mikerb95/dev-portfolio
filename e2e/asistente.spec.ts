@@ -15,6 +15,8 @@ import { expect, recogerErrores, test } from './fixtures'
 
 const COOKIE = 'authjs.session-token'
 const CLIENTE = 'Cliente E2E Asistente'
+/** La empresa que propone el alta de prueba (guionAsistente, en fake-anthropic.mjs). */
+const ALTA = 'Alta E2E SAS'
 const db = createClient({ url: E2E.mainDbUrl })
 
 async function sesionAdmin(context: BrowserContext) {
@@ -30,7 +32,8 @@ async function sesionAdmin(context: BrowserContext) {
 test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async () => {
-  await db.execute('PRAGMA busy_timeout = 5000')
+  // Solo en archivo: sqld (E2E_DB_MODE=server) no acepta este PRAGMA ni lo necesita.
+  if (E2E.mainDbUrl.startsWith('file:')) await db.execute('PRAGMA busy_timeout = 5000')
 })
 
 test.beforeEach(async ({ context }) => {
@@ -40,6 +43,12 @@ test.beforeEach(async ({ context }) => {
   await db.execute({ sql: `DELETE FROM invoices WHERE client_id IN (SELECT id FROM clients WHERE name = ?)`, args: [CLIENTE] })
   await db.execute({ sql: 'DELETE FROM clients WHERE name = ?', args: [CLIENTE] })
   await db.execute({ sql: 'INSERT INTO clients (name, created_at) VALUES (?, ?)', args: [CLIENTE, Math.floor(Date.now() / 1000)] })
+  const deAlta = '(SELECT id FROM clients WHERE company = ?)'
+  await db.execute({ sql: `DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE client_id IN ${deAlta})`, args: [ALTA] })
+  await db.execute({ sql: `DELETE FROM invoices WHERE client_id IN ${deAlta}`, args: [ALTA] })
+  await db.execute({ sql: `DELETE FROM project_milestones WHERE project_id IN (SELECT id FROM projects WHERE client_id IN ${deAlta})`, args: [ALTA] })
+  await db.execute({ sql: `DELETE FROM projects WHERE client_id IN ${deAlta}`, args: [ALTA] })
+  await db.execute({ sql: 'DELETE FROM clients WHERE company = ?', args: [ALTA] })
   await sesionAdmin(context)
 })
 
@@ -134,6 +143,78 @@ test('descartar la propuesta no crea nada', async ({ page }) => {
   await expect(page.locator('.turno-respuesta').last()).toContainText('no la creo', { timeout: 60_000 })
   const cuentas = await db.execute({ sql: 'SELECT count(*) n FROM invoices i JOIN clients c ON c.id = i.client_id WHERE c.name = ?', args: [CLIENTE] })
   expect(Number(cuentas.rows[0]!.n)).toBe(0)
+})
+
+test('cliente nuevo: los datos van en la tarjeta, un error no la gasta y pedir cambios no los borra', async ({ page }) => {
+  await page.goto('/admin')
+  await page.locator('#asis-input').fill('Cliente nuevo: Alta E2E SAS, NIT 900555111-2, página web por 3 millones, mitad de anticipo')
+  await page.locator('#asis-input').press('Enter')
+
+  const tarjeta = page.locator('.turno-tarjeta').last()
+  await expect(tarjeta.locator('.tarjeta-alta')).toBeVisible({ timeout: 60_000 })
+  await expect(tarjeta.locator('.tc-total')).toContainText('3.000.000')
+  await expect(tarjeta.locator('.ta-valor')).toHaveText([/1\.500\.000/, /1\.500\.000/])
+  // Lo que ya pegó en el chat no se le vuelve a pedir, y dice de dónde salió.
+  await expect(tarjeta.getByLabel('NIT')).toHaveValue('900555111-2')
+  await expect(tarjeta.locator('.del-chat')).toHaveText(['Tomado de lo que escribiste en el chat'])
+  // Marcar la invitación cambia el botón: es lo único que sale del panel.
+  const invitar = tarjeta.getByLabel(/Invitarlo al portal/)
+  await expect(invitar).not.toBeChecked()
+  await invitar.check({ force: true })
+  await expect(tarjeta.locator('.boton-pri')).toHaveText('Aprobar, crear e invitar')
+  await invitar.uncheck({ force: true })
+
+  // Un correo mal escrito no gasta la propuesta.
+  await tarjeta.getByLabel('Correo', { exact: true }).fill('ana@')
+  await tarjeta.getByRole('button', { name: 'Aprobar y crear' }).click({ force: true })
+  await expect(tarjeta.getByLabel('Correo', { exact: true })).toHaveAttribute('aria-invalid', 'true', { timeout: 60_000 })
+  await expect(tarjeta.getByLabel('Correo', { exact: true })).toBeFocused()
+  await expect(tarjeta.locator('.tarjeta-error')).toContainText('Revisa los datos')
+  await expect(tarjeta.getByRole('button', { name: 'Aprobar y crear' })).toBeEnabled()
+  const creados = () => db.execute({ sql: 'SELECT id, name, email, phone, billing_info FROM clients WHERE company = ?', args: [ALTA] })
+  expect((await creados()).rows).toHaveLength(0)
+
+  await tarjeta.getByLabel('Correo', { exact: true }).fill('ana@alta.e2e.test')
+  await tarjeta.getByLabel('Celular').fill('310 555 0101')
+  await page.locator('#asis-input').fill('el anticipo es del 40 %')
+  await page.locator('#asis-input').press('Enter')
+  await expect(page.locator('.turno-tarjeta')).toHaveCount(2, { timeout: 60_000 })
+  await expect(page.locator('.turno-tarjeta').first().locator('.tarjeta-sello')).toHaveText('Pediste cambios')
+  await expect(tarjeta.locator('.ta-valor')).toHaveText([/1\.200\.000/, /1\.800\.000/])
+  await expect(tarjeta.getByLabel('Correo', { exact: true })).toHaveValue('ana@alta.e2e.test')
+
+  await tarjeta.getByRole('button', { name: 'Aprobar y crear' }).click({ force: true })
+  await expect(page.locator('.turno-hecho')).toContainText(`${ALTA} creado con su proyecto y 2 cuentas en borrador`, { timeout: 60_000 })
+  await expect(page.locator('.turno-hecho a')).toHaveAttribute('href', /^\/admin\/projects\/\d+$/)
+  await expect(tarjeta.locator('.tarjeta-sello')).toHaveText('Aprobada')
+
+  const [cliente] = (await creados()).rows
+  expect(cliente).toMatchObject({ name: 'Ana Prueba', email: 'ana@alta.e2e.test', phone: '+573105550101' })
+  expect(JSON.parse(String(cliente!.billing_info))).toEqual({ NIT: '900555111-2' })
+  const cuentas = await db.execute({ sql: 'SELECT status, total_cents FROM invoices WHERE client_id = ? ORDER BY id', args: [cliente!.id!] })
+  expect(cuentas.rows.map((c) => [c.status, c.total_cents])).toEqual([['draft', 120_000_000], ['draft', 180_000_000]])
+  // Lo escrito en la tarjeta no queda en la conversación.
+  const guardado = await db.execute('SELECT mensajes, propuesta, respuesta FROM asistente_conversaciones')
+  expect(JSON.stringify(guardado.rows)).not.toMatch(/ana@alta|555 ?0101/)
+})
+
+test('los datos de un cliente no pasan a la tarjeta de otro', async ({ page }) => {
+  await page.goto('/admin')
+  await page.locator('#asis-input').fill('Cliente nuevo: Alta E2E SAS, NIT 900555111-2, página web por 3 millones')
+  await page.locator('#asis-input').press('Enter')
+  const tarjeta = page.locator('.turno-tarjeta').last()
+  await expect(tarjeta.getByLabel('NIT')).toHaveValue('900555111-2', { timeout: 60_000 })
+  await tarjeta.getByLabel('Correo', { exact: true }).fill('ana@alta.e2e.test')
+
+  await page.locator('#asis-input').fill('Mejor empecemos por otro cliente, la Ferretería Lejana')
+  await page.locator('#asis-input').press('Enter')
+  await expect(tarjeta.locator('.tc-cliente')).toHaveText('Ferretería Lejana', { timeout: 60_000 })
+  await expect(tarjeta.getByLabel('Correo', { exact: true })).toHaveValue('')
+  await expect(tarjeta.getByLabel('NIT')).toHaveValue('')
+  // Al recargar tampoco: en el hilo hay dos altas y no se sabe de quién es cada dato.
+  await page.reload()
+  await expect(tarjeta.locator('.tc-cliente')).toHaveText('Ferretería Lejana')
+  await expect(tarjeta.getByLabel('NIT')).toHaveValue('')
 })
 
 test('marcar un mensaje como leído: tarjeta de antes y después, sin el correo', async ({ page }) => {

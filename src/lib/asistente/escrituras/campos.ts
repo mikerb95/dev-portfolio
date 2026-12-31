@@ -26,6 +26,8 @@ export type CampoTarjeta = {
   ayuda?: string
   /** Solo casillas: cómo sale la primera vez. */
   marcada?: boolean
+  /** Solo casillas: cómo se llama el botón de aprobar con ella marcada. */
+  boton?: string
 }
 
 /** Lo que Mike escribió, por id de campo. */

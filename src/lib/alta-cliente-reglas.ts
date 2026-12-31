@@ -66,6 +66,9 @@ const POR_FECHA = new Set(['fecha', 'por fecha'])
 
 const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
+/** Qué parte del total es, si da exacto: un "33,3 %" que nadie dijo confunde más de lo que ayuda. */
+const pctExacto = (monto: number, total: number) => (Number.isInteger((monto * 100) / total) ? (monto * 100) / total : null)
+
 /**
  * Cuánto es cada pago. Uno sin valor ni porcentaje es "el resto"; si ninguno lo
  * trae, van en partes iguales. La suma da siempre el total exacto: si lo que
@@ -174,7 +177,7 @@ export function planDeAlta({ valorTotal, moneda, hitos = [], pagos = [], reglas 
         lista.push(hito)
         concepto = alCumplir(hito.titulo)
       }
-      armados.push({ concepto, monto: r.montos[i]!, pct: p.porcentaje ?? null, vence: p.vence ?? null, yaPagado: p.yaPagado === true })
+      armados.push({ concepto, monto: r.montos[i]!, pct: p.porcentaje ?? pctExacto(r.montos[i]!, r.total), vence: p.vence ?? null, yaPagado: p.yaPagado === true })
     }
     plan = { total: r.total, hitos: lista, pagos: armados, deReglas: false }
   }
@@ -193,7 +196,7 @@ export function notaDeAlta(plan: PlanAlta, moneda: Moneda, hoy: string): string 
     for (const p of plan.pagos) {
       const estado = p.yaPagado ? 'ya pagado' : moneda === 'COP' ? 'cuenta de cobro en borrador' : 'sin cuenta de cobro (es en dólares)'
       const detalle = [montoTexto(p.monto, moneda), p.pct === null ? null : `(${p.pct} %)`, p.vence ? `vence el ${p.vence}` : null].filter(Boolean).join(' ')
-      lineas.push(`- ${p.concepto}: ${detalle}, ${estado}`)
+      lineas.push(`- ${p.concepto}, ${detalle}, ${estado}`)
     }
   }
   return lineas.join('\n')

@@ -135,7 +135,8 @@ const camposDe = (e: EntradaAlta, conCuentas: boolean): CampoTarjeta[] => [
   },
   { id: 'direccion', etiqueta: 'Dirección', tipo: 'texto' },
   { id: 'ciudad', etiqueta: 'Ciudad', tipo: 'texto' },
-  { id: 'invitar', etiqueta: 'Invitarlo al portal por correo al aprobar', tipo: 'casilla', marcada: e.invitarAlPortal === true },
+  // Es lo único que sale del panel, así que el botón también lo dice.
+  { id: 'invitar', etiqueta: 'Invitarlo al portal por correo al aprobar', tipo: 'casilla', marcada: e.invitarAlPortal === true, boton: 'Aprobar, crear e invitar' },
 ]
 
 /** Los pagos que se cobran con una cuenta: en pesos y todavía sin pagar. */

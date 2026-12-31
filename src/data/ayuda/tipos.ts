@@ -1,0 +1,116 @@
+// Tipos de la ayuda guiada (docs/plan-ayuda-guiada.md). Solo formas: los textos
+// viven en un archivo por superficie, para que el portal nunca descargue los
+// del panel ni al revés.
+
+export type Superficie = 'portal'
+
+export type RolAyuda = 'owner' | 'member' | 'billing'
+
+/** Quién mira la pantalla y qué puede hacer en ella. Lo arma el servidor. */
+export type ContextoAyuda = {
+  superficie: Superficie
+  /** Separa el avance de dos personas que comparten navegador. No es un permiso. */
+  usuario: string
+  rol: RolAyuda
+  /** Demo, respaldo o "ver como cliente": se mira, no se guarda nada. */
+  soloLectura: boolean
+  /** El avance dura lo que la pestaña: en la demo o cuando mira el admin. */
+  efimero: boolean
+}
+
+export type Escena =
+  | 'panorama'
+  | 'tocar'
+  | 'escribir'
+  | 'elegir'
+  | 'subir'
+  | 'leer'
+  | 'avanzar'
+  | 'correo'
+  | 'avisos'
+  | 'descargar'
+  | 'acceso'
+  | 'clave'
+
+export type Explicador = 'roles' | 'viaje-pago' | 'versiones'
+
+/** Qué cuenta como "ya lo hizo", además de llegar al lugar del paso siguiente. */
+export type Avance =
+  | { tipo: 'clic'; selector: string }
+  | { tipo: 'aparece'; selector: string }
+  | { tipo: 'lleno'; selector: string }
+
+export type Paso = {
+  /** Ruta sin idioma. `[id]` casa con cualquier segmento. */
+  pagina: string
+  /** Desde dónde se llega a una página con `[id]`: «Llévame» no puede adivinar el id. */
+  desde?: string
+  /** Id del panel (dialog, capa o formulario) que tiene que estar abierto. */
+  panel?: string
+  /** Botón que abre ese panel, o enlace que lleva a esa página. */
+  abrir?: string
+  /** Cómo llegar cuando `abrir` no está a la vista. */
+  comoLlegar?: string
+  /** Qué se ilumina. Siempre por id o `data-*`: por texto o posición se rompe solo. */
+  objetivo?: string
+  titulo: string
+  texto: string
+  escena: Escena | Explicador
+  /** Texto de muestra de la escena `escribir`. */
+  ejemplo?: string
+  avanza?: Avance
+  roles?: readonly RolAyuda[]
+  /** El paso guarda o envía algo. Exige `enLectura`. */
+  escribe?: boolean
+  /** Qué se dice cuando no se puede guardar (demo, "ver como cliente"). */
+  enLectura?: string
+  /** El objetivo puede no existir según los datos: se avisa y se pasa al siguiente. */
+  opcional?: boolean
+  /** El objetivo puede no existir y sin él no hay recorrido: se explica y se cierra. */
+  siNoHay?: string
+}
+
+export type Recorrido = {
+  id: string
+  titulo: string
+  resumen: string
+  roles: readonly RolAyuda[]
+  pasos: readonly Paso[]
+}
+
+export type Datos = Record<string, string | number>
+
+export type Pista = {
+  titulo: string
+  /** Qué es. */
+  que: string
+  /** Qué significa aquí, con el dato de la pantalla. Null si no hay dato que decir. */
+  aqui?: (d: Datos) => string | null
+  /** De dónde leer `texto` en el momento de abrir: hay cifras que cambian solas. */
+  lee?: string
+  /** Qué puede hacer la persona. */
+  hacer?: string
+  explicador?: Explicador
+  /** Parte de la página que se ilumina mientras la ficha está abierta. */
+  resalta?: string
+  /** Recorrido que enseña a hacerlo. */
+  recorrido?: string
+}
+
+/** Un pedazo de pantalla en el mapa «¿Qué es cada cosa?». */
+export type Zona = {
+  pagina: string
+  selector: string
+  titulo: string
+  texto: string
+  roles?: readonly RolAyuda[]
+}
+
+/** Lo que una superficie entrega al motor. */
+export type AyudaSuperficie = {
+  recorridos: readonly Recorrido[]
+  pistas: Readonly<Record<string, Pista>>
+  zonas: readonly Zona[]
+  /** A quién acudir cuando la ayuda no alcanza. */
+  contacto: (rol: RolAyuda) => { texto: string; href: string }
+}

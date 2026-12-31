@@ -1,0 +1,129 @@
+// Dónde va cada cosa: el globo del recorrido, la ficha de una pista y el trazo
+// que las une a lo que explican.
+//
+// Módulo puro: recibe rectángulos y devuelve posiciones.
+
+export type Caja = { left: number; top: number; width: number; height: number }
+
+/** Bajo este ancho, globo y ficha son una hoja pegada a un borde. */
+export const ANGOSTO = 640
+
+const acotar = (v: number, min: number, max: number) => (max < min ? min : Math.max(min, Math.min(max, v)))
+const r1 = (v: number) => Math.round(v * 10) / 10
+
+export type Sitio = Caja & { modo: 'flota' | 'hoja'; lado: 'abajo' | 'arriba' | 'izquierda' | 'derecha' | 'suelto' }
+
+/**
+ * El globo va debajo del objetivo si cabe; si no, encima; si no, al lado; y si
+ * no cabe en ninguna parte, abajo a la derecha. En celular es una hoja en el
+ * borde contrario al objetivo, para no taparlo.
+ */
+export function ubicarGlobo(objetivo: Caja | null, alto: number, vw: number, vh: number, ancho = 364): Sitio {
+  if (vw < ANGOSTO) {
+    const abajo = !objetivo || objetivo.top + objetivo.height / 2 <= vh * 0.5
+    return {
+      left: 10,
+      width: vw - 20,
+      height: alto,
+      top: abajo ? Math.max(10, vh - alto - 10) : 10,
+      modo: 'hoja',
+      lado: abajo ? 'abajo' : 'arriba',
+    }
+  }
+  const M = 16
+  const SEP = 18
+  const base = { width: ancho, height: alto, modo: 'flota' as const }
+  if (!objetivo) return { ...base, left: vw - ancho - 24, top: Math.max(M, vh - alto - 24), lado: 'suelto' }
+
+  const izq = acotar(objetivo.left + objetivo.width / 2 - ancho / 2, M, vw - ancho - M)
+  const debajo = objetivo.top + objetivo.height + SEP
+  if (debajo + alto <= vh - M) return { ...base, left: izq, top: debajo, lado: 'abajo' }
+  const encima = objetivo.top - SEP - alto
+  if (encima >= M) return { ...base, left: izq, top: encima, lado: 'arriba' }
+
+  const medio = acotar(objetivo.top + Math.min(objetivo.height, vh) / 2 - alto / 2, M, vh - alto - M)
+  if (objetivo.left + objetivo.width + SEP + ancho <= vw - M) {
+    return { ...base, left: objetivo.left + objetivo.width + SEP, top: medio, lado: 'derecha' }
+  }
+  if (objetivo.left - SEP - ancho >= M) return { ...base, left: objetivo.left - SEP - ancho, top: medio, lado: 'izquierda' }
+  return { ...base, left: vw - ancho - 24, top: Math.max(M, vh - alto - 24), lado: 'suelto' }
+}
+
+/** La ficha de una pista: pegada al término, corrida lo justo para no salirse. */
+export function ubicarFicha(ancla: Caja, alto: number, vw: number, vh: number, ancho = 320): Sitio {
+  if (vw < ANGOSTO) {
+    return { left: 10, width: vw - 20, height: alto, top: Math.max(10, vh - alto - 10), modo: 'hoja', lado: 'abajo' }
+  }
+  const M = 12
+  const SEP = 10
+  const left = acotar(ancla.left + ancla.width / 2 - ancho / 2, M, vw - ancho - M)
+  const debajo = ancla.top + ancla.height + SEP
+  const cabeAbajo = debajo + alto <= vh - M
+  const encima = ancla.top - SEP - alto
+  const arriba = !cabeAbajo && encima >= M
+  return {
+    left,
+    width: ancho,
+    height: alto,
+    top: arriba ? encima : Math.min(debajo, Math.max(M, vh - M - alto)),
+    modo: 'flota',
+    lado: arriba ? 'arriba' : 'abajo',
+  }
+}
+
+export type Trazo = { d: string; ax: number; ay: number; bx: number; by: number }
+
+/** Curva del globo (a) al objetivo (b). Null si se tocan: no hay nada que unir. */
+export function conector(objetivo: Caja, globo: Caja): Trazo | null {
+  const oDer = objetivo.left + objetivo.width
+  const oAba = objetivo.top + objetivo.height
+  const gDer = globo.left + globo.width
+  const gAba = globo.top + globo.height
+  const cx = objetivo.left + objetivo.width / 2
+  const cy = objetivo.top + objetivo.height / 2
+  const INSET = 30
+  let ax: number, ay: number, bx: number, by: number, d: string
+
+  if (globo.top >= oAba + 6 || gAba <= objetivo.top - 6) {
+    const debajo = globo.top >= oAba + 6
+    ax = acotar(cx, globo.left + INSET, gDer - INSET)
+    ay = debajo ? globo.top : gAba
+    bx = acotar(ax, objetivo.left + 10, oDer - 10)
+    by = debajo ? oAba + 3 : objetivo.top - 3
+    const k = Math.max(10, Math.abs(ay - by) / 2) * (debajo ? 1 : -1)
+    d = `M${r1(ax)} ${r1(ay)} C${r1(ax)} ${r1(ay - k)}, ${r1(bx)} ${r1(by + k)}, ${r1(bx)} ${r1(by)}`
+  } else if (globo.left >= oDer + 6 || gDer <= objetivo.left - 6) {
+    const der = globo.left >= oDer + 6
+    ax = der ? globo.left : gDer
+    ay = acotar(cy, globo.top + INSET, gAba - INSET)
+    bx = der ? oDer + 3 : objetivo.left - 3
+    by = acotar(ay, objetivo.top + 10, oAba - 10)
+    const k = Math.max(10, Math.abs(ax - bx) / 2) * (der ? 1 : -1)
+    d = `M${r1(ax)} ${r1(ay)} C${r1(ax - k)} ${r1(ay)}, ${r1(bx + k)} ${r1(by)}, ${r1(bx)} ${r1(by)}`
+  } else {
+    return null
+  }
+  return { d, ax: r1(ax), ay: r1(ay), bx: r1(bx), by: r1(by) }
+}
+
+type Punto = { x: number; y: number }
+
+/**
+ * ¿El cursor va camino de la ficha? Entre el término y la ficha hay un hueco, y
+ * casi nadie lo cruza en línea recta: sin esta zona de paso la ficha se cierra
+ * justo cuando la persona va a leerla. El paso es el trapecio que une los dos.
+ */
+export function enPaso(p: Punto, ancla: Caja, ficha: Caja): boolean {
+  const dentro = (c: Caja, m = 0) =>
+    p.x >= c.left - m && p.x <= c.left + c.width + m && p.y >= c.top - m && p.y <= c.top + c.height + m
+  if (dentro(ancla, 4) || dentro(ficha, 4)) return true
+  const debajo = ficha.top >= ancla.top + ancla.height
+  const y0 = debajo ? ancla.top + ancla.height : ficha.top + ficha.height
+  const y1 = debajo ? ficha.top : ancla.top
+  if (y1 <= y0 || p.y < y0 || p.y > y1) return false
+  const t = (p.y - y0) / (y1 - y0)
+  const [a, b] = debajo ? [ancla, ficha] : [ficha, ancla]
+  const izq = a.left + (b.left - a.left) * t
+  const der = a.left + a.width + (b.left + b.width - a.left - a.width) * t
+  return p.x >= izq - 8 && p.x <= der + 8
+}

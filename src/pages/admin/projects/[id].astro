@@ -476,7 +476,7 @@ const hasPptx = existsSync(join(process.cwd(), 'public', 'docs', `${project.slug
       {project.internalNotes && (
         <div class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3">
           <p class="text-[10px] font-mono text-zinc-500 uppercase tracking-[.18em] mb-2">Notas internas</p>
-          <p class="text-sm text-zinc-400 whitespace-pre-wrap leading-relaxed">{project.internalNotes}</p>
+          <p class="text-sm text-zinc-400 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">{project.internalNotes}</p>
         </div>
       )}
     </div>
