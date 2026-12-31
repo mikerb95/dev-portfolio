@@ -4,7 +4,6 @@ import { monitors, monitorChecks, monitorIncidents, appSettings } from '../../..
 import { and, eq, isNull, lt } from 'drizzle-orm'
 import { getSession } from 'auth-astro/server'
 import { probe, fetchSslExpiry } from '../../../lib/monitors'
-import { domainAlertState, daysUntil, type DomainAlertState } from '../../../lib/domains'
 import { sendEmail, sendPush } from '../../../lib/notify'
 import { isAllowedLogin } from '../../../lib/auth'
 import { sweepSessions } from '../../../lib/device-sessions'
@@ -14,10 +13,13 @@ import { conRegistro, silenciosPorAvisar } from '../../../lib/cron-runs'
 import { describirSilencio } from '../../../lib/cron-silencio'
 import { siteUrl } from '../../../lib/site'
 import { avisarRachaSiToca } from '../../../lib/racha-aviso'
+import { diasHasta } from '../../../lib/fecha-co'
+import { claveMarca, empeora } from '../../../lib/vencimientos/avisos'
+import { estadoDeFecha } from '../../../lib/vencimientos/reglas'
+import type { Estado } from '../../../lib/vencimientos/tipos'
 
 const SITE_URL = siteUrl()
 
-const SEVERITY: Record<DomainAlertState, number> = { ok: 0, soon: 1, critical: 2, overdue: 3 }
 const SSL_REFRESH_MS = 12 * 60 * 60 * 1000 // refresca SSL como máximo cada 12h
 const CHECK_RETENTION_DAYS = 90
 
@@ -110,13 +112,16 @@ async function runCheck() {
       events.push({ kind: 'recovery', name: m.name, downSec: durationSec })
     }
 
-    // 5) Alerta de SSL (dedup por bucket en app_settings, igual que dominios).
-    const sslState = domainAlertState(sslExpiresAt)
-    const key = `ssl_alert:${m.id}`
+    // 5) Alerta de SSL (dedup por estado en app_settings, igual que dominios).
+    // Umbral propio, de 14 días: el alojamiento renueva entre 30 y 14 días antes,
+    // y con el de los dominios cada renovación normal sonaba como un problema.
+    const sslState = estadoDeFecha('certificado', sslExpiresAt, now.getTime())
+    const key = claveMarca('certificado', m.id)!
     if (sslState && sslState !== 'ok') {
       const [prev] = await db.select().from(appSettings).where(eq(appSettings.key, key)).limit(1)
-      const worsened = !prev || SEVERITY[sslState] > (SEVERITY[(prev.value as DomainAlertState) ?? 'ok'] ?? 0)
-      if (worsened) events.push({ kind: 'ssl', name: m.name, days: Math.round(daysUntil(sslExpiresAt!)) })
+      if (empeora(sslState, (prev?.value as Estado | undefined) ?? undefined)) {
+        events.push({ kind: 'ssl', name: m.name, days: diasHasta(sslExpiresAt!.getTime(), now.getTime()) })
+      }
       await db
         .insert(appSettings)
         .values({ key, value: sslState, updatedAt: now })
@@ -181,9 +186,11 @@ async function notify(events: Event[]) {
           ? `⚠ Alerta de certificados SSL`
           : `⏱ ${crons.length} tarea${crons.length === 1 ? '' : 's'} programada${crons.length === 1 ? '' : 's'} en silencio`
 
-  // Un silencio de cron se investiga en la bitácora, no en el panel de monitores.
+  // Un silencio de cron se investiga en la bitácora, no en el panel de monitores;
+  // y un certificado, en la página que explica qué hacer con él.
   const soloCrons = crons.length === events.length
-  const panel = soloCrons ? `${SITE_URL}/automatizaciones` : `${SITE_URL}/admin/monitors`
+  const soloSsl = ssls.length === events.length
+  const panel = `${SITE_URL}${soloCrons ? '/automatizaciones' : soloSsl ? '/admin/vencimientos' : '/admin/monitors'}`
 
   const text = `${subject}\n\n${lines.join('\n')}\n\nPanel: ${panel}`
   const html = `<h2 style="font-family:system-ui">Estado de servicios</h2><ul style="font-family:system-ui;font-size:14px">${lines

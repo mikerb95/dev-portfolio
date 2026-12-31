@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import { db } from '../../../../../db'
 import { projectServices } from '../../../../../db/schema'
 import { eq } from 'drizzle-orm'
-import { extractDomain, fetchDomainExpiry } from '../../../../../lib/domains'
+import { comprobarDominio } from '../../../../../lib/vencimientos/db'
 
 // Consulta la fecha de expiración real del dominio vía RDAP y la guarda en renewalDate.
 // El middleware ya exige sesión válida en /api/admin/*.
@@ -11,26 +11,26 @@ export const POST: APIRoute = async ({ params }) => {
   if (!id) return new Response(JSON.stringify({ error: 'id inválido' }), { status: 400 })
 
   const row = await db
-    .select({ name: projectServices.name, url: projectServices.url, category: projectServices.category })
+    .select({ id: projectServices.id, nombre: projectServices.name, url: projectServices.url, vence: projectServices.renewalDate })
     .from(projectServices)
     .where(eq(projectServices.id, id))
     .get()
 
   if (!row) return new Response(JSON.stringify({ error: 'no encontrado' }), { status: 404 })
 
-  const domain = extractDomain(row.url) ?? extractDomain(row.name)
-  if (!domain) {
+  const r = await comprobarDominio(row)
+  if (!r.dominio) {
     return new Response(JSON.stringify({ error: 'No se pudo derivar un dominio de la URL o el nombre.' }), { status: 422 })
   }
-
-  const expiry = await fetchDomainExpiry(domain)
-  if (!expiry) {
+  if (!r.vence) {
     return new Response(
-      JSON.stringify({ error: `RDAP no devolvió fecha para "${domain}" (TLD sin RDAP o dominio no encontrado).`, domain }),
+      JSON.stringify({ error: `El registro no respondió por ${r.dominio}. La fecha se queda como estaba.`, domain: r.dominio }),
       { status: 422 },
     )
   }
 
-  await db.update(projectServices).set({ renewalDate: expiry, updatedAt: new Date() }).where(eq(projectServices.id, id))
-  return new Response(JSON.stringify({ ok: true, domain, renewalDate: expiry.toISOString() }), { status: 200 })
+  return new Response(
+    JSON.stringify({ ok: true, domain: r.dominio, renewalDate: r.vence.toISOString(), cambio: r.cambia, registrador: r.registrador }),
+    { status: 200 },
+  )
 }
