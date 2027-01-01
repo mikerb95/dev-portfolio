@@ -100,7 +100,7 @@ const estiloVisibilidad: Record<string, string> = {
   )}
 
   <!-- ── Banco de recursos ── -->
-  <section class="mb-10">
+  <section data-ayuda="recursos" class="mb-10">
     <div class="flex items-center justify-between gap-3 mb-3">
       <h2 class="text-[13px] font-medium text-ink-50">Banco de recursos</h2>
       <button id="btn-recurso" class="text-[12px] px-3 py-1.5 rounded-lg bg-cyan/10 text-cyan border border-cyan/20 hover:bg-cyan/15 transition-colors">
@@ -158,7 +158,7 @@ const estiloVisibilidad: Record<string, string> = {
   </section>
 
   <!-- ── Catálogo ── -->
-  <section class="mb-10">
+  <section data-ayuda="programas" class="mb-10">
     <div class="flex items-center justify-between gap-3 mb-3">
       <h2 class="text-[13px] font-medium text-ink-50">Catálogo de programas</h2>
       <button id="btn-programa" class="text-[12px] px-3 py-1.5 rounded-lg bg-violet/10 text-violet border border-violet/20 hover:bg-violet/15 transition-colors">
@@ -198,7 +198,7 @@ const estiloVisibilidad: Record<string, string> = {
   </section>
 
   <!-- ── Códigos de grupo ── -->
-  <section class="mb-6">
+  <section data-ayuda="codigos" class="mb-6">
     <div class="flex items-center justify-between gap-3 mb-3">
       <h2 class="text-[13px] font-medium text-ink-50">Códigos de grupo</h2>
       <button id="btn-codigo" class="text-[12px] px-3 py-1.5 rounded-lg bg-lime/10 text-lime border border-lime/20 hover:bg-lime/15 transition-colors">
@@ -333,7 +333,7 @@ const estiloVisibilidad: Record<string, string> = {
       </div>
       <div class="flex justify-end gap-2 mt-1">
         <button type="button" data-cerrar="dlg-codigo" class="px-3 py-1.5 rounded-lg text-ink-200 hover:bg-white/5">Cancelar</button>
-        <button type="submit" class="px-3 py-1.5 rounded-lg bg-lime/15 text-lime border border-lime/25">Generar</button>
+        <button data-ayuda="generar" type="submit" class="px-3 py-1.5 rounded-lg bg-lime/15 text-lime border border-lime/25">Generar</button>
       </div>
     </form>
     <div id="codigo-resultado" class="hidden mt-4 rounded-xl bg-lime/[0.07] border border-lime/25 p-4 text-center">

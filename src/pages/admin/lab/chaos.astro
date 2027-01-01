@@ -1,12 +1,13 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 ---
 
 <AdminLayout title="Chaos Engineering">
   <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
     <p class="text-zinc-400 text-sm max-w-2xl">
       Inyecta fallos <strong class="text-zinc-300">reales</strong> en rutas específicas (500, 503, latencia)
-      y observa cómo el monitoreo los detecta y notifica. Cada flag expira solo (máx 15 min).
+      y observa cómo el monitoreo los detecta y notifica. Cada flag <PistaAdmin id="caos-ttl">expira solo</PistaAdmin> (máx 15 min).
       Las rutas <span class="font-mono text-zinc-300">/admin</span> y <span class="font-mono text-zinc-300">/api/auth</span> están
       protegidas: el caos nunca te deja fuera del panel.
     </p>
@@ -38,7 +39,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro'
         <span class="text-zinc-500 block mb-1">Duración (min)</span>
         <input id="ttl" type="number" value="5" min="1" max="15" class="w-full h-10 px-3 rounded-lg bg-white/5 border border-white/10 text-sm" />
       </label>
-      <button type="submit" class="h-10 px-4 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 transition-colors sm:col-span-1">
+      <button data-ayuda="activar" type="submit" class="h-10 px-4 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 transition-colors sm:col-span-1">
         Activar caos
       </button>
     </form>

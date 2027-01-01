@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import DocsNav from '../../components/DocsNav.astro'
+import LeyendaMermaid from '../../components/docs/LeyendaMermaid.astro'
 
 // Mermaid no tiene un tipo "object diagram" nativo; la convención para
 // representarlo es un classDiagram donde cada "clase" es en realidad una
@@ -125,6 +126,8 @@ const objetos2 = `classDiagram
       datos que efectivamente ocurren en producción.
     </p>
   </div>
+
+  <LeyendaMermaid tipo="objetos" />
 
   <div class="space-y-10">
     <section>

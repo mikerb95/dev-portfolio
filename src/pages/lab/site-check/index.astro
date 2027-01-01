@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import AyudaPublica from '../../../components/ayuda/AyudaPublica.astro'
+import { contextoLab } from '../../../data/ayuda/lab'
 import PistaLab from '../../../components/ayuda/PistaLab.astro'
 import { LAB_EN } from '../../../data/ayuda/lab-en'
 import { LAB_ES } from '../../../data/ayuda/lab-es'
@@ -42,7 +43,7 @@ const PRUEBAS = Object.entries((locale === 'en' ? LAB_EN : LAB_ES).pistas.prueba
       <p class="text-[12px] font-mono text-ink-300 mt-4">
         {sc.disclaimer}
       </p>
-      <AyudaPublica class="mt-6" />
+      <AyudaPublica contexto={contextoLab(locale)} class="mt-6" />
     </header>
 
     <form id="site-check-form" class="rounded-2xl glass p-5 flex flex-col sm:flex-row gap-3 mb-5">

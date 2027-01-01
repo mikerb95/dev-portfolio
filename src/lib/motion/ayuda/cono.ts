@@ -103,8 +103,9 @@ export function montarCono(host: HTMLElement): () => void {
   }
   trazar(visto)
   pintar()
-  if (tl.quieto) preguntas.forEach((p) => responder(p.id, 0))
-  else preguntas.forEach((p, i) => tl.luego(900 + i * 1300, () => responder(p.id, 0)))
+  // Una respuesta sencilla y otra que pide trabajo: el rango cierra por los dos lados.
+  if (tl.quieto) preguntas.forEach((p, i) => responder(p.id, i))
+  else preguntas.forEach((p, i) => tl.luego(900 + i * 1300, () => responder(p.id, i)))
   host.addEventListener('click', (ev) => {
     const b = (ev.target as Element).closest<HTMLElement>('[data-p]')
     if (!b) return

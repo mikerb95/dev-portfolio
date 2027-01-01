@@ -1,10 +1,10 @@
 // Piezas de DOM que comparten el recorrido, las pistas, el mapa y el centro.
 // Solo navegador.
 
-import type { Pantalla } from '../../../data/ayuda/tipos'
 import css from '../../../styles/ayuda.css?inline'
 // De `routing` y no del índice de i18n: el índice trae los dos diccionarios.
 import { delocalizePath, localizedHref } from '../../../i18n/routing'
+import type { Pantalla, Recorrido } from '../../../data/ayuda/tipos'
 import type { Locale } from '../../../i18n/config'
 import { desplazador } from '../../motion/desplazador'
 import type { Caja } from '../geometria'
@@ -69,6 +69,17 @@ export function ocultar(el: HTMLElement): void {
   el.remove()
 }
 
+/**
+ * Al cerrar una ventana propia, el navegador ya devuelve el foco a quien lo tenía.
+ * Esto cubre cuando no lo tenía nadie. El aviso de cierre llega tarde si el equipo
+ * está ocupado, y para entonces la persona pudo seguir con el tabulador: si el foco
+ * ya está en otra parte, se queda ahí.
+ */
+export function devolverFoco(origen: HTMLElement | null): void {
+  const a = document.activeElement
+  if (!a || a === document.body) origen?.focus({ preventScroll: true })
+}
+
 /** Avisa cuando se abre o se cierra cualquier `<dialog>` de la página. */
 export function alCambiarDialogo(fn: () => void): () => void {
   const mo = new MutationObserver((cambios) => {
@@ -80,6 +91,9 @@ export function alCambiarDialogo(fn: () => void): () => void {
 
 /** Dirección de un enlace de la ayuda: las de afuera se dejan como están. */
 export const destino = (href: string, idioma: Locale) => (/^https?:/.test(href) ? href : localizedHref(href, idioma))
+
+/** ¿Tiene sentido ofrecerlo en esta pantalla, tal como está ahora? */
+export const ofrecible = (r: Pick<Recorrido, 'si'>) => !r.si || !!visible(r.si)
 
 /** El primer elemento del selector que se ve de verdad. */
 export function visible(selector: string | undefined): HTMLElement | null {
@@ -96,8 +110,13 @@ export function caja(el: Element, margen = 0): Caja {
   return { left: r.left - margen, top: r.top - margen, width: r.width + margen * 2, height: r.height + margen * 2 }
 }
 
-/** La barra del sitio es el primer `header`, salvo que la página marque otra. */
-const barra = () => document.querySelector('[data-ayuda-barra]') ?? document.querySelector('header')
+/**
+ * La barra que se queda arriba: la que la página marque o el primer `header`
+ * pegado. Uno que se va con el scroll es contenido, y contarlo como barra
+ * empujaba cada paso al borde de abajo de la pantalla.
+ */
+const barra = () =>
+  [...document.querySelectorAll('[data-ayuda-barra], header')].find((b) => ['fixed', 'sticky'].includes(getComputedStyle(b).position)) ?? null
 export const enCabecera = (el: Element) => !!barra()?.contains(el)
 
 /** Hasta dónde llega lo que queda fijo arriba, para no llevar nada debajo de eso. */

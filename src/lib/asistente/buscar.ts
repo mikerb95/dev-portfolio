@@ -9,7 +9,7 @@
 
 import { GRUPOS_PANEL } from '../../data/panel-nav'
 
-export type TipoResultado = 'pagina' | 'cliente' | 'proyecto' | 'cuenta' | 'factura' | 'cotizacion' | 'propuesta'
+export type TipoResultado = 'pagina' | 'cliente' | 'proyecto' | 'cuenta' | 'factura' | 'cotizacion' | 'propuesta' | 'guia'
 
 export type ResultadoBusqueda = {
   tipo: TipoResultado
@@ -17,6 +17,8 @@ export type ResultadoBusqueda = {
   detalle: string | null
   href: string
   puntaje: number
+  /** Solo de una guía, y solo para el asistente: con esto explica sin inventar los pasos. */
+  pasos?: string[]
 }
 
 /** Sin tildes, en minúscula y con un solo espacio: "Dónde  está" casa con "donde esta". */
@@ -59,7 +61,8 @@ export function puntuar(ts: string[], titulo: string, extra = ''): number {
     let p = 0
     if (t.startsWith(termino)) p = 4
     else if (palabrasT.some((w) => w.startsWith(termino))) p = 3
-    else if (t.includes(termino)) p = 2
+    // Dos letras sueltas caben en cualquier parte: «ip» está en «suscripción».
+    else if (termino.length > 2 && t.includes(termino)) p = 2
     else if (palabrasE.some((w) => w.startsWith(termino))) p = 1.5
     else if (termino.length > 3 && e.includes(termino)) p = 1
     if (p > 0) casados++

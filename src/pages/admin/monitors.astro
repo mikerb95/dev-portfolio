@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../components/ayuda/PistaAdmin.astro'
 import { db } from '../../db'
 import { monitors, monitorChecks, monitorIncidents, projects } from '../../db/schema'
 import { desc, eq, gte, isNull } from 'drizzle-orm'
@@ -125,14 +126,14 @@ const upCls = (p: number | null) =>
 ---
 
 <AdminLayout title="Monitoreo">
-  <div class="flex items-center justify-between gap-3 mb-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
     <p class="text-[12px] text-ink-200 max-w-xl">
-      Estado de tus servicios. El sondeo lo dispara un cron externo
-      (<a href="https://console.cron-job.org/jobs" target="_blank" rel="noopener" class="font-mono text-cyan hover:underline">cron-job.org</a>) que pega cada pocos minutos a
+      Estado de tus servicios. El sondeo lo dispara <PistaAdmin id="sondeo">un cron externo</PistaAdmin>{' '}
+      (<a href="https://console.cron-job.org/jobs" target="_blank" rel="noopener" class="font-mono text-cyan hover:underline">cron-job.org</a>) que pega cada pocos minutos a{' '}
       <span class="font-mono text-cyan">/api/cron/uptime-check</span>. Aquí ves uptime, latencia,
       certificados SSL e incidentes.
     </p>
-    <div class="flex gap-2 shrink-0">
+    <div class="flex flex-wrap gap-2">
       <a href="https://console.cron-job.org/jobs" target="_blank" rel="noopener" class="inline-flex items-center gap-2 h-9 px-4 text-[13px] font-medium rounded-full bg-white/5 text-ink-100 border border-white/10 hover:bg-white/10 transition-colors">
         Cron externo
         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
@@ -155,13 +156,13 @@ const upCls = (p: number | null) =>
   </div>
 
   <!-- KPIs -->
-  <div class="grid grid-cols-3 gap-3 md:gap-4 mb-6">
+  <div data-ayuda="cifras" class="grid grid-cols-3 gap-3 md:gap-4 mb-6">
     <div class="rounded-2xl glass p-5">
       <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Caídos</div>
       <div class={`mt-2 text-2xl md:text-3xl font-medium tracking-tight ${down > 0 ? 'text-ember' : 'text-ink-50'}`}>{down}</div>
     </div>
     <div class="rounded-2xl glass p-5">
-      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Degradados</div>
+      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200"><PistaAdmin id="degradado">Degradados</PistaAdmin></div>
       <div class={`mt-2 text-2xl md:text-3xl font-medium tracking-tight ${degraded > 0 ? 'text-violet' : 'text-ink-50'}`}>{degraded}</div>
     </div>
     <div class="rounded-2xl glass p-5">
@@ -216,7 +217,7 @@ const upCls = (p: number | null) =>
     </label>
     <label class="flex flex-col gap-1">
       <span class="text-[10px] font-mono uppercase tracking-[.18em] text-ink-200">URL</span>
-      <input name="url" required type="url" class="h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-[13px] font-mono text-ink-50 focus:border-cyan/40 outline-none" placeholder="https://…" />
+      <input id="mon-url" name="url" required type="url" class="h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-[13px] font-mono text-ink-50 focus:border-cyan/40 outline-none" placeholder="https://…" />
     </label>
     <label class="flex flex-col gap-1">
       <span class="text-[10px] font-mono uppercase tracking-[.18em] text-ink-200">Proyecto (opcional)</span>
@@ -231,16 +232,16 @@ const upCls = (p: number | null) =>
     </label>
     <label class="flex flex-col gap-1 md:col-span-2">
       <span class="text-[10px] font-mono uppercase tracking-[.18em] text-ink-200">Texto que debe contener (opcional)</span>
-      <input name="expectedText" class="h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-[13px] text-ink-50 focus:border-cyan/40 outline-none" placeholder="ej. el título de tu página, para detectar deploys rotos" />
+      <input id="mon-texto" name="expectedText" class="h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-[13px] text-ink-50 focus:border-cyan/40 outline-none" placeholder="ej. el título de tu página, para detectar deploys rotos" />
     </label>
     <div class="md:col-span-2 flex gap-2 justify-end">
       <button type="button" id="btn-cancel" class="h-9 px-4 text-[13px] rounded-full bg-white/5 text-ink-200 border border-white/10 hover:bg-white/10">Cancelar</button>
-      <button type="submit" class="h-9 px-4 text-[13px] font-medium rounded-full bg-cyan/15 text-cyan border border-cyan/30 hover:bg-cyan/25">Crear monitor</button>
+      <button data-ayuda="crear-monitor" type="submit" class="h-9 px-4 text-[13px] font-medium rounded-full bg-cyan/15 text-cyan border border-cyan/30 hover:bg-cyan/25">Crear monitor</button>
     </div>
   </form>
 
   <!-- Lista -->
-  <div class="rounded-2xl glass overflow-hidden">
+  <div data-ayuda="monitores" class="rounded-2xl glass overflow-hidden">
     {items.length === 0 && (
       <p class="text-[12px] font-mono text-ink-300 p-6">
         No hay monitores. Crea el primero con <span class="text-cyan">+ Monitor</span>.

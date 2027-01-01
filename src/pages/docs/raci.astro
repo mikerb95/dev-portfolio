@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import DocsNav from '../../components/DocsNav.astro'
+import NotacionViva from '../../components/docs/NotacionViva.astro'
 import {
   NIVELES_AUTORIDAD,
   ORDEN_NIVELES,
@@ -66,7 +67,7 @@ const aprobaciones = ORDEN_NIVELES.map((nivel) => ({
     <h2 id="leyenda" class="scroll-mt-28 text-sm font-semibold text-ink-50 mb-4 pb-2 border-b border-white/10">Los cuatro roles</h2>
     <div class="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-10">
       {(Object.keys(LEYENDA_RACI) as RolRaci[]).map((r) => (
-        <div class="glass rounded-2xl p-4 border border-white/10">
+        <div class="glass rounded-2xl p-4 border border-white/10" data-notacion={r}>
           <div class="flex items-center gap-2 mb-1">
             <span class={`inline-flex items-center justify-center w-6 h-6 rounded-md border font-mono text-[12px] ${ESTILO_ROL[r]}`}>{r}</span>
             <span class="text-[13.5px] font-medium text-ink-50">{LEYENDA_RACI[r].nombre}</span>
@@ -109,8 +110,8 @@ const aprobaciones = ORDEN_NIVELES.map((nivel) => ({
                     {roles && roles.length > 0 ? (
                       <span class="inline-flex gap-1 justify-center">
                         {roles.map((rol) => (
-                          <span class={`inline-flex items-center justify-center w-6 h-6 rounded-md border font-mono text-[12px] ${ESTILO_ROL[rol]}`} title={LEYENDA_RACI[rol].nombre}>
-                            {rol}
+                          <span class={`inline-flex items-center justify-center w-6 h-6 rounded-md border font-mono text-[12px] ${ESTILO_ROL[rol]}`} data-n={rol}>
+                            {rol}<span class="sr-only">, {LEYENDA_RACI[rol].nombre}</span>
                           </span>
                         ))}
                       </span>
@@ -160,4 +161,5 @@ const aprobaciones = ORDEN_NIVELES.map((nivel) => ({
       </span>
     </a>
   </div>
+  <NotacionViva />
 </BaseLayout>

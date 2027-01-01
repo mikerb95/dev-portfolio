@@ -1,0 +1,20 @@
+---
+// Un término que se explica solo en las páginas que abre un cliente con un enlace
+// (propuesta, acuerdo, cobro). Las mismas reglas de colocación que Pista.astro, y
+// una más: nunca dentro de lo que `vista-render.ts` vuelve a pintar.
+import { PISTAS_CLIENTE } from '../../data/ayuda/cliente'
+import type { DatosPista } from '../../lib/ayuda/marca'
+import { textosAyuda } from '../../lib/ayuda/textos'
+import PistaBase from './PistaBase.astro'
+
+interface Props {
+  id: keyof typeof PISTAS_CLIENTE
+  datos?: DatosPista
+  punto?: boolean
+  class?: string
+}
+
+const { id, datos, punto, class: clase } = Astro.props
+---
+
+<PistaBase id={id} etiqueta={textosAyuda('es').queEs(PISTAS_CLIENTE[id].titulo)} datos={datos} punto={punto} class={clase}><slot /></PistaBase>

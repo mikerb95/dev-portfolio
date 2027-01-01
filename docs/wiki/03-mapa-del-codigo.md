@@ -109,9 +109,14 @@ sitios), `indexnow.ts`, `resumen-semanal*.ts`, `pulso-publico.ts`,
 
 `lab/findings.ts` + `findings-store.ts` (SAST/DAST/a11y), `lab/mutation.ts`,
 `lab/load-test.ts`, `lab/pipeline-live.ts`, `contracts.ts` (Zod),
-`fingerprint.ts` + `fingerprint-client.ts`, `cv-downloads.ts`. La ayuda guiada
-del laboratorio está en `data/ayuda/lab*.ts` y `motion/ayuda/` (un archivo por
-explicador).
+`fingerprint.ts` + `fingerprint-client.ts`, `cv-downloads.ts`.
+
+### Ayuda guiada
+
+`ayuda/` (`logica.ts`, `geometria.ts`, `estado.ts` y `marca.ts` son puros; `ui/` es
+el navegador), `motion/ayuda/` (un archivo por dibujo explicativo) y
+`motion/notacion.ts` (leyenda viva de `/docs`). Los textos viven en `data/ayuda/`,
+un archivo por superficie: `portal`, `lab`, `cliente`, `admin/`, `publico` y `ep`.
 
 ### Documentación y diagramas
 

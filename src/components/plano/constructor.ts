@@ -617,9 +617,10 @@ export function montarConstructor(raiz: HTMLElement, d: DatosConstructor) {
     el.innerHTML = `
       <div class="pl-chips pl-chips--grandes">${planes
         .map((p) =>
-          chip(p.t, s.plan.tipo === p.v, `data-accion="set" data-ruta="planPago" data-valor="${p.v}" ${p.ok ? '' : 'disabled title="No aplica a este monto o está apagado en las reglas"'}`),
+          chip(p.t, s.plan.tipo === p.v, `data-accion="set" data-ruta="planPago" data-valor="${p.v}" ${p.ok ? '' : 'disabled'}`),
         )
         .join('')}</div>
+      ${planes.some((p) => !p.ok) ? '<p class="pl-sub mt-2">Las opciones apagadas no aplican a este monto, o están apagadas en las reglas.</p>' : ''}
       ${
         s.plan.tipo === 'cuotas'
           ? `<div class="pl-fila"><span class="pl-fila__label">Número de cuotas</span><div class="pl-chips">${Array.from({ length: opc.maxCuotas }, (_, i) => i + 1)

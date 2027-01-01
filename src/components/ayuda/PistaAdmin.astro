@@ -1,0 +1,19 @@
+---
+// Un término del panel que se explica solo. Las mismas reglas que Pista.astro: va
+// junto a un título o una cifra, nunca encima de un botón.
+import { PISTAS_PANEL } from '../../data/ayuda/admin/pistas'
+import type { DatosPista } from '../../lib/ayuda/marca'
+import { textosAyuda } from '../../lib/ayuda/textos'
+import PistaBase from './PistaBase.astro'
+
+interface Props {
+  id: string
+  datos?: DatosPista
+  punto?: boolean
+  class?: string
+}
+
+const { id, datos, punto, class: clase } = Astro.props
+---
+
+<PistaBase id={id} etiqueta={textosAyuda('es').queEs(PISTAS_PANEL[id].titulo)} datos={datos} punto={punto} class={clase}><slot /></PistaBase>

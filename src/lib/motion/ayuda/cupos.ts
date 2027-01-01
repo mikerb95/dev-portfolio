@@ -20,7 +20,7 @@ export function montarCupos(host: HTMLElement): () => void {
   const uso = { reunion: 0, ronda: 0 }
   const cupo = { reunion: CUPOS_POR_DEFECTO.reuniones, ronda: CUPOS_POR_DEFECTO.rondasDeCambios }
   const fila = (id: 'reunion' | 'ronda', nombre: string) => `<div class="cu-fila" data-fila="${id}"><span>${nombre}</span><span class="cu-huecos">${'<i></i>'.repeat(cupo[id])}</span>
-    <button type="button" data-usar="${id}">${id === 'reunion' ? 'Pedir una' : 'Pedir una'}<span class="ay-solo-voz"> ${nombre.toLowerCase()}</span></button></div>`
+    <button type="button" data-usar="${id}" aria-label="Pedir una ${id === 'reunion' ? 'reunión' : 'ronda de cambios'}">Pedir una</button></div>`
   host.innerHTML = `<div class="ax-cupos"><div class="cu-incluido"><small>Incluido en el precio</small>${fila('reunion', 'Reuniones')}${fila('ronda', 'Rondas de cambios')}</div>
     <div class="cu-aparte"><small>Se cotiza aparte</small><span class="cu-extras"></span></div>
     <p class="ax-dice" aria-live="polite"></p></div>`

@@ -12,6 +12,10 @@ import CintaEtapa from '../components/ep/CintaEtapa.astro'
 import BandejaInstructor from '../components/ep/BandejaInstructor.astro'
 import CarpetaCierre from '../components/ep/CarpetaCierre.astro'
 import AgendaInstructor from '../components/ep/AgendaInstructor.astro'
+import AyudaPublica from '../components/ayuda/AyudaPublica.astro'
+import PistaEp from '../components/ayuda/PistaEp.astro'
+import { CONTEXTO_EP } from '../data/ayuda/ep'
+import { valoresDelAnio } from '../lib/sena-remuneracion'
 
 const INICIO_ISO = '2026-09-09'
 const FIN_ISO = '2027-03-08'
@@ -290,6 +294,14 @@ const lineamientosCorreo = [
   },
 ]
 
+// El salario mínimo que la página está usando, con el año del decreto que lo fijó:
+// si el del año en curso aún no está cargado, se dice el anterior y no se inventa.
+const minimo = valoresDelAnio(new Date().getFullYear())
+const datosMinimo = {
+  anio: String(minimo.anioFuente),
+  valor: new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(minimo.smmlv),
+}
+
 const meta = [
   { k: 'Ficha', v: '3114731 · 3114732 · 3114733' },
   { k: 'Programa', v: 'ADSO · Tecnólogo' },
@@ -332,6 +344,7 @@ const meta = [
             exactas y los formatos que pide cada hito. Abajo hay una calculadora que
             arma la misma cinta para cualquier otra ficha.
           </p>
+          <div data-hero-sigue class="ep-ayuda mt-6"><AyudaPublica contexto={CONTEXTO_EP} /></div>
         </div>
 
         <dl data-hero-sigue class="grid grid-cols-2 gap-x-8 gap-y-4 lg:text-right shrink-0">
@@ -390,7 +403,7 @@ const meta = [
 
           <div class="grid sm:grid-cols-2 gap-x-8 gap-y-6 mb-6">
             <div>
-              <h3 class="text-[13px] text-ink-50 font-medium mb-2.5">Cuánto se paga (apoyo sobre el SMMLV)</h3>
+              <h3 class="text-[13px] text-ink-50 font-medium mb-2.5">Cuánto se paga (apoyo sobre el <PistaEp id="smmlv" datos={datosMinimo}>SMMLV</PistaEp>)</h3>
               <div class="grid gap-1.5">
                 {apoyoPorModalidad.map((m) => (
                   <div class="rounded-lg bg-white/[.03] border border-white/10 px-3 py-2.5">
@@ -415,7 +428,7 @@ const meta = [
 
             <div class="grid gap-6 content-start">
               <div>
-                <h3 class="text-[13px] text-ink-50 font-medium mb-2.5">Auxilio según modalidad de trabajo</h3>
+                <h3 class="text-[13px] text-ink-50 font-medium mb-2.5"><PistaEp id="auxilio">Auxilio</PistaEp> según modalidad de trabajo</h3>
                 <ul class="grid gap-1.5">
                   {auxilios.map((a) => (
                     <li class="flex items-baseline gap-3 text-[12px]">
@@ -431,7 +444,7 @@ const meta = [
             </div>
           </div>
 
-          <h3 class="text-[13px] text-ink-50 font-medium mb-2.5">Prestaciones que se causan desde el primer día de práctica</h3>
+          <h3 class="text-[13px] text-ink-50 font-medium mb-2.5"><PistaEp id="prestaciones">Prestaciones</PistaEp> que se causan desde el primer día de práctica</h3>
           <ul class="grid sm:grid-cols-3 gap-1.5 mb-6">
             {prestaciones.map((p) => (
               <li class="rounded-lg bg-white/[.03] border border-white/10 px-3 py-2.5">
@@ -526,6 +539,7 @@ const meta = [
           <div class="flex items-center gap-2 mb-1">
             <span class="w-1.5 h-1.5 rounded-full bg-cyan"></span>
             <span class="text-[11px] font-mono uppercase tracking-[.15em] text-ink-100">Bitácoras</span>
+            <PistaEp id="bitacora" punto />
           </div>
           <p class="text-[11px] font-mono text-ink-300 mb-4 pl-3.5">6 · mensuales · GFPI-F-147</p>
           <p class="text-[11px] text-ink-300 leading-relaxed mb-4 pl-3.5">
@@ -555,6 +569,7 @@ const meta = [
           <div class="flex items-center gap-2 mb-1">
             <span class="w-1.5 h-1.5 rounded-full bg-violet"></span>
             <span class="text-[11px] font-mono uppercase tracking-[.15em] text-ink-100">Visitas</span>
+            <PistaEp id="visita" punto />
           </div>
           <p class="text-[11px] font-mono text-ink-300 mb-4 pl-3.5">3 · trimestrales · GFPI-F-023</p>
           <ol data-entrada class="space-y-2.5">
@@ -815,7 +830,8 @@ const meta = [
           <p class="text-[13px] text-ink-200 leading-relaxed mb-6">
             Proyecta bitácoras, visitas y cierre a partir de tu fecha de inicio real.
             La etapa productiva dura lo mismo en los dos niveles (864 horas, unos 6
-            meses): lo que cambia entre técnico y tecnólogo es la etapa lectiva.
+            meses): lo que cambia entre técnico y tecnólogo es la{' '}
+            <PistaEp id="fases">etapa lectiva</PistaEp>.
           </p>
 
           <div class="grid gap-3 mb-4">
@@ -1043,7 +1059,8 @@ const meta = [
     .wa-fab,
     #lang-suggest,
     .ambient-blobs,
-    .halo {
+    .halo,
+    .ep-ayuda {
       display: none !important;
     }
     .grain::after {

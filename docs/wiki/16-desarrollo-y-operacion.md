@@ -118,8 +118,10 @@ Proyecto de Vercel correcto: **`dev-portfolio`**; confirmar
 - **Me bloqueé a mí mismo**: borrar la fila de la IP en `blocked_ips`
   (incidente del 10 sep 2026); asegurar `SECURITY_IP_ALLOWLIST`.
 - **Restaurar backup**: `scripts/restore-backup.mjs`.
-- **Demo con datos viejos**: `npm run seed:demo` (las gráficas se ven muertas si
-  el historial sembrado termina días atrás).
+- **Demo con datos viejos**: el cron `portal-demo-reseed` corre cada noche las
+  fechas de revisiones, incidentes, CI y seguridad en días completos, así que no
+  debería pasar. Si pasa, mirar si ese cron está corriendo; `npm run seed:demo`
+  la deja como nueva.
 - **WAF**: `vercel firewall rules` (3 reglas propias, sep 2026).
 
 ## Trampas conocidas del entorno

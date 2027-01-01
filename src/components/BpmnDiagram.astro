@@ -185,7 +185,7 @@ const uid = proceso.id
 
       {/* ── Figuras ────────────────────────────────────────────────────── */}
       <g class="bpmn-nodes">
-        {nodes.map((n) => <BpmnShape node={n} />)}
+        {nodes.map((n) => <g data-n={n.type}><BpmnShape node={n} /></g>)}
       </g>
     </svg>
   </div>

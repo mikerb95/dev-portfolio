@@ -1460,6 +1460,11 @@ const es = {
       'La bóveda de credenciales, los backups y la gestión de sesiones quedan fuera.',
       'El panel se muestra en español: es la interfaz real que uso, sin traducir.',
     ],
+    guiasHeading: 'O entra con un recorrido de dos minutos, paso a paso:',
+    guias: {
+      'demo-negocio': { titulo: 'El negocio en una pantalla', resumen: 'Qué entra, qué cuesta cada proyecto y qué quedó prometido.' },
+      'demo-sistema': { titulo: 'El sitio se cuida solo', resumen: 'Cómo se vigilan los sitios y qué pasa cuando algo falla.' },
+    },
     passDuration: 'El pase dura 2 horas',
     passNote: 'Sin correo, sin cuenta, sin cookies de rastreo.',
     cta: 'Entrar a la demo',

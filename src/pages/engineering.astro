@@ -1,6 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import CardPopover from '../components/CardPopover.astro'
+import AyudaPublica from '../components/ayuda/AyudaPublica.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import InstrumentoVisita from '../components/engineering/InstrumentoVisita.astro'
 import { db } from '../db'
 import { webVitals, ciRuns, monitorChecks, monitorDaily, monitorIncidents, monitors } from '../db/schema'
@@ -379,6 +382,7 @@ const statusMini = tiraDias.slice(-30)
           {e.introA}<em>{e.introEmphasis}</em>{e.introB}
           <span class="text-ink-300"> {e.introHint}</span>
         </p>
+        <div data-hero-sigue><AyudaPublica contexto={contextoPublico(locale)} mapa class="mt-7" /></div>
       </div>
       <InstrumentoVisita tablas={tablasVitals} histos={histosVitals} p75s={p75Vitals} muestras={totalSamples} dias={VITALS_DAYS} />
     </header>
@@ -395,9 +399,9 @@ const statusMini = tiraDias.slice(-30)
           {e.secciones.vitals.titulo}
         </h2>
         <div class="max-w-md">
-          <p class="text-[14px] text-ink-300 leading-relaxed">{e.secciones.vitals.sub}</p>
+          <p class="text-[14px] text-ink-300 leading-relaxed">{e.secciones.vitals.sub}{' '}<PistaPublica id="vitals" punto /></p>
           <p class="text-[11px] font-mono text-ink-400 mt-2">
-            {interpolate(e.vitals.meta, { days: VITALS_DAYS, samples: totalSamples.toLocaleString(intlLocale(locale)) })}
+            <PistaPublica id="p75">p75</PistaPublica>{interpolate(e.vitals.meta, { days: VITALS_DAYS, samples: totalSamples.toLocaleString(intlLocale(locale)) }).slice(3)}
           </p>
         </div>
       </div>
@@ -407,7 +411,7 @@ const statusMini = tiraDias.slice(-30)
           <p class="text-[13px] text-ink-300">{e.vitals.empty}</p>
         </div>
       ) : (
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" data-foco data-entrada data-medidores>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" data-foco data-entrada data-medidores data-ayuda="medidores">
           {medidores.map((v, i) => (
             <CardPopover id={`vital-${v.metric}`} class={i === 0 ? 'col-span-2 lg:col-span-1' : ''}>
               <div class="medidor foco rounded-2xl glass p-4 cursor-default" data-medidor={v.metric} data-tope={v.tope}>
@@ -520,9 +524,10 @@ const statusMini = tiraDias.slice(-30)
         <h2 id="sec-pipeline" data-titular class="text-3xl md:text-5xl font-medium tracking-[-.025em] text-ink-50 leading-[1.05] max-w-2xl">
           {e.secciones.pipeline.titulo}
         </h2>
-        <p class="text-[14px] text-ink-300 leading-relaxed max-w-md">{e.secciones.pipeline.sub}</p>
+        <p class="text-[14px] text-ink-300 leading-relaxed max-w-md">{e.secciones.pipeline.sub}{' '}<PistaPublica id="pipeline" punto /></p>
       </div>
 
+      <div data-ayuda="pipeline">
       <CardPopover id="ci-pipeline">
         <div class="rounded-2xl glass p-6 md:p-8 cursor-default" data-pipeline>
           {lastSuccess ? (
@@ -647,6 +652,7 @@ const statusMini = tiraDias.slice(-30)
           </div>
         </Fragment>
       </CardPopover>
+      </div>
     </section>
 
     <!-- ── /03 Disponibilidad ── -->
@@ -660,9 +666,10 @@ const statusMini = tiraDias.slice(-30)
         <h2 id="sec-uptime" data-titular class="text-3xl md:text-5xl font-medium tracking-[-.025em] text-ink-50 leading-[1.05] max-w-2xl">
           {e.secciones.uptime.titulo}
         </h2>
-        <p class="text-[14px] text-ink-300 leading-relaxed max-w-md">{e.secciones.uptime.sub}</p>
+        <p class="text-[14px] text-ink-300 leading-relaxed max-w-md">{e.secciones.uptime.sub}{' '}<PistaPublica id="disponibilidad" punto /></p>
       </div>
 
+      <div data-ayuda="disponibilidad">
       <CardPopover id="uptime">
         <div class="rounded-2xl glass p-6 md:p-8 cursor-default grid lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] gap-10 lg:gap-14" data-disponibilidad>
           <div>
@@ -739,6 +746,7 @@ const statusMini = tiraDias.slice(-30)
           </div>
         </Fragment>
       </CardPopover>
+      </div>
     </section>
 
     <!-- ── /04 Compruébalo tú mismo ── -->

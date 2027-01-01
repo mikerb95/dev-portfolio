@@ -335,7 +335,7 @@ export function htmlCinta(c: Cinta): string {
     .map(
       (b) =>
         `<span class="ct-b" data-b="${b.n}" style="--col:${b.desde + 1};--span:${b.hasta - b.desde + 1};--fila:${c.filas.find((f) => f.bitacora === b.n)!.fila}">` +
-        `<b>B${b.n}</b><em>${fCorto(fecha(b.cierreIso))}${b.entregaIso ? ' <span class="ct-b-aviso" title="' + esc(b.motivo ?? '') + '">▲</span>' : ''}</em></span>`,
+        `<b>B${b.n}</b><em>${fCorto(fecha(b.cierreIso))}${b.entregaIso ? ' <span class="ct-b-aviso">▲</span>' : ''}</em></span>`,
     )
     .join('')
   const cola = c.filas

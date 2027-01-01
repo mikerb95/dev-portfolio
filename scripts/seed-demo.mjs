@@ -163,6 +163,14 @@ const FINANCES = [
   [4, 4, 'Sitio Estudio Mora (cierre)', 2_100_000, 'cobrado', -90],
 ]
 
+const INTENTOS = [
+  ['recon_cms', 'low', '/tienda-vieja/panel', 'NL', 46],
+  ['secrets_probing', 'medium', '/copia-2019/config.txt', 'US', 31],
+  ['auth_probing', 'medium', '/intranet/entrar', 'BR', 18],
+  ['bad_bot', 'low', '/catalogo-2018', 'SG', 12],
+  ['injection', 'high', '/buscar-producto', 'DE', 5],
+]
+
 const INTERACTIONS = [
   ['meeting', 1, 1, 'Revisión de despacho por zonas', 'Piden agregar zona norte y franja horaria de entrega.', -3, 'Cotizar zona norte', 4, false],
   ['call', 2, 2, 'Recordatorios por WhatsApp', 'Confirman plantilla aprobada por Meta. Arrancamos el lunes.', -5, 'Configurar plantilla en Twilio', -1, false],
@@ -260,6 +268,20 @@ async function seed() {
     args: [3, sec(now - 12 * DAY - 10 * 3_600_000), sec(now - 12 * DAY - 6 * 3_600_000), 4 * 3600,
            'Timeout del proveedor de mapas', sec(now - 12 * DAY)],
   })
+
+  // Intentos inventados para la pantalla de seguridad. Las IP son las reservadas
+  // para documentación (RFC 5737) y las rutas no existen: la demo es pública y no
+  // puede servir de pista de qué vigila el sitio de verdad.
+  await db.batch(
+    INTENTOS.flatMap(([category, severity, path, country, hits], i) =>
+      [0.1, 0.55, 1.6, 3.2, 5.4].map((dias, j) => ({
+        sql: `insert into security_events (at, ip, ip_hash, method, path, country, category, severity, action, status_code, hits)
+              values (?, ?, ?, 'GET', ?, ?, ?, ?, ?, ?, ?)`,
+        args: [sec(now - (dias + i * 0.03) * DAY), `203.0.113.${10 + i * 7 + j}`, `demo-${i}-${j}`, path, country, category, severity,
+               j === 1 ? 'blocked' : 'logged', j === 1 ? 403 : 404, Math.max(1, Math.round(hits * (1 - j * 0.15)))],
+      }))
+    )
+  )
 
   const shas = ['a1b2c3d', '4e5f6a7', '8b9c0d1', '2e3f4a5', '6b7c8d9', '0e1f2a3', '4b5c6d7']
   await db.batch(

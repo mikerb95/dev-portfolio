@@ -59,6 +59,12 @@ privado). Índice en `/docs`. Páginas:
   `usability-testing`, `pipeline-en-vivo`.
 - **Infra**: `docker`.
 
+En los diagramas de motor propio, en casos de uso y en la matriz RACI, la leyenda
+está viva: al señalar un símbolo sale qué significa y se encienden los iguales, y
+al señalar una entrada de la leyenda se encienden los suyos. El texto sale de la
+misma leyenda de la página (`data-n` en el símbolo, `data-notacion` en su
+explicación; `src/lib/motion/notacion.ts`). Los de Mermaid llevan una leyenda fija.
+
 ## Rutas con token o PIN (públicas pero no indexadas)
 
 | Ruta | Para quién |
@@ -107,6 +113,28 @@ explican al pasar el cursor, enfocar o tocar (RF-511).
 - Lo que se señala lleva `data-ayuda="..."`. Si una pantalla cambia,
   `tests/ayuda-lab.test.ts` falla cuando un recorrido queda señalando la nada.
 - Plan y decisiones en [`docs/plan-ayuda-guiada.md`](../plan-ayuda-guiada.md).
+
+## Ayuda en las demás páginas públicas (RF-048)
+
+El mismo motor, con lo que cada página necesita:
+
+| Dónde | Qué hay | Textos |
+|---|---|---|
+| `/engineering`, `/status`, `/security`, `/architecture`, `/automatizaciones`, `/log` | Botón «¿Qué es cada cosa?» y términos que se explican | `src/data/ayuda/publico-es.ts` y `publico-en.ts` |
+| `/certifications`, `/changelog`, `/demo`, `/login`, `/capacitacion/acceso` | Solo términos | Los mismos |
+| `/ep` | Tres recorridos (cronograma, pago y asunto del correo), mapa y términos | `src/data/ayuda/ep.ts` |
+| `/propuesta/<token>`, `/acuerdo/<token>` | Recorridos para leer, decidir y pedir un adicional | `src/data/ayuda/cliente.ts` |
+| `/c/<code>`, `/pay`, `/mis-pagos` | Solo términos | Los mismos |
+
+- Aquí nadie viene a hacer una tarea, viene a entender una cifra: por eso las
+  vitrinas no tienen recorridos.
+- La ayuda de las páginas de cliente **no interpreta el contrato, no marca
+  casillas y no paga**: ubica, y la persona decide.
+- Sin ayuda a propósito: la portada, `/contact`, `/paginas-web`,
+  `/capacitacion-ia`, `/tools` (su texto ya lo dice todo), `/hackaton`, `/notes` y
+  lo que se proyecta.
+- Un `title` nativo solo se queda si nombra un botón de ícono, completa un texto
+  recortado o lee un dato de una gráfica. `tests/ayuda-publico.test.ts` lo vigila.
 
 ## SEO y AEO
 

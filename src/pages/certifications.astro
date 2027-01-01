@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import CertCard from '../components/CertCard.astro'
 import { db } from '../db'
 import { educationMilestones, skillTracks, skillSessions, skillMilestones } from '../db/schema'
@@ -164,7 +167,7 @@ const byStatus = {
           <span class="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent max-w-[80px]"></span>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {visibleSpecializations.map((sp) => (
+          {visibleSpecializations.map((sp, i) => (
             <div class="rounded-2xl glass p-6 border border-white/5">
               <p class="text-[17px] font-medium text-ink-50 leading-snug">{sp.name}</p>
               {sp.tagline && <p class="text-[13px] text-ink-300 mt-1.5 leading-relaxed">{sp.tagline}</p>}
@@ -181,13 +184,13 @@ const byStatus = {
                 <div>
                   <p class="text-[22px] font-medium text-ink-50 tabular-nums">{sp.pct}%</p>
                   <p class="text-[10px] font-mono uppercase tracking-[.12em] text-ink-300 mt-0.5">
-                    {cert.specialization.syllabusLabel}
+                    {i === 0 ? <PistaPublica id="temario">{cert.specialization.syllabusLabel}</PistaPublica> : cert.specialization.syllabusLabel}
                   </p>
                 </div>
                 <div>
                   <p class="text-[22px] font-medium text-ink-50 tabular-nums">{sp.recordStreak}</p>
                   <p class="text-[10px] font-mono uppercase tracking-[.12em] text-ink-300 mt-0.5">
-                    {cert.specialization.streakLabel}
+                    {i === 0 ? <PistaPublica id="racha">{cert.specialization.streakLabel}</PistaPublica> : cert.specialization.streakLabel}
                   </p>
                 </div>
               </div>
@@ -252,6 +255,7 @@ const byStatus = {
     </section>
 
   </div>
+  <AyudaRaiz contexto={contextoPublico(locale, true)} />
 </BaseLayout>
 
 <script>

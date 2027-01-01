@@ -55,7 +55,8 @@ RF-210, RF-211, RF-219. Plan: [`docs/plan-asistente.md`](../plan-asistente.md)
 `/notes/un-asistente-que-escribe-con-permiso`.
 
 - Caja "Pregunta o busca" del dashboard: primero **búsqueda instantánea**
-  (`asistente/buscar.ts`, recorre `panel-nav.ts` y fichas de la base), y al
+  (`asistente/buscar.ts`, recorre `panel-nav.ts`, fichas de la base y los
+  recorridos de la ayuda guiada, `asistente/buscar-guias.ts`), y al
   enviar, el asistente con IA (`asistente/motor-api.ts`).
 - **Herramientas de lectura** (`asistente/herramientas/`): negocio (proyectos,
   clientes, cuentas de cobro), bandeja (mensajes pendientes), pagos,

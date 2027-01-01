@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 import { ultimasCorridasVigia, type Pendiente } from '../../../lib/vigia/sesion'
 import { leerInforme, porPrioridad } from '../../../lib/vigia/informe'
 
@@ -29,7 +30,7 @@ const fechaVigia = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeS
       Hallazgos de <strong class="text-zinc-300">análisis estático</strong> (npm audit, CodeQL) y
       <strong class="text-zinc-300">accesibilidad</strong> (axe sobre las páginas públicas), reportados
       por CI. Un hallazgo persiste entre corridas hasta que lo marcas <span class="text-emerald-400">resuelto</span>
-      o <span class="text-sky-400">aceptado</span> - la historia de "lo encontré y lo cerré", no un scan que se olvida.
+      o <span class="text-sky-400"><PistaAdmin id="hallazgo">aceptado</PistaAdmin></span> - la historia de "lo encontré y lo cerré", no un scan que se olvida.
     </p>
   </div>
 

@@ -67,17 +67,21 @@ function montar(c: ContextoAyuda) {
     const t = e.target as HTMLElement | null
     if (t?.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return
     e.preventDefault()
-    void abrirCentro(t)
+    // Sin recorridos, la tecla hace lo mismo que el botón de la página: el mapa.
+    const mapa = document.querySelector('[data-ayuda-abrir]') ? null : document.querySelector<HTMLElement>('[data-ayuda-mapa]')
+    void (mapa ? abrirMapa(mapa) : abrirCentro(t))
   })
 
   // `?guia=<id>` abre un recorrido desde un enlace: el buscador del panel, el
-  // asistente, la wiki. Se quita de la dirección para que recargar no lo repita.
-  const url = new URL(location.href)
-  const pedido = url.searchParams.get('guia')
+  // asistente, la wiki. Se quita de la dirección para que recargar no lo repita,
+  // pero solo cuando ya arrancó: antes, una recarga a media descarga lo perdía.
+  const pedido = new URL(location.href).searchParams.get('guia')
   if (pedido) {
-    url.searchParams.delete('guia')
-    history.replaceState(history.state, '', url)
-    return void empezar(pedido)
+    return void empezar(pedido).then(() => {
+      const url = new URL(location.href)
+      url.searchParams.delete('guia')
+      history.replaceState(history.state, '', url)
+    })
   }
 
   const e = alm.leer()

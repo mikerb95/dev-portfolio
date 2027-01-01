@@ -10,7 +10,7 @@ import { ok, type Herramienta } from './tipos'
 const buscarTool: Herramienta = {
   nombre: 'buscar_en_panel',
   descripcion:
-    'Busca páginas del panel y fichas (clientes, proyectos, cuentas de cobro, facturas, briefings, propuestas) por nombre o tema, y devuelve el enlace de cada una. Úsala para "¿dónde veo…?", "llévame a…" o para dar el enlace exacto al final de una respuesta.',
+    'Busca páginas del panel y fichas (clientes, proyectos, cuentas de cobro, facturas, briefings, propuestas) por nombre o tema, y los recorridos guiados del panel (tipo guia, con sus pasos). Devuelve el enlace de cada uno. Úsala para "¿dónde veo…?", "llévame a…", "¿cómo hago…?" o para dar el enlace exacto al final de una respuesta.',
   esquema: z.object({
     consulta: z.string().min(2).max(120).describe('Palabras a buscar, por ejemplo "dominios" o "barbería"'),
   }),

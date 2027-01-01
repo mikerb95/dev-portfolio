@@ -78,5 +78,5 @@ const uid = `act-${model.id}`
     ))
   }
 
-  {l.nodes.map((n) => <ActivityShape node={n} />)}
+  {l.nodes.map((n) => <g data-n={n.type}><ActivityShape node={n} /></g>)}
 </svg>

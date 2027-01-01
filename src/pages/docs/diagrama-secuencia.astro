@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import DocsNav from '../../components/DocsNav.astro'
+import LeyendaMermaid from '../../components/docs/LeyendaMermaid.astro'
 
 const diagramas = [
   {
@@ -144,6 +145,8 @@ const diagramas = [
       observabilidad, enforcement de seguridad y procesamiento de pagos.
     </p>
   </div>
+
+  <LeyendaMermaid tipo="secuencia" />
 
   <div class="space-y-10">
     {diagramas.map((d) => (

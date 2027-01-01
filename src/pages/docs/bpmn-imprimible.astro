@@ -50,7 +50,10 @@ const ALTO_MUESTRA = 32
 // Las tareas van más grandes que los eventos: lo que distingue a una tarea de
 // otra es el marcador de la esquina, y encogido al tamaño de un círculo se
 // convierte en una mancha de tres píxeles que no dice nada.
-const muestras = leyendaBpmn.map((item) => ({
+//
+// La compuerta no va en esta lista: la tabla de abajo la explica entera, y con
+// ella la hoja se pasa por una fila.
+const muestras = leyendaBpmn.filter((item) => item.type !== 'gatewayExclusive').map((item) => ({
   ...item,
   ...muestra(item.type, item.type.startsWith('task') ? 48 : ALTO_MUESTRA),
 }))
@@ -279,7 +282,7 @@ const procesos = procesosBpmn.map((proceso) => {
        @page y este ancho deja de aplicarse. */
     width: 180mm;
     margin: 0 auto;
-    padding: 12mm 0;
+    padding: 0;
     break-after: page;
   }
 
@@ -390,7 +393,7 @@ const procesos = procesosBpmn.map((proceso) => {
   .subtitulo {
     font-size: 11.5pt;
     font-weight: 600;
-    margin: 10mm 0 2mm;
+    margin: 8mm 0 2mm;
   }
 
   .parrafo {
@@ -456,13 +459,14 @@ const procesos = procesosBpmn.map((proceso) => {
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 3mm 8mm;
+    /* Tres columnas: con dos, la tabla de compuertas pasa sola a otra hoja. */
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3mm 5mm;
   }
 
   .leyenda li {
     display: flex;
-    gap: 4mm;
+    gap: 3mm;
     align-items: center;
     break-inside: avoid;
   }

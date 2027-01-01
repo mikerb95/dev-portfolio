@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../../layouts/BaseLayout.astro'
 import AyudaPublica from '../../../../components/ayuda/AyudaPublica.astro'
+import { contextoLab } from '../../../../data/ayuda/lab'
 import PistaLab from '../../../../components/ayuda/PistaLab.astro'
 import HuellaCrestas from '../../../../components/lab/HuellaCrestas.astro'
 import { getRoom } from '../../../../lib/fingerprint'
@@ -65,7 +66,7 @@ const defensas = [
           <p class="text-[14px] text-ink-100 max-w-2xl leading-relaxed" data-hero-sigue>
             {b.boardIntroPre} <PistaLab id="sin-cookies" class="text-ember">{b.revisitsWord}</PistaLab> {b.boardIntroPost}
           </p>
-          <div class="mt-5" data-hero-sigue><AyudaPublica /></div>
+          <div class="mt-5" data-hero-sigue><AyudaPublica contexto={contextoLab(locale)} /></div>
         </header>
 
         <p id="board-expired" class="hidden text-[13px] text-ember mb-6">

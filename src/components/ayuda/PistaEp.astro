@@ -1,0 +1,19 @@
+---
+// Un término que se explica solo en `/ep`. Las mismas reglas de colocación que
+// Pista.astro.
+import { PISTAS_EP } from '../../data/ayuda/ep'
+import type { DatosPista } from '../../lib/ayuda/marca'
+import { textosAyuda } from '../../lib/ayuda/textos'
+import PistaBase from './PistaBase.astro'
+
+interface Props {
+  id: keyof typeof PISTAS_EP
+  datos?: DatosPista
+  punto?: boolean
+  class?: string
+}
+
+const { id, datos, punto, class: clase } = Astro.props
+---
+
+<PistaBase id={id} etiqueta={textosAyuda('es').queEs(PISTAS_EP[id].titulo)} datos={datos} punto={punto} class={clase}><slot /></PistaBase>

@@ -2,6 +2,9 @@
 import '../styles/global.css'
 import Sidebar from '../components/admin/Sidebar.astro'
 import PaletaPanel from '../components/admin/PaletaPanel.astro'
+import AyudaBoton from '../components/ayuda/AyudaBoton.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import { CONTEXTO_ADMIN, CONTEXTO_DEMO } from '../data/ayuda/admin/contexto'
 
 interface Props {
   title: string
@@ -37,7 +40,7 @@ const isDemo = Astro.locals.demo === true
 
     <div class="flex-1 min-w-0 flex flex-col lg:min-h-0">
       <!-- Topbar -->
-      <div class="px-4 md:px-8 pt-5 md:pt-6 pb-4 md:pb-5 flex items-center justify-between gap-3 sticky top-0 z-30 bg-ink-950/80 backdrop-blur-xl border-b border-white/5">
+      <div data-ayuda-barra class="px-4 md:px-8 pt-5 md:pt-6 pb-4 md:pb-5 flex items-center justify-between gap-3 sticky top-0 z-30 bg-ink-950/80 backdrop-blur-xl border-b border-white/5">
         <div class="flex items-center gap-3 min-w-0">
           <!-- Hamburguesa (solo <lg) -->
           <label
@@ -62,6 +65,7 @@ const isDemo = Astro.locals.demo === true
             Buscar
             <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-white/10">Ctrl K</kbd>
           </button>
+          <AyudaBoton />
           {isDemo ? (
             <div class="hidden sm:flex items-center gap-2 px-1 text-cyan text-[11px] font-mono">
               <span class="w-1.5 h-1.5 rounded-full bg-cyan pulse-dot"></span>
@@ -98,5 +102,6 @@ const isDemo = Astro.locals.demo === true
       </main>
     </div>
     <PaletaPanel iaApagada={isDemo ? 'En la demo la IA está apagada: aquí solo se busca.' : null} />
+    <AyudaRaiz contexto={isDemo ? CONTEXTO_DEMO : CONTEXTO_ADMIN} />
   </body>
 </html>

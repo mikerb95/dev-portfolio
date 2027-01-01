@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ url }) => {
   if (q.length < 2) return json(200, { resultados: [] })
   try {
     const resultados = await buscarEnPanel(q, 8)
-    return json(200, { resultados: resultados.map(({ puntaje: _, ...r }) => r) })
+    return json(200, { resultados: resultados.map(({ puntaje: _, pasos: __, ...r }) => r) })
   } catch {
     // Accesorio: si la base no responde, la caja sigue sirviendo para preguntar.
     return json(200, { resultados: [], error: true })

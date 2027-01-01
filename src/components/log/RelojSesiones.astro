@@ -5,6 +5,7 @@
 // Todo llega del navegador (la página está prerenderizada y los datos son de
 // GitHub), así que el marcado reserva el alto final y no salta al cargar.
 import { getDictionary, type Locale } from '../../i18n'
+import PistaPublica from '../ayuda/PistaPublica.astro'
 
 interface Props {
   locale: Locale
@@ -36,7 +37,7 @@ const cifras = [
     ))}
   </dl>
 
-  <div class="lg-reloj">
+  <div class="lg-reloj" data-ayuda="reloj">
     <div class="lg-reloj-cab">
       <div class="lg-reloj-titulo">
         <span class="lg-punto" aria-hidden="true"></span>
@@ -44,7 +45,7 @@ const cifras = [
         <span class="text-ink-300 whitespace-nowrap"><span class="hidden sm:inline">· </span>{mo.reloj.ventana}</span>
       </div>
       <ul class="lg-leyenda" aria-hidden="true">
-        <li><span class="lg-ley-pub"></span>{mo.reloj.leyenda.publico}</li>
+        <li><span class="lg-ley-pub"></span><PistaPublica id="commit">{mo.reloj.leyenda.publico}</PistaPublica></li>
         <li><span class="lg-ley-priv"></span>{mo.reloj.leyenda.privado}</li>
         <li><span class="lg-ley-sesion"></span>{mo.reloj.leyenda.sesion}</li>
         <li><span class="lg-ley-previo"></span>{mo.reloj.leyenda.previo}</li>

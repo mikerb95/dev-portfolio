@@ -3,10 +3,11 @@
 Plan vivo. Se actualiza al implementar: fases marcadas ✅ y decisiones nuevas
 documentadas aquí, no en un documento aparte.
 
-**Estado al 31 dic 2026:** construidas las fases 0 a 3 (motor, portal de clientes
-y laboratorio en español e inglés). De la 4 a la 7 no hay código: propuestas y
-cobros, panel, demo y las demás páginas públicas siguen sin ayuda. Lo que cambió
-al construir está en §17, y manda sobre lo que digan las secciones anteriores.
+**Estado al 31 dic 2026:** construidas las siete fases: motor, portal de clientes,
+laboratorio, propuestas y cobros, panel con su demo, y las demás páginas públicas.
+Sin probar: Safari y el recorrido de dos aparatos con un celular real. Lo que
+cambió al construir está en §17, y manda sobre lo que digan las secciones
+anteriores.
 
 Punto de partida: la skill `guia-panel`, que ya resolvió los recorridos paso a
 paso en el panel de otro proyecto. Aquí se reutiliza su lógica y se le suma lo
@@ -510,21 +511,22 @@ roles completan los suyos en computador y celular.
 comparación se completa con dos dispositivos reales: hasta hoy se completó con
 dos navegadores separados en la misma máquina, falta hacerlo con un celular.
 
-**Fase 4. Propuestas, acuerdos y cobros.** Páginas de cliente sin sesión y los
+**Fase 4. Propuestas, acuerdos y cobros. ✅ (31 dic 2026)** Páginas de cliente sin sesión y los
 recorridos de prioridad A de clientes y dinero. Explicadores `cono`, `cupos`,
 `retencion` y `margen`. *Cierra cuando* una propuesta se arma, se envía y se lee
 siguiendo solo la ayuda.
 
-**Fase 5. Operación y demo.** Recorridos de operación, los dos de la demo, Ctrl K
+**Fase 5. Operación y demo. ✅ (31 dic 2026)** Recorridos de operación, los dos de la demo, Ctrl K
 y el asistente. *Cierra cuando* un visitante de `/demo` termina uno sin chocar
 con una ruta vetada.
 
-**Fase 6. Resto de páginas públicas.** Vitrinas, `/ep`, `/docs` y sus
-explicadores. *Cierra cuando* no queda ningún `title` nativo como ayuda.
+**Fase 6. Resto de páginas públicas. ✅ (31 dic 2026)** Vitrinas, `/ep`, `/docs` y sus
+explicadores. *Cierra cuando* no queda ningún `title` nativo como ayuda (criterio
+exacto en §17).
 
-**Fase 7. Cierre.** Recorridos B y C que falten, wiki, manual de usuario, plan de
-capacitación (MC-2 a MC-4 prometen "recorrido guiado dentro del portal", que aún
-no existe), artículo en `/notes`, y lo aprendido de vuelta a la skill
+**Fase 7. Cierre. ✅ (31 dic 2026)** Recorridos B y C que falten, wiki, manual de usuario, plan de
+capacitación (MC-2 a MC-4 prometían un "recorrido guiado dentro del portal" que no
+existía), artículo en `/notes`, y lo aprendido de vuelta a la skill
 `guia-panel` (diálogos, pistas, `avanza`).
 
 **Después, solo si hace falta:** saber qué recorridos se abandonan y en qué paso.
@@ -638,14 +640,53 @@ y los textos de un solo idioma), 13 KB más con el primer explicador (los siete
 van juntos) y 8 KB más con el centro y los recorridos. Ningún estilo de la ayuda
 se enlaza en el `<head>`.
 
+### Propuestas, panel, demo y páginas públicas (fases 4 a 7)
+
+| Tema | Plan | Quedó así, y por qué |
+|---|---|---|
+| Superficies | Portal, laboratorio, panel, público | Seis: `portal`, `lab`, `cliente`, `admin`, `publico` y `ep`. Cada una baja solo sus textos |
+| Quién ve qué | Roles del portal | También `admin`, `cotiza` (PIN) y `demo`. Lo decide el servidor al armar el contexto |
+| Ventanas hechas con `<div>` | Cubrir `overlay` | Se declaran en `CAPAS_PANEL` con su botón de cerrar. Un formulario que se abre dentro de la página es un `panel` suelto: no tapa nada |
+| Formularios que se envían | `avanza: envio` | Suma `navega` para los que recargan: el avance se guarda antes de irse. Al volver, la guía sigue |
+| Abrir desde un enlace | No estaba | `?guia=<id>`: lo usan Ctrl K, el asistente y la demo. Se borra de la dirección cuando la guía **ya arrancó**; antes, una recarga a media descarga la perdía |
+| Recorridos según los datos | Un paso opcional | Además `si` en el recorrido: «Acepta la propuesta» no se ofrece si ya fue aceptada |
+| Último paso que hoy no aplica | Cerraba sin más | Si es el último, el recorrido cuenta como hecho. Si es uno del medio, dice qué falta y deja seguir (`mientras`) |
+| Lista del centro | Una sola | Con más de treinta recorridos, el panel los reparte por tema (`tema` en cada recorrido): clientes, dinero, Cotiza y operación |
+| Barra fija | Medir la cabecera | Solo cuenta la que lleva `data-ayuda-barra` y de verdad está fija |
+| Explicadores | Uno por archivo | Tres descargas (laboratorio, dinero y sistema); los del portal van con las escenas. Casi nunca se abre uno solo |
+| Demo | Solo sus dos recorridos | También hubo que correrle las fechas (`demo-fechas.ts`, en el cron diario): a los pocos días de sembrada, «últimas 24 horas» salía vacío |
+| `/tools` | Con fichas | Sin ayuda: cada herramienta ya trae su explicación y su escena |
+| `/docs` | Fichas en los diagramas | Leyenda viva: señalar un símbolo dice qué es y apaga los demás; señalar la leyenda enciende los símbolos. En secuencia, clases y objetos la leyenda es fija, porque el dibujo lo arma Mermaid |
+| `title` nativo | Ninguno | Ninguno que **explique**. Se queda si nombra un botón de ícono, completa un texto recortado o lee un dato de una gráfica |
+| Objetivo más alto que la pantalla | Partirlo | En celular se ve su parte de arriba y la hoja tapa el resto. Pasa en cuatro pasos; partirlos sumaba pasos sin decir nada nuevo |
+
+```
+src/data/ayuda/{cliente,ep,publico,publico-es,publico-en}.ts
+src/data/ayuda/admin/{index,comunes,contexto,clientes,dinero,cotiza,operacion,demo,vitrina,pistas,zonas}.ts
+src/lib/asistente/buscar-guias.ts, src/lib/demo-fechas.ts
+src/lib/motion/ayuda/{cono,cupos,retencion,margen,dinero,percentil,presupuesto,latido,vitals,sistema}.ts
+src/lib/motion/notacion.ts, src/components/docs/{NotacionViva,LeyendaMermaid}.astro
+src/components/ayuda/{PistaAdmin,PistaCliente,PistaPublica,PistaEp}.astro
+```
+
+Peso medido en el build (gzip): 2,7 KB al abrir cualquier página con ayuda. Con la
+primera ficha llegan unos 30 KB más en una página pública (motor, dibujos y los
+textos de un solo idioma), 30 KB en una propuesta y 42 KB en el panel, que tiene más
+recorridos. El centro con los recorridos suma 8 KB, y cada grupo de explicadores,
+entre 7 y 15 KB cuando se abre el primero. Ningún estilo de la ayuda queda enlazado
+en la página.
+
+Fallos del sitio, ajenos a la ayuda, que salieron al hacer cada tarea siguiendo
+solo la guía: crear una factura del portal sin proyecto respondía 500
+(`Number(null)` es 0); el documento BPMN imprimible sumaba dos márgenes y dejaba
+tres hojas casi vacías; `/capacitacion` y sus páginas se desplazaban de lado.
+
 ### Lo que falta por comprobar
 
 - **Dos aparatos reales.** Ver el cierre de la Fase 3.
 
 - **Safari.** Firefox se probó (guía dentro de una ventana, foco, Escape y fichas);
   el WebKit de esta máquina no arranca con la versión de Playwright del repo.
-- **Paneles `overlay` y formularios en línea** (§4.1): el portal solo usa
-  `<dialog>`. Se prueban con el panel, en la Fase 4.
 - **Topes de peso:** se midieron a mano; ningún test los vigila.
 
 ### Para sumar otra superficie
@@ -659,6 +700,16 @@ se enlaza en el `<head>`.
 
 ### Fallos que costó ver
 
+- **Una ficha que se abría y se cerraba sola con el teclado.** Si el término está
+  fuera de la pantalla, el navegador desplaza la página para traerlo, y la ficha
+  leía ese movimiento como que la persona se iba. La distancia ahora cuenta desde
+  que el término llega.
+- **El mapa quitaba el foco después de cerrarse.** El aviso de cierre de un
+  `<dialog>` llega tarde si el equipo está ocupado, y devolvía el foco al botón
+  cuando la persona ya iba por otro término. Ahora solo lo devuelve si no lo tiene
+  nadie. Lo encontró la suite completa, con dos navegadores a la vez.
+- **Un paso que mandaba a tocar un botón apagado.** «Emitir» no se puede tocar si
+  faltan datos: el texto dice dónde ver cuáles.
 - **El primer toque se perdía** mientras bajaba el archivo de fichas. Un toque
   llega en tres partes (pasar, enfocar, tocar) y se repetía la primera, que en
   táctil no abre nada. Ahora se repite la última.

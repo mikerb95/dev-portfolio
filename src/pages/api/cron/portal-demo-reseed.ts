@@ -4,6 +4,7 @@ import { db, demoAvailable, runInDemoContext } from '../../../db'
 import { clientUsers, invoices, payments, portalNotifications } from '../../../db/schema'
 import { cronSecretOk } from '../../../lib/cron-auth'
 import { conRegistro } from '../../../lib/cron-runs'
+import { adelantarFechas } from '../../../lib/demo-fechas'
 
 // Re-seed nocturno de la demo pública del portal.
 //
@@ -19,6 +20,9 @@ import { conRegistro } from '../../../lib/cron-runs'
 //
 // Los hitos y el hilo de mensajes son de solo lectura para el cliente (no hay
 // endpoint que los cambie desde el portal), así que no necesitan restaurarse.
+//
+// Además corre las fechas del panel de demo, que si no se quedan en el día en que
+// se sembró (lib/demo-fechas.ts). Va aparte: si falla, el portal ya quedó bien.
 
 const CANONICAL: Record<string, { status: 'paid' | 'sent' | 'overdue' }> = {
   'INV-2026-101': { status: 'paid' },
@@ -80,7 +84,12 @@ export const GET: APIRoute = conRegistro('portal-demo-reseed', async ({ request 
   if (!demoAvailable) return json(200, { ok: true, skipped: 'demo no configurada' })
 
   try {
-    return json(200, { ok: true, ...(await reseed()) })
+    const portal = await reseed()
+    const diasCorridos = await runInDemoContext(() => adelantarFechas(db)).catch((err) => {
+      console.error('[portal-demo-reseed] fechas', err)
+      return null
+    })
+    return json(200, { ok: true, ...portal, diasCorridos })
   } catch (err) {
     console.error('[portal-demo-reseed]', err)
     return json(500, { error: 'reseed fallido' })

@@ -221,8 +221,8 @@ export const CRONS: readonly Cron[] = [
     cadaMin: 1440,
     origen: 'vercel',
     hace: {
-      es: 'Repuebla la base de la demo pública con datos ficticios.',
-      en: 'Reseeds the public demo database with fictional data.',
+      es: 'Repuebla la base de la demo pública con datos ficticios y pone sus fechas al día.',
+      en: 'Reseeds the public demo database with fictional data and brings its dates up to today.',
     },
     siFalla: {
       es: 'La demo va acumulando lo que hayan dejado los visitantes.',

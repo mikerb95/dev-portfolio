@@ -444,11 +444,13 @@ export const COMPUERTAS_BPMN = [
 /** Leyenda de la notación, para que el diagrama se lea sin saber BPMN de memoria. */
 export const leyendaBpmn = [
   { type: 'startEvent' as const, label: 'Evento de inicio', desc: 'dispara el proceso' },
+  { type: 'messageStart' as const, label: 'Inicio por mensaje', desc: 'lo dispara un aviso que llega de afuera' },
   { type: 'intermediateEvent' as const, label: 'Evento intermedio', desc: 'algo ocurre a mitad del flujo' },
   { type: 'timerStart' as const, label: 'Inicio temporizado', desc: 'lo dispara el reloj, no una persona' },
   { type: 'boundaryTimer' as const, label: 'Temporizador de borde', desc: 'corta la tarea si se pasa del plazo' },
   { type: 'endEvent' as const, label: 'Evento de fin', desc: 'el proceso termina bien' },
   { type: 'endEventError' as const, label: 'Fin por error', desc: 'termina por una condición de fallo' },
+  { type: 'task' as const, label: 'Tarea', desc: 'un paso del proceso, sin marcar quién lo hace' },
   { type: 'taskUser' as const, label: 'Tarea de usuario', desc: 'la ejecuta una persona' },
   { type: 'taskService' as const, label: 'Tarea de servicio', desc: 'la ejecuta el sistema' },
   { type: 'taskSend' as const, label: 'Tarea de envío', desc: 'emite un mensaje hacia afuera' },

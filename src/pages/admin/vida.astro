@@ -102,7 +102,7 @@ const gastosJson = gastos.map((g) => ({
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
     <!-- Fijos del mes -->
-    <section class="lg:col-span-2 rounded-2xl glass p-5">
+    <section data-ayuda="fijos-mes" class="lg:col-span-2 rounded-2xl glass p-5">
       <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200 mb-3">Fijos de este mes</div>
       {vida.fijos.length === 0 && <p class="text-[12px] font-mono text-ink-300">No hay fijos que caigan este mes. Da de alta el arriendo, los servicios y las suscripciones personales con "Nuevo fijo".</p>}
       <ul class="divide-y divide-white/5">
@@ -156,7 +156,7 @@ const gastosJson = gastos.map((g) => ({
   </div>
 
   <!-- Gastos del mes -->
-  <section class="rounded-2xl glass p-5 mb-6">
+  <section data-ayuda="gastos-mes" class="rounded-2xl glass p-5 mb-6">
     <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200 mb-3">Registro de {nombreMes(periodo)}</div>
     {gastos.length === 0 && <p class="text-[12px] font-mono text-ink-300">Sin gastos registrados este mes.</p>}
     {gastos.length > 0 && (

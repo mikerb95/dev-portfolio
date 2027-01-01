@@ -5,6 +5,7 @@ import { ciRuns, labExperiments, loadTestRuns, payments, paymentEvents, security
 import { desc, gte, sql } from 'drizzle-orm'
 import { getDictionary, getLocaleFromUrl, interpolate, localizedHref } from '../../i18n'
 import AyudaPublica from '../../components/ayuda/AyudaPublica.astro'
+import { contextoLab } from '../../data/ayuda/lab'
 import PistaLab from '../../components/ayuda/PistaLab.astro'
 import BancoEnsayo from '../../components/lab/BancoEnsayo.astro'
 import PistaPipeline, { type FilaPista } from '../../components/lab/PistaPipeline.astro'
@@ -231,7 +232,7 @@ const upcoming = [
         <p class="text-[13px] text-ink-300 max-w-xl leading-relaxed" data-hero-sigue>
           {lb.experiments.body}
         </p>
-        <div class="mt-7" data-hero-sigue><AyudaPublica /></div>
+        <div class="mt-7" data-hero-sigue><AyudaPublica contexto={contextoLab(locale)} /></div>
       </div>
       <div class="lb-hero-pieza" data-hero-pieza data-ayuda="banco">
         <BancoEnsayo corridas={corridas} />

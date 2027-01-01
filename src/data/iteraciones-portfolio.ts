@@ -2993,13 +2993,13 @@ export const ITERACIONES: Iteracion[] = [
   // ───────────────────────────────────────────────────────────────────────
   {
     id: 'pf-ayuda-guiada',
-    fase: 'Fase 68 · Que el portal se explique solo',
-    nombre: 'Ayuda guiada: el motor, el portal de clientes y el laboratorio',
+    fase: 'Fase 68 · Que el sitio se explique solo',
+    nombre: 'Ayuda guiada en todo el sitio',
     rango: '31 dic 2026',
     ghSince: '2026-12-31',
     ghUntil: '2026-12-31',
     resumen:
-      'Un cliente que entra al portal por primera vez no sabe qué puede hacer ahí ni qué pasa cuando paga. Se construyó una ayuda que se lo muestra sobre la pantalla real: señala, dibuja la acción y espera a que la persona la haga. Después llegó al laboratorio, donde el reto era otro: explicar en dos idiomas algo que no se ve y que ocurre en dos aparatos a la vez.',
+      'Un cliente que entra al portal por primera vez no sabe qué puede hacer ahí ni qué pasa cuando paga. Se construyó una ayuda que se lo muestra sobre la pantalla real: señala, dibuja la acción y espera a que la persona la haga. Después llegó al laboratorio, donde el reto era otro: explicar en dos idiomas algo que no se ve y que ocurre en dos aparatos a la vez. El panel, la demo, las propuestas y las vitrinas cerraron la tanda, y hacer cada tarea siguiendo solo la guía sacó a la luz errores que ninguna prueba había visto.',
     historias: [
       {
         id: 'PF-AG-01', titulo: 'Como cliente, quiero que el portal me muestre cómo pagar, escribir o invitar a alguien sin tener que preguntar',
@@ -3024,12 +3024,25 @@ export const ITERACIONES: Iteracion[] = [
         ],
       },
       {
-        id: 'PF-AG-02', titulo: 'Como Mike, quiero la misma ayuda en el panel y las demás páginas públicas',
-        tipo: 'historia', valor: 'medio', col: 'cola', par: 'MR', agente: 'Claude',
-        fecha: '2026-12-31', tags: ['panel', 'ayuda', 'fase-68'],
+        id: 'PF-AG-02', titulo: 'Como Mike, quiero que el panel me recuerde cómo se hace lo que hago una vez al mes',
+        tipo: 'historia', valor: 'medio', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['panel', 'demo', 'ayuda', 'fase-68'],
         dod: [
-          ok('Plan por fases en docs/plan-ayuda-guiada.md.'),
-          pend('Propuestas, acuerdos, cobros, panel, demo y vitrinas.'),
+          ok('31 recorridos, y dos propios para la demo (RF-227).'),
+          ok('Se encuentran también con Ctrl K y preguntándole al asistente.'),
+          ok('Una propuesta se arma, se envía y se lee siguiendo solo la ayuda (e2e/ayuda-panel.spec.ts).'),
+          ok('La demo pone sus fechas al día sola, para que ninguna pantalla salga vacía.'),
+        ],
+      },
+      {
+        id: 'PF-AG-04', titulo: 'Como visitante o cliente con un enlace, quiero entender cada cifra y cada condición sin preguntar',
+        tipo: 'historia', valor: 'medio', col: 'aceptacion', par: 'MR', agente: 'Claude',
+        fecha: '2026-12-31', tags: ['público', 'clientes', 'ayuda', 'fase-68'],
+        dod: [
+          ok('Vitrinas en español e inglés, propuestas, acuerdos, cobros y etapa productiva (RF-048).'),
+          ok('En los diagramas de la documentación, señalar un símbolo dice qué es.'),
+          ok('Las fichas se abren con el teclado aunque el término esté fuera de la pantalla.'),
+          pend('Probarlo en Safari.'),
         ],
       },
     ],

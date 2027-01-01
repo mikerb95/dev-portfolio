@@ -1,6 +1,9 @@
 ---
 import TemaScript from '../../components/TemaScript.astro'
 import '../../styles/global.css'
+import AyudaRaiz from '../../components/ayuda/AyudaRaiz.astro'
+import Pista from '../../components/ayuda/PistaCliente.astro'
+import { CONTEXTO_COBRO } from '../../data/ayuda/cliente'
 import { isValidShortCode, isExpired, fmtCOP, timeLeft } from '../../lib/cobros'
 import { findByShortCode } from '../../lib/cobros-db'
 import { isTerminal, type PaymentStatus } from '../../lib/payments-state'
@@ -84,7 +87,7 @@ const WHATSAPP = 'https://wa.me/573104641228'
               <div class="text-[15px] text-ink-100">{payment!.description}</div>
             )}
             {payment!.expiresAt && (
-              <div class="text-[12px] font-mono text-ink-400 mt-3">{timeLeft(payment!.expiresAt)}</div>
+              <div class="text-[12px] font-mono text-ink-400 mt-3"><Pista id="vence">{timeLeft(payment!.expiresAt)}</Pista></div>
             )}
           </div>
 
@@ -97,7 +100,7 @@ const WHATSAPP = 'https://wa.me/573104641228'
           <p id="status" class="mt-4 text-[13px] text-center text-ink-300 font-mono min-h-5" role="status" aria-live="polite"></p>
 
           <p class="mt-8 text-[12px] text-ink-400 text-center leading-relaxed">
-            Pago procesado por Wompi. El monto se firma en el servidor:
+            Pago procesado por <Pista id="wompi">Wompi</Pista>. El <Pista id="monto-firmado">monto se firma</Pista> en el servidor:
             este link no puede alterarlo.
           </p>
         </div>
@@ -108,6 +111,7 @@ const WHATSAPP = 'https://wa.me/573104641228'
       </div>
     </main>
 
+    {pagable && <AyudaRaiz contexto={CONTEXTO_COBRO} />}
     {pagable && (
       <script define:vars={{ code }}>
         const btn = document.getElementById('btn-pay')

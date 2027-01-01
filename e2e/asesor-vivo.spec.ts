@@ -10,6 +10,10 @@ import { expect, ipDePrueba, recogerErrores, test } from './fixtures'
 // se escriben por el mismo chat. Solo la API de Claude es falsa
 // (e2e/fake-anthropic.mjs): "cuánto" la hace calcular un precio real.
 
+// Las dos pruebas van seguidas en el mismo proceso. En paralelo, el beforeAll
+// corre una vez por proceso y el segundo borraba la conversación del primero.
+test.describe.configure({ mode: 'serial' })
+
 const COOKIE = 'authjs.session-token'
 // Clics forzados en todo el spec: con las portadas del cotizador del hero
 // (terreno WebGL) abiertas en paralelo, headless deja de producir frames y un

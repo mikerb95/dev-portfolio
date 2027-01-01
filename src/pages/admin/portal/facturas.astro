@@ -71,7 +71,7 @@ const paidCents = rows.filter((r) => r.status === 'paid').reduce((s, r) => s + r
       <p class="text-ink-200">Todavía no hay facturas.</p>
     </div>
   ) : (
-    <div class="glass rounded-2xl overflow-hidden">
+    <div data-ayuda="facturas" class="glass rounded-2xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
@@ -107,7 +107,7 @@ const paidCents = rows.filter((r) => r.status === 'paid').reduce((s, r) => s + r
                 </td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                   {inv.status === 'draft' && (
-                    <button class="issue h-7 px-3 rounded-full bg-cyan text-ink-950 text-[12px] font-semibold hover:bg-cyan-glow transition-colors" data-id={inv.id}>
+                    <button data-ayuda="emitir" class="issue h-7 px-3 rounded-full bg-cyan text-ink-950 text-[12px] font-semibold hover:bg-cyan-glow transition-colors" data-id={inv.id}>
                       Emitir
                     </button>
                   )}

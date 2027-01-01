@@ -5,7 +5,7 @@ import { expect, recogerErrores, test } from './fixtures'
 // que no pinta.
 
 const PAGINAS = [
-  { path: '/', titulo: /Tu página, tu app o tu sistema, a la medida/i },
+  { path: '/', titulo: /Páginas web, software a la medida/i },
   { path: '/lab', titulo: /Laboratorio/i },
   { path: '/status', titulo: /Estado de los/i },
   { path: '/security', titulo: /.+/ },
@@ -30,8 +30,16 @@ test('/lab publica datos reales del laboratorio', async ({ page }) => {
   await page.goto('/lab')
   await expect(page.locator('text=Pipelines exitosos')).toBeVisible()
   await expect(page.locator('text=Experimentos superados')).toBeVisible()
-  // Los experimentos sembrados deben verse agrupados por tipo.
-  await expect(page.locator('text=Caída de BD a mitad de una transacción de pago')).toBeVisible()
+  // El sello de cada experimento sale de sus corridas sembradas, no de la
+  // reproducción: sin datos diría "Sin corridas". Va todo en un reintento porque
+  // el banco pasa solo al siguiente experimento.
+  const banco = page.locator('[data-banco]')
+  await expect(async () => {
+    await banco.getByRole('button', { name: 'Caída de BD' }).click()
+    await expect(banco.locator('[data-exp-nombre]')).toHaveText('Caída de BD', { timeout: 500 })
+    await expect(banco.locator('[data-sello]')).toHaveText('Superado', { timeout: 500 })
+    await expect(banco.locator('[data-corridas]')).toContainText('1 corrida', { timeout: 500 })
+  }).toPass()
 })
 
 test('/status publica uptime y SLO', async ({ page }) => {

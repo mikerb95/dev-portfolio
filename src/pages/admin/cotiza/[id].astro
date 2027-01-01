@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
 import CotizaLayout from '../../../layouts/CotizaLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 import { NIVELES } from '../../../data/cotiza'
 import { formatearMonto, type Moneda } from '../../../data/tarifario'
 import { detalle, type DetalleEncargo } from '../../../lib/cotiza/db'
@@ -102,7 +103,7 @@ const datos = d
           <span class={`w-1.5 h-1.5 rounded-full ${est.dot}`}></span>{est.label}
         </span>
         <span class="text-[12.5px] text-ink-300">{[e.clienteNombre, e.clienteEmpresa, e.clienteContacto].filter(Boolean).join(' · ') || 'Sin cliente todavía'}</span>
-        {e.huella && <span class="text-[11px] font-mono text-ink-400" title={e.huella}>huella {e.huella.slice(0, 10)}</span>}
+        {e.huella && <span class="text-[11px] font-mono text-ink-400" title={e.huella}><PistaAdmin id="huella">huella</PistaAdmin> {e.huella.slice(0, 10)}</span>}
       </div>
     )}
 
@@ -148,7 +149,7 @@ const datos = d
             </div>
           </section>
 
-          <section class="rounded-2xl glass p-5 md:p-6 grid gap-4 sm:grid-cols-2">
+          <section data-ayuda="limites" class="rounded-2xl glass p-5 md:p-6 grid gap-4 sm:grid-cols-2">
             <label class="block">
               <span class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">No incluye (una por línea)</span>
               <textarea data-campo="exclusiones" data-dictado rows="5" class="input-base w-full rounded-lg px-3 py-2 text-[13px]" placeholder="Negociación directa con proveedores&#10;Trámites ante la DIAN"></textarea>
@@ -173,14 +174,14 @@ const datos = d
             <button id="congelar" class="h-9 rounded-full bg-cyan text-ink-950 text-[13px] font-semibold hover:bg-cyan-glow">Congelar propuesta</button>
             <button data-accion="descartar" class="h-8 rounded-full text-[12px] text-ink-300 hover:text-ember">Descartar encargo</button>
           </div>
-          <p class="text-[11px] text-ink-300 leading-relaxed">Al congelar, el servidor recalcula el precio con las tarifas de hoy y lo fija. Desde ahí no se edita: lo nuevo entra como adicional.</p>
+          <p class="text-[11px] text-ink-300 leading-relaxed"><PistaAdmin id="congelar">Al congelar</PistaAdmin>, el servidor recalcula el precio con las tarifas de hoy y lo fija. Desde ahí no se edita: lo nuevo entra como adicional.</p>
         </aside>
       </div>
     )}
 
     {/* ── Enlace del cliente ─────────────────────────────────────────────── */}
     {d && e && (conEnlace || e.aceptadoPor) && (
-      <section class="rounded-2xl glass p-5 md:p-6">
+      <section data-ayuda="enlace" class="rounded-2xl glass p-5 md:p-6">
         <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-lime"></span><h2 class="text-base font-medium">Enlace del cliente</h2></div>
         <p class="mt-1 text-[12px] text-ink-300">El cliente ve la propuesta, sus cupos y los resúmenes de reunión, la acepta y aprueba o rechaza los adicionales. Cada decisión queda con constancia.</p>
         {conEnlace && !isDemo && (
@@ -272,8 +273,8 @@ const datos = d
         </div>
 
         <div class="grid gap-6 md:grid-cols-2">
-          <section class="rounded-2xl glass p-5">
-            <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-violet"></span><h2 class="text-base font-medium">Cupos</h2></div>
+          <section data-ayuda="cupos" class="rounded-2xl glass p-5">
+            <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-violet"></span><h2 class="text-base font-medium">Cupos<PistaAdmin id="cupos" punto class="ml-2" /></h2></div>
             <div class="mt-4 space-y-3 text-[13px]">
               <div>
                 <div class="flex justify-between"><span class="text-ink-100">Reuniones de {c.cupos.minutosPorReunion} min</span><span class="font-mono text-ink-200">{d.consumo.reuniones.usadas}/{d.consumo.reuniones.incluidas}</span></div>
@@ -289,8 +290,8 @@ const datos = d
             </div>
           </section>
 
-          <section class="rounded-2xl glass p-5">
-            <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-ember"></span><h2 class="text-base font-medium">Adicionales</h2></div>
+          <section data-ayuda="adicionales" class="rounded-2xl glass p-5">
+            <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-ember"></span><h2 class="text-base font-medium">Adicionales<PistaAdmin id="adicional" punto class="ml-2" /></h2></div>
             {d.adicionales.length === 0 ? (
               <p class="mt-3 text-[13px] text-ink-300">Nada por fuera de lo pactado, por ahora.</p>
             ) : (
@@ -324,7 +325,7 @@ const datos = d
         </div>
 
         {enCurso && (
-          <section class="rounded-2xl glass p-5 md:p-6">
+          <section data-ayuda="anotar" class="rounded-2xl glass p-5 md:p-6">
             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-cyan"></span><h2 class="text-base font-medium">Anotar</h2></div>
             <div class="mt-3 flex flex-wrap gap-2" role="tablist">
               {[['solicitud', 'Pedido del cliente'], ['reunion', 'Reunión'], ['ronda', 'Ronda de cambios'], ['adicional', 'Adicional a mano']].map(([k, t], i) => (
@@ -353,10 +354,10 @@ const datos = d
               <label class="block"><span class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">Fecha</span><input name="fecha" type="date" required class="input-base w-full rounded-lg px-3 py-2 text-[13px]" /></label>
               <label class="block"><span class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">Minutos</span><input name="minutos" type="number" min="1" max="600" required class="input-base w-full rounded-lg px-3 py-2 text-[13px]" /></label>
               <p class="sm:col-span-2 self-end text-[11.5px] text-ink-300">Quedan {d.consumo.reuniones.restantes} incluidas. Si no cabe, nace el adicional solo.</p>
-              <label class="block sm:col-span-4"><span class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">Resumen: qué se acordó y qué quedó fuera</span><textarea name="resumen" data-dictado rows="4" class="input-base w-full rounded-lg px-3 py-2 text-[13px]"></textarea></label>
+              <label class="block sm:col-span-4"><span class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">Resumen: qué se acordó y qué quedó fuera</span><textarea name="resumen" data-dictado rows="4" class="input-base w-full rounded-lg px-3 py-2 text-[13px]" placeholder="Escribe tus notas sueltas. La IA las puede ordenar."></textarea></label>
               <div class="sm:col-span-4 flex flex-wrap gap-2">
                 <button class="h-9 px-4 rounded-full bg-cyan text-ink-950 text-[13px] font-semibold">Anotar reunión</button>
-                <button type="button" id="ia-resumen" class="h-9 px-4 rounded-full bg-violet/20 text-violet text-[13px] font-medium hover:bg-violet/30" title="Escribe tus notas sueltas en el resumen y la IA las ordena">Ordenar con IA</button>
+                <button type="button" id="ia-resumen" class="h-9 px-4 rounded-full bg-violet/20 text-violet text-[13px] font-medium hover:bg-violet/30">Ordenar con IA</button>
                 <button type="button" id="ia-resumen-deshacer" class="hidden h-9 px-3 rounded-full text-[12.5px] text-ink-300 hover:text-ink-50">Deshacer</button>
               </div>
             </form>

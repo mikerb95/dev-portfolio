@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../components/ayuda/PistaAdmin.astro'
 import { db } from '../../db'
 import { projects, messages, finances, clients, educationMilestones, projectServices, appSettings } from '../../db/schema'
 import { eq, count, desc } from 'drizzle-orm'
@@ -188,7 +189,7 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
   <!-- KPI bento -->
   <div class="grid grid-cols-12 gap-3 md:gap-4 mb-4">
     <!-- Cobrado - big tile -->
-    <div class="col-span-12 md:col-span-6 rounded-2xl glass p-6 relative overflow-hidden">
+    <div data-ayuda="ingresos" class="col-span-12 md:col-span-6 rounded-2xl glass p-6 relative overflow-hidden">
       <div class="absolute inset-0 grid-bg opacity-30 pointer-events-none"></div>
       <div class="relative">
         <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Ingresos cobrados</div>
@@ -222,9 +223,9 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
   </div>
 
   <!-- P&L row -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+  <div data-ayuda="margen" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
     <div class="rounded-2xl glass p-5">
-      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Costo infra / mes</div>
+      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200"><PistaAdmin id="costo-mensual">Costo infra / mes</PistaAdmin></div>
       <div class="mt-2 text-2xl font-medium text-cyan tracking-tight">{fmtUSD(costoMensualUSD)}</div>
       <div class="mt-1 text-[10px] font-mono text-ink-300">USD recurrente</div>
     </div>
@@ -234,7 +235,7 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
       <div class="mt-1 text-[10px] font-mono text-ink-300">USD anualizado</div>
     </div>
     <div class="rounded-2xl glass p-5">
-      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Margen estimado</div>
+      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200"><PistaAdmin id="margen">Margen estimado</PistaAdmin></div>
       <div class={`mt-2 text-2xl font-medium tracking-tight ${margenEstimado >= 0 ? 'text-lime' : 'text-ember'}`}>{fmtUSD(margenEstimado)}</div>
       <div class="mt-1 text-[10px] font-mono text-ink-300">cobrado − costo anual</div>
     </div>
@@ -260,7 +261,7 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
       <a href="/admin/education" class="mt-4 inline-flex items-center gap-1 text-[11px] font-mono text-cyan hover:underline">Ver hitos ↗</a>
     </div>
 
-    <div class="col-span-12 md:col-span-8 rounded-2xl glass p-6">
+    <div data-ayuda="margen-proyectos" class="col-span-12 md:col-span-8 rounded-2xl glass p-6">
       <div class="flex items-center justify-between mb-4">
         <div>
           <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Rentabilidad</div>
@@ -271,7 +272,7 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
       {projectPnls.length === 0 && <p class="text-[12px] font-mono text-ink-300 py-4">Aún no hay ingresos ni costos por proyecto.</p>}
       <div class="space-y-2">
         {projectPnls.map(({ p, pnl }) => (
-          <a href={`/admin/projects/${p.id}`} class="flex items-center gap-3 md:gap-4 px-3 py-2.5 rounded-xl bg-white/[.02] border border-white/5 hover:bg-white/[.04] transition-colors">
+          <a data-ayuda="ir-proyecto" href={`/admin/projects/${p.id}`} class="flex items-center gap-3 md:gap-4 px-3 py-2.5 rounded-xl bg-white/[.02] border border-white/5 hover:bg-white/[.04] transition-colors">
             <div class="flex-1 min-w-0">
               <div class="text-[13px] text-ink-50 truncate">{p.title}</div>
               <div class="text-[10.5px] font-mono text-ink-300">{fmtUSD(pnl.ingresosCobrados)} ingresos · {fmtUSD(pnl.costoMensualUSD, 2)}/mes</div>
@@ -284,7 +285,7 @@ const evolutionPct = completados + enCurso > 0 ? Math.round((completados / (comp
   </div>
 
   <!-- Mensajes recientes -->
-  <div class="rounded-2xl glass p-6">
+  <div data-ayuda="mensajes" class="rounded-2xl glass p-6">
     <div class="flex items-center justify-between mb-4">
       <div>
         <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Mensajes</div>

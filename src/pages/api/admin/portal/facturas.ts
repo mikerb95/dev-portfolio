@@ -73,7 +73,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   const invoice = await createInvoice({
     clientId,
-    projectId: Number.isInteger(projectId) ? projectId : null,
+    // «Sin proyecto» llega como null y Number(null) es 0: un entero, pero ningún id.
+    projectId: Number.isInteger(projectId) && projectId > 0 ? projectId : null,
     items,
     taxRate,
     currency: typeof data.currency === 'string' ? data.currency : 'COP',

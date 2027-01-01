@@ -104,7 +104,7 @@ const hasFilters = !!(fType || fProject || fClient)
 
   <!-- Qué sigue -->
   {(overdue.length > 0 || upcoming.length > 0) && (
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+    <div data-ayuda="pendientes" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
       <div class="rounded-2xl glass p-5">
         <div class="flex items-center gap-2 mb-3">
           <span class="text-[10px] font-mono uppercase tracking-[.22em] text-ember">Vencidos</span>
@@ -242,7 +242,7 @@ const hasFilters = !!(fType || fProject || fClient)
         <div id="int-error" class="hidden text-[12px] text-ember"></div>
 
         <div class="flex items-center gap-2 pt-1">
-          <button type="submit" class="inline-flex items-center gap-2 h-9 px-4 text-[13px] font-medium rounded-full bg-cyan text-ink-950 hover:bg-cyan-glow transition-colors">Guardar</button>
+          <button data-ayuda="guardar" type="submit" class="inline-flex items-center gap-2 h-9 px-4 text-[13px] font-medium rounded-full bg-cyan text-ink-950 hover:bg-cyan-glow transition-colors">Guardar</button>
           <button type="button" id="int-cancel" class="h-9 px-4 text-[13px] rounded-full border border-white/10 text-ink-200 hover:bg-white/5 transition-colors">Cancelar</button>
         </div>
       </form>

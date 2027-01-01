@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 import { conteoSuscriptores, cupoDiario, enviadosHoy, listarCampanas, listarSuscriptores } from '../../../lib/marketing/db'
 import { proximaApertura, ventanaLegal } from '../../../lib/marketing/reglas'
 import { secretoMarketing } from '../../../lib/marketing/tokens'
@@ -62,13 +63,13 @@ const ETIQUETA_SUS = { pendiente: 'Sin confirmar', activo: 'Activo', baja: 'De b
       </div>
     </div>
 
-    <section class="mk-card">
+    <section data-ayuda="campanas" class="mk-card">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2>Campañas</h2>
         {!isDemo && (
           <div class="flex flex-wrap gap-2">
             <button id="mk-procesar" class="mk-btn mk-btn--sec">Enviar lo pendiente ahora</button>
-            <a href="/admin/marketing/nueva" class="mk-btn">Nueva campaña</a>
+            <a data-ayuda="nueva-campana" href="/admin/marketing/nueva" class="mk-btn">Nueva campaña</a>
           </div>
         )}
       </div>
@@ -99,9 +100,9 @@ const ETIQUETA_SUS = { pendiente: 'Sin confirmar', activo: 'Activo', baja: 'De b
       )}
     </section>
 
-    <section class="mk-card">
+    <section data-ayuda="suscriptores" class="mk-card">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <h2>Suscriptores</h2>
+        <h2>Suscriptores<PistaAdmin id="consentimiento" punto class="ml-2" /></h2>
         <a href="/novedades" target="_blank" rel="noopener" class="mk-link text-[12px]">Ver el formulario público ↗</a>
       </div>
       {suscriptores.length === 0 ? (

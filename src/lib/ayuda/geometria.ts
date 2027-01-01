@@ -23,7 +23,9 @@ export type Sitio = Caja & { modo: 'flota' | 'hoja'; lado: 'abajo' | 'arriba' | 
  */
 export function ubicarGlobo(objetivo: Caja | null, alto: number, vw: number, vh: number, ancho = 364, ventana: Caja | null = null): Sitio {
   if (vw < ANGOSTO) {
-    const abajo = !objetivo || objetivo.top + objetivo.height / 2 <= vh * 0.5
+    // Una sección más alta que la pantalla tiene el centro abajo, pero lo que hay
+    // que leer es su comienzo: si empieza arriba, la hoja se queda abajo.
+    const abajo = !objetivo || objetivo.top <= vh * 0.2 || objetivo.top + objetivo.height / 2 <= vh * 0.5
     return {
       left: 10,
       width: vw - 20,

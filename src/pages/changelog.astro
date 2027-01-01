@@ -6,6 +6,9 @@
 // feat/fix/perf, y un mensaje que roce algo sensible se descarta entero.
 // FAIL-OPEN: si GitHub no responde, la página lo dice y enlaza al repositorio.
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import { getDictionary, getLocaleFromUrl, interpolate, localizedHref } from '../i18n'
 import { agruparPorSemana, lunesDe } from '../lib/changelog'
 import { commitsRecientes } from '../lib/changelog-github'
@@ -46,7 +49,7 @@ const VISIBLES = 20
         <span class="block text-ink-50">{c.headingA}</span>
         <span class="block text-cyan">{c.headingB}</span>
       </h1>
-      <p class="mt-6 text-[15.5px] text-ink-100 max-w-xl leading-relaxed">{c.lead}</p>
+      <p class="mt-6 text-[15.5px] text-ink-100 max-w-xl leading-relaxed">{c.lead}{' '}<PistaPublica id="commit" punto /></p>
     </header>
 
     {commits === null ? (
@@ -89,6 +92,7 @@ const VISIBLES = 20
       <a href={REPO_URL} class="text-cyan hover:underline" rel="noopener">{c.repo}</a>
     </p>
   </div>
+  <AyudaRaiz contexto={contextoPublico(locale, true)} />
 </BaseLayout>
 
 <style>

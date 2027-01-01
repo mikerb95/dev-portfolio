@@ -1,12 +1,13 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 ---
 
 <AdminLayout title="Payments Lab">
   <div class="mb-6">
     <p class="text-zinc-400 text-sm max-w-3xl">
       Ataques controlados contra la pasarela de pagos (<a href="/pay" target="_blank" class="text-zinc-200 underline decoration-zinc-600 hover:decoration-zinc-300">/pay</a>)
-      para demostrar resiliencia: idempotencia, deduplicación de webhooks, orden de eventos y
+      para demostrar resiliencia: <PistaAdmin id="idempotencia">idempotencia</PistaAdmin>, deduplicación de webhooks, orden de eventos y
       concurrencia optimista. Cada corrida muestra <strong class="text-zinc-300">esperado vs. observado</strong> y queda en el historial.
     </p>
   </div>

@@ -1,6 +1,9 @@
 ---
 import TemaScript from '../../components/TemaScript.astro'
 import '../../styles/global.css'
+import AyudaPublica from '../../components/ayuda/AyudaPublica.astro'
+import Pista from '../../components/ayuda/PistaCliente.astro'
+import { CONTEXTO_CLIENTE } from '../../data/ayuda/cliente'
 import { db } from '../../db'
 import { payments } from '../../db/schema'
 import { eq } from 'drizzle-orm'
@@ -105,17 +108,18 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
             <p class="pv-para">
               Para <b>{v.cliente.nombre}</b>{v.cliente.empresa && <>, {v.cliente.empresa}</>}
             </p>
-            <div class="pv-precio">
-              <span class="pv-label">Inversión</span>
+            <div class="pv-precio" data-ayuda="precio">
+              <span class="pv-label"><Pista id="precio">Inversión</Pista></span>
               <strong data-precio>{m(v.plan.total)}</strong>
               <span class="pv-sub" data-precio-nota>
                 {v.plan.recargoTotal ? 'en cuotas, recargo incluido' : v.plan.descuento ? 'de contado, con descuento' : `en ${v.plan.pagos.length} pagos`}
               </span>
             </div>
-            {estado === 'abierta' && <p class="pv-vigencia">Válida hasta el {fechaLarga(v.validoHasta)}</p>}
+            {estado === 'abierta' && <p class="pv-vigencia"><Pista id="vigencia">Válida hasta</Pista> el {fechaLarga(v.validoHasta)}</p>}
             {estado === 'vencida' && <p class="pv-vigencia pv-vigencia--mal">Venció el {fechaCorta(v.validoHasta)}. Escríbeme y la actualizo.</p>}
+            <AyudaPublica contexto={CONTEXTO_CLIENTE} class="pv-ayuda" />
           </div>
-          <div class="pv-hero__plano" id="pv-plano" set:html={renderPlano(v, tocable)} />
+          <div class="pv-hero__plano" id="pv-plano" data-ayuda={v.perillas.lineas.length > 0 && estado === 'abierta' ? 'ajustable' : undefined} set:html={renderPlano(v, tocable)} />
           {v.perillas.lineas.length > 0 && estado === 'abierta' && (
             <p class="pv-hero__pista">Toca las habitaciones punteadas para agregarlas o quitarlas: el precio se ajusta solo.</p>
           )}
@@ -126,10 +130,10 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
             <p class="pv-label">Propuesta aceptada</p>
             <h2>{estado === 'convertida' ? 'Tu proyecto ya arrancó' : '¡Gracias! Quedó aceptada'}</h2>
             <p>
-              Aceptada por {p!.aceptadaPor} el {p!.aceptadaEl ? fechaCorta(p!.aceptadaEl.toISOString().slice(0, 10)) : ''}. Esta es la versión {numero}; su
-              constancia es:
+              Aceptada por {p!.aceptadaPor} el {p!.aceptadaEl ? fechaCorta(p!.aceptadaEl.toISOString().slice(0, 10)) : ''}. Esta es la versión {numero}; su{' '}
+              <Pista id="constancia">constancia</Pista> es:
             </p>
-            <code class="pv-constancia">{p!.aceptacionHuella}</code>
+            <code class="pv-constancia" data-ayuda="constancia">{p!.aceptacionHuella}</code>
             {anticipoPagado ? (
               <p class="pv-ok">Anticipo recibido. Te escribo para arrancar{estado === 'convertida' ? ' y te llega la invitación a tu portal de cliente' : ''}.</p>
             ) : anticipoPendiente ? (
@@ -138,7 +142,7 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
               <div class="pv-anticipo">
                 <p>Para arrancar falta el anticipo de <b>{m(anticipo)}</b>.</p>
                 <button type="button" class="pv-btn pv-btn--primario" id="pv-pagar">Pagar el anticipo</button>
-                <p class="pv-sub">Pago seguro con Wompi (Bancolombia): PSE, tarjeta o Nequi.</p>
+                <p class="pv-sub">Pago seguro con <Pista id="wompi">Wompi (Bancolombia)</Pista>: PSE, tarjeta o Nequi.</p>
               </div>
             ) : (
               <p class="pv-sub">Te envío los datos para el anticipo por {v.contacto.canal === 'correo' ? 'correo' : 'WhatsApp'}.</p>
@@ -173,12 +177,12 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
         </section>
 
         <section class="pv-sec">
-          <p class="pv-label">Cómo pagas</p>
+          <p class="pv-label"><Pista id="formas-pago">Cómo pagas</Pista></p>
           <div id="pv-pagos" set:html={renderPagos(v)} />
         </section>
 
         <section class="pv-sec">
-          <p class="pv-label">Cronograma estimado</p>
+          <p class="pv-label"><Pista id="cronograma">Cronograma estimado</Pista></p>
           <div id="pv-crono" set:html={renderCronograma(v)} />
         </section>
 
@@ -189,7 +193,7 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
 
         <section class="pv-sec">
           <p class="pv-label">Condiciones, en cristiano</p>
-          <p class="pv-sub mb">Toca cada una para ver el texto formal, que es el que vale como acuerdo.</p>
+          <p class="pv-sub mb">Toca cada una para ver el <Pista id="texto-formal">texto formal</Pista>, que es el que vale como acuerdo.</p>
           <div id="pv-clausulas" set:html={renderClausulas(v)} />
         </section>
 
@@ -198,17 +202,17 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
             <p class="pv-label">Aceptar la propuesta</p>
             <h2>¿Arrancamos?</h2>
             <p class="pv-sub">
-              Aceptar aquí con tu nombre y documento vale igual que firmar (Ley 527 de 1999). Queda guardada una huella digital de la versión exacta que
+              Aceptar aquí con tu nombre y documento vale igual que firmar (Ley 527 de 1999). Queda guardada una <Pista id="constancia">huella digital</Pista> de la versión exacta que
               aceptas.
             </p>
             <form id="pv-form" class="pv-form" novalidate>
-              <label><span>Nombre completo</span><input name="nombre" autocomplete="name" required /></label>
-              <label><span>Cédula o NIT</span><input name="documento" inputmode="numeric" autocomplete="off" required /></label>
-              <label class="pv-acepto">
-                <input type="checkbox" name="acepto" required />
+              <label><span>Nombre completo</span><input id="pv-nombre" name="nombre" autocomplete="name" required /></label>
+              <label><span>Cédula o NIT</span><input id="pv-documento" name="documento" inputmode="numeric" autocomplete="off" required /></label>
+              <label class="pv-acepto" data-ayuda="acepto">
+                <input id="pv-acepto" type="checkbox" name="acepto" required />
                 <span>Leí la propuesta y sus condiciones, y la acepto por <b data-total-form>{m(v.plan.total)}</b>.</span>
               </label>
-              <button type="submit" class="pv-btn pv-btn--primario">Aceptar propuesta</button>
+              <button type="submit" data-ayuda="aceptar" class="pv-btn pv-btn--primario">Aceptar propuesta</button>
               <p class="pv-error" id="pv-error" role="alert"></p>
             </form>
             <p class="pv-sub">¿Dudas antes de aceptar? <a href={WHATSAPP} target="_blank" rel="noopener">Escríbeme por WhatsApp</a>.</p>
@@ -415,6 +419,7 @@ const datos = v && p ? { token: p.token, vista: v, estado, anticipoPagado, moned
   .pv-sub.mb { margin-bottom: 1rem; }
   .pv a:not(.pv-btn) { color: var(--color-cyan); text-decoration: underline; text-underline-offset: 3px; }
 
+  .pv-ayuda { margin-top: 1.1rem; }
   .pv-hero { display: grid; gap: 1.5rem 2.5rem; align-items: center; padding-bottom: 2.5rem; border-bottom: 1px solid rgb(var(--rgb-luz) / 0.06); }
   @media (min-width: 900px) { .pv-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } }
   .pv-titulo { font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.3rem, 5.4vw, 3.9rem); line-height: 1.02; letter-spacing: -0.015em; margin: 0.8rem 0 0.9rem; text-wrap: balance; }

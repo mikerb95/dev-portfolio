@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../components/ayuda/PistaAdmin.astro'
 import { db } from '../../db'
 import { clients, clientUsers, projects, interactions } from '../../db/schema'
 import { desc, eq, sql } from 'drizzle-orm'
@@ -79,7 +80,7 @@ const formData = rows.map(({ id, name, email, phone, company, notes, logoUrl, bi
       <p class="text-ink-300 text-sm">Crea el primero para poder vincular proyectos, briefings, finanzas y seguimiento.</p>
     </div>
   ) : (
-    <div class="glass rounded-2xl overflow-hidden">
+    <div data-ayuda="clientes" class="glass rounded-2xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
@@ -89,7 +90,7 @@ const formData = rows.map(({ id, name, email, phone, company, notes, logoUrl, bi
               <th class="px-4 py-3 font-medium">Proyectos</th>
               <th class="px-4 py-3 font-medium">Últ. contacto</th>
               <th class="px-4 py-3 font-medium">Alta</th>
-              <th class="px-4 py-3 font-medium"></th>
+              <th class="px-4 py-3 font-medium text-right">{tableRows.some((c) => c.portalEnabled && c.activePortalUsers > 0) && <PistaAdmin id="ver-como" punto />}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-white/5">
@@ -124,7 +125,6 @@ const formData = rows.map(({ id, name, email, phone, company, notes, logoUrl, bi
                       <button
                         class="view-as-client text-[12px] text-cyan hover:underline transition-colors"
                         data-id={c.id}
-                        title="Entra al portal como este cliente (solo lectura, queda auditado)"
                       >
                         Ver como cliente
                       </button>

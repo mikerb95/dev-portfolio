@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 import { eq } from 'drizzle-orm'
 import { db } from '../../../db'
 import { payments } from '../../../db/schema'
@@ -204,7 +205,7 @@ const enviada = p.estado !== 'borrador'
         </section>
 
         <section class="pl-card">
-          <header class="pl-card__cab"><span class="pl-num">04</span><h2>Componentes</h2></header>
+          <header class="pl-card__cab"><span class="pl-num">04</span><h2>Componentes<PistaAdmin id="rango-precio" punto class="ml-2" /></h2></header>
           <p class="pl-sub mb-3">
             Cada componente parte del rango de horas de tu tabla. Responder sus preguntas cierra el rango dentro de esa franja, nunca
             fuera. La prioridad decide en qué versión entra.
@@ -215,7 +216,7 @@ const enviada = p.estado !== 'borrador'
           </label>
         </section>
 
-        <section class="pl-card">
+        <section data-ayuda="pagos" class="pl-card">
           <header class="pl-card__cab"><span class="pl-num">05</span><h2>Pagos y fechas</h2></header>
           <label class="pl-campo mb-3 max-w-[220px]"><span>Firma e inicio</span><input class="pl-input" type="date" data-bind="fechaInicio" /></label>
           <div id="r-pagos" class="space-y-3"></div>
@@ -265,7 +266,7 @@ const enviada = p.estado !== 'borrador'
           </div>
         </section>
 
-        <section class="pl-card">
+        <section data-ayuda="condiciones" class="pl-card">
           <header class="pl-card__cab"><span class="pl-num">07</span><h2>Condiciones</h2></header>
           <p class="pl-sub mb-3">Salen de tu biblioteca según lo que lleva el proyecto. El cliente lee la versión en cristiano; el PDF lleva la formal.</p>
           <div id="r-clausulas" class="space-y-1.5"></div>
@@ -278,7 +279,7 @@ const enviada = p.estado !== 'borrador'
         </section>
 
         <section class="pl-card">
-          <header class="pl-card__cab"><span class="pl-num">09</span><h2>Lo que el cliente puede mover</h2></header>
+          <header class="pl-card__cab"><span class="pl-num">09</span><h2>Lo que el cliente puede mover<PistaAdmin id="perillas" punto class="ml-2" /></h2></header>
           <p class="pl-sub mb-3">En su enlace, el cliente verá el precio cambiar al mover estas perillas. Las piezas sueltas se habilitan en cada componente.</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="pl-chip" data-accion="perilla" data-valor="version">Elegir entre las tres versiones</button>
@@ -294,7 +295,7 @@ const enviada = p.estado !== 'borrador'
         )}
 
         <section class="pl-card">
-          <header class="pl-card__cab"><span class="pl-num">{datos.aceptacion ? '11' : '10'}</span><h2>Versiones</h2></header>
+          <header class="pl-card__cab"><span class="pl-num">{datos.aceptacion ? '11' : '10'}</span><h2>Versiones<PistaAdmin id="versiones" punto class="ml-2" /></h2></header>
           {historial.length === 0 ? (
             <p class="pl-sub">Todavía no hay versiones congeladas. Guarda una para tener PDF y para que el cliente vea los cambios.</p>
           ) : (
@@ -330,14 +331,14 @@ const enviada = p.estado !== 'borrador'
             {datos.editable && !isDemo && (
               <>
                 <button type="button" class="pl-btn" data-accion="version">Guardar versión</button>
-                <button type="button" class="pl-btn pl-btn--primario" data-accion="enviar">{enviada ? 'Enviar cambios' : 'Enviar al cliente'}</button>
+                <button data-ayuda="enviar" type="button" class="pl-btn pl-btn--primario" data-accion="enviar">{enviada ? 'Enviar cambios' : 'Enviar al cliente'}</button>
               </>
             )}
             <a class="pl-btn" href={`/api/admin/plano/${p.id}/pdf${p.versionActual ? `?v=${p.versionActual}` : ''}`} target="_blank" rel="noopener">PDF</a>
             {enviada && p.estado !== 'descartada' && (
               <>
                 <button type="button" class="pl-btn" data-accion="copiar">Copiar enlace</button>
-                <a class="pl-btn" href={`/propuesta/${p.token}`} target="_blank" rel="noopener">Ver como cliente</a>
+                <a data-ayuda="ver-cliente" class="pl-btn" href={`/propuesta/${p.token}`} target="_blank" rel="noopener">Ver como cliente</a>
               </>
             )}
             {!isDemo && datos.editable && <button type="button" class="pl-link pl-link--peligro" data-accion="descartar">Descartar</button>}
@@ -345,7 +346,7 @@ const enviada = p.estado !== 'borrador'
           </div>
         </div>
         <div class="pl-medidor glass mt-3">
-          <header class="pl-card__cab pl-card__cab--mini"><h2>Encaje con tu vida</h2></header>
+          <header class="pl-card__cab pl-card__cab--mini"><h2>Encaje con tu vida<PistaAdmin id="encaje" punto class="ml-2" /></h2></header>
           <div id="r-encaje"></div>
         </div>
       </aside>

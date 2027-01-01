@@ -1,0 +1,25 @@
+---
+// Enciende la leyenda de los diagramas de la página (src/lib/motion/notacion.ts).
+// Un símbolo se une a su explicación con `data-n` y `data-notacion`.
+---
+
+<script>
+  import { montarNotacion } from '../../lib/motion/notacion'
+  montarNotacion()
+</script>
+
+<style is:global>
+  [data-n] { cursor: help; transition: opacity .25s; }
+  .notacion-no { opacity: .34; }
+  [data-notacion] { transition: color .2s; }
+  .notacion-si :is(strong, span, h3) { color: var(--color-cyan); }
+  .notacion-ficha {
+    position: fixed; inset: 0 auto auto 0; margin: 0; width: max-content; max-width: min(320px, calc(100vw - 20px));
+    padding: 12px 14px; border: 1px solid rgb(var(--rgb-luz) / .14); border-radius: 14px; pointer-events: none;
+    background: rgb(var(--rgb-pozo) / .98); box-shadow: 0 18px 50px -12px var(--sombra-profunda); font-size: 12.5px; line-height: 1.5; color: var(--color-ink-100);
+  }
+  .notacion-ficha:popover-open { animation: notacion-entra .18s ease-out; }
+  .notacion-ficha.es-fila:popover-open { display: flex; align-items: center; gap: 12px; }
+  @keyframes notacion-entra { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { [data-n], [data-notacion] { transition: none; } .notacion-ficha:popover-open { animation: none; } }
+</style>

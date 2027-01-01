@@ -5,22 +5,24 @@
 // La página es la misma para todos (sale de caché), así que aquí no hay nada de
 // quien la mira: el avance vive en su navegador.
 import AyudaRaiz from './AyudaRaiz.astro'
-import { contextoLab } from '../../data/ayuda/lab'
-import { getLocaleFromUrl } from '../../i18n'
+import type { ContextoAyuda } from '../../data/ayuda/tipos'
 import { textosAyuda } from '../../lib/ayuda/textos'
 
 interface Props {
+  contexto: ContextoAyuda
+  /** La página no tiene recorridos: el botón abre el mapa «¿Qué es cada cosa?». */
+  mapa?: boolean
   class?: string
 }
 
-const { class: clase } = Astro.props
-const idioma = getLocaleFromUrl(Astro.url.pathname)
+const { contexto, mapa = false, class: clase } = Astro.props
+const T = textosAyuda(contexto.idioma)
 ---
 
-<button type="button" data-ayuda-abrir aria-haspopup="dialog" class:list={['ayuda-publica', clase]}>
-  <span aria-hidden="true">?</span>{textosAyuda(idioma).pasoAPaso}
+<button type="button" data-ayuda-abrir={mapa ? undefined : ''} data-ayuda-mapa={mapa ? '' : undefined} aria-haspopup="dialog" class:list={['ayuda-publica', clase]}>
+  <span aria-hidden="true">?</span>{mapa ? T.mapa : T.pasoAPaso}
 </button>
-<AyudaRaiz contexto={contextoLab(idioma)} />
+<AyudaRaiz contexto={contexto} />
 
 <style>
   .ayuda-publica {

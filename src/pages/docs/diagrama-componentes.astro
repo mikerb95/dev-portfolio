@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import DocsNav from '../../components/DocsNav.astro'
+import NotacionViva from '../../components/docs/NotacionViva.astro'
 import ComponentDiagram from '../../components/uml/ComponentDiagram.astro'
 import { COMPONENTES } from '../../data/componentes'
 ---
@@ -44,26 +45,26 @@ import { COMPONENTES } from '../../data/componentes'
     <section class="mb-12">
       <h2 class="text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-200 mb-3">Notación</h2>
       <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 list-none p-0 m-0 text-[12.5px]">
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="componente">
           <strong class="font-medium text-ink-50">Rectángulo con el icono de pestañas</strong> y
           «component»
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Una unidad de software sustituible. Sin el icono ni el estereotipo sería una clase.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="bola">
           <strong class="font-medium text-ink-50">Bola</strong> - interfaz provista
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Lo que el componente ofrece. Hay una sola bola por interfaz, aunque la consuman varios.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="enchufe">
           <strong class="font-medium text-ink-50">Enchufe</strong> - interfaz requerida
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Lo que el componente necesita. El arco abre siempre hacia la bola a la que se acopla.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="ensamblaje">
           <strong class="font-medium text-ink-50">Bola dentro de enchufe</strong> - conector de
           ensamblaje
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
@@ -95,4 +96,5 @@ import { COMPONENTES } from '../../data/componentes'
       ))}
     </div>
   </div>
+  <NotacionViva />
 </BaseLayout>

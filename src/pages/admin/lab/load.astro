@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 ---
 
 <AdminLayout title="Load testing">
@@ -8,6 +9,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro'
       Corridas de <strong class="text-zinc-300">k6</strong> contra un objetivo desechable (local o preview),
       nunca producción. Cada corrida responde tres preguntas que un promedio no responde:
       cuánta carga sostiene el sistema, con cuánta se rompe, y cuánto tarda en volver cuando la carga cesa.
+      La cifra que manda es el <PistaAdmin id="percentil">p95</PistaAdmin>.
     </p>
     <p class="text-zinc-600 text-xs mt-2 font-mono">
       k6 run lab/k6/carga.js -e TARGET=&lt;url&gt; &nbsp;·&nbsp; lab/k6/estres.js

@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../components/ayuda/PistaAdmin.astro'
 import { db } from '../../db'
 import { appSettings } from '../../db/schema'
 import { CURRENCIES, BASE_CURRENCY } from '../../lib/money'
@@ -79,8 +80,8 @@ const horaCo = (d: Date) =>
 <AdminLayout title="Ajustes">
   <div class="max-w-2xl space-y-6">
     <!-- Tasas de cambio -->
-    <div class="rounded-2xl glass p-5 md:p-6">
-      <h2 class="text-base font-medium text-ink-50">Tasas de cambio</h2>
+    <div data-ayuda="tasas" class="rounded-2xl glass p-5 md:p-6">
+      <h2 class="text-base font-medium text-ink-50">Tasas de cambio<PistaAdmin id="tasas" punto class="ml-2" /></h2>
       <p class="text-[12px] text-ink-300 mt-1 mb-4">
         Unidades de cada moneda por <span class="font-mono text-cyan">1 {BASE_CURRENCY}</span>. Se usan para convertir costos a USD base.
         Déjalo vacío si no usas esa moneda.
@@ -203,7 +204,7 @@ const horaCo = (d: Date) =>
     </div>
 
     <!-- Cuentas de cobro: datos del emisor -->
-    <div class="rounded-2xl glass p-5 md:p-6">
+    <div data-ayuda="emisor" class="rounded-2xl glass p-5 md:p-6">
       <h2 class="text-base font-medium text-ink-50">Emisor de cuentas de cobro</h2>
       <p class="text-[12px] text-ink-300 mt-1 mb-4">
         Van impresos en cada cuenta de cobro y se <span class="text-ink-100">congelan al emitirla</span>: cambiarlos
@@ -237,7 +238,7 @@ const horaCo = (d: Date) =>
     </div>
 
     <!-- Cuentas de cobro: parámetros tributarios -->
-    <div class="rounded-2xl glass p-5 md:p-6">
+    <div data-ayuda="retenciones" class="rounded-2xl glass p-5 md:p-6">
       <h2 class="text-base font-medium text-ink-50">Retenciones y UVT</h2>
       <p class="text-[12px] text-ink-300 mt-1 mb-4">
         Parametrizado y no incrustado en el código a propósito: las bases mínimas de retención se movieron durante
@@ -247,7 +248,7 @@ const horaCo = (d: Date) =>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label for="uvt_pesos" class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">UVT del año (pesos)</label>
+          <label for="uvt_pesos" class="block text-[11px] font-mono uppercase tracking-wider text-ink-300 mb-1">UVT del año (pesos)</label><PistaAdmin id="uvt" punto class="float-right -mt-5" />
           <input id="uvt_pesos" type="number" step="1" min="0" value={uvtPesos} placeholder={uvtDefaultPesos} class="input-base w-full rounded-lg px-3 py-2 text-[13px] font-mono" />
         </div>
         <div>

@@ -22,9 +22,12 @@ test('el cotizador del hero hace la primera vuelta y "Seguir preguntando" la pas
 
   // La API falsa responde en milisegundos con el servidor ya caliente, y el
   // estado "pensando" pasaba antes de que el expect alcanzara a verlo: el test
-  // fallaba en caliente y pasaba en frío. Un retraso fijo lo hace observable.
+  // fallaba en caliente y pasaba en frío. La respuesta se retiene hasta haberlo
+  // visto: con un retraso fijo, una máquina cargada llegaba tarde.
+  let soltar = () => {}
+  const visto = new Promise<void>((ok) => { soltar = ok })
   await page.route('**/api/asesor', async (r) => {
-    if (r.request().method() === 'POST') await new Promise((ok) => setTimeout(ok, 800))
+    if (r.request().method() === 'POST') await visto
     await r.continue()
   })
 
@@ -38,6 +41,7 @@ test('el cotizador del hero hace la primera vuelta y "Seguir preguntando" la pas
 
   // Mientras calcula, la tarjeta lo dice y el campo queda bloqueado.
   await expect(page.locator('#cotizador')).toHaveAttribute('data-estado', 'pensando')
+  soltar()
   // La API falsa responde sin precio a una pregunta sin "cuánto": sin marca
   // "Calculado con el tarifario" y el WhatsApp lleva la idea de la persona.
   const texto = page.locator('[data-cotizador-texto]')

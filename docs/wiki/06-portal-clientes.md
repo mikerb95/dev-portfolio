@@ -84,7 +84,8 @@ habría escapado del primer guarda. La única escritura permitida es salir
   propia (`PORTAL_DEMO_COOKIE`), distinta de la demo del panel.
 - Solo lectura, salvo una mutación permitida: el **pago simulado**, para que el
   visitante complete el flujo.
-- Cron diario `portal-demo-reseed` repuebla la base demo.
+- Cron diario `portal-demo-reseed` repuebla la base demo y adelanta sus fechas
+  (`src/lib/demo-fechas.ts`).
 
 ## Modo respaldo
 

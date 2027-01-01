@@ -2,8 +2,8 @@
 
 ## Manual de Usuario
 
-**Versión:** 0100
-**Fecha:** 03/08/2026
+**Versión:** 0102
+**Fecha:** 31/12/2026
 
 ---
 
@@ -15,7 +15,7 @@
 | **Proyecto** | CodeByMike - Portafolio, Panel de Control y Portal de Clientes (codebymike.net) | | |
 | **Entregable** | Manual de Usuario | | |
 | **Autor** | Michael David Rodríguez Beltran<br>Análisis y Desarrollo de Software - Ficha 3114731 - Trimestre 7 | | |
-| **Versión/Edición** | 0100 | **Fecha Versión** | 03/08/2026 |
+| **Versión/Edición** | 0102 | **Fecha Versión** | 31/12/2026 |
 | **Aprobado por** | (pendiente de asignación) | **Fecha Aprobación** | (pendiente) |
 | | | **Nº Total de Páginas** | `<al exportar>` |
 
@@ -24,7 +24,8 @@
 | Versión | Causa del Cambio | Responsable del Cambio | Fecha del Cambio |
 |---|---|---|---|
 | 0100 | Versión inicial | Michael David Rodríguez Beltran | 03/08/2026 |
-| | | | |
+| 0101 | El apartado Dominios pasa a ser Vencimientos (2.3.4). Se actualizan las alertas (2.4.4), las capturas del panel, los nombres de los apartados del menú y el glosario | Michael David Rodríguez Beltran | 31/12/2026 |
+| 0102 | Se describe la ayuda guiada (2.1.4 y 2.8.8) y se corrige el apartado de documentos (2.8.5) | Michael David Rodríguez Beltran | 31/12/2026 |
 | | | | |
 
 ## CONTROL DE DISTRIBUCIÓN
@@ -83,7 +84,7 @@ los siguientes subsistemas:
 |---|---|---|
 | Acceso y sesiones | Administrador | Iniciar sesión con GitHub o llave de acceso, revisar dispositivos conectados y revocarlos |
 | CRM | Administrador | Gestionar proyectos, clientes, mensajes, seguimiento comercial, briefings y decisiones de arquitectura |
-| Finanzas | Administrador | Registrar ingresos y costos, calcular rentabilidad, custodiar credenciales cifradas y vigilar vencimientos de dominios |
+| Finanzas | Administrador | Registrar ingresos y costos, calcular rentabilidad, custodiar credenciales cifradas y vigilar todo lo que vence en los proyectos |
 | Cobros de campo | Administrador | Generar y enviar un cobro por WhatsApp desde el celular |
 | Observabilidad | Administrador | Configurar monitores de disponibilidad, revisar incidentes y evaluar objetivos de nivel de servicio |
 | Seguridad | Administrador | Revisar eventos hostiles, anomalías y bloqueos de direcciones IP |
@@ -133,12 +134,12 @@ Como alternativa al proveedor externo, el sistema admite el acceso mediante
 **llave de acceso (passkey)**, basado en el estándar WebAuthn/FIDO2. La llave de
 acceso es una puerta de entrada equivalente, no un segundo factor: quien
 disponga de una llave registrada entra sin contraseña ni redirección a GitHub.
-El registro de llaves se realiza desde **Passkeys** dentro del panel, con la
+El registro de llaves se realiza desde **Llaves de seguridad** dentro del panel, con la
 sesión ya iniciada.
 
 ### 2.1.2 Revisar y revocar dispositivos
 
-El apartado **Sesiones** muestra los dispositivos con sesión activa,
+El apartado **Dispositivos** muestra los equipos con sesión activa,
 identificados por dirección IP, agente de usuario y fecha de última actividad.
 
 Para retirar el acceso a un dispositivo que no se reconoce, el administrador
@@ -162,9 +163,18 @@ negocio: ingresos cobrados, pendientes y proyectados, número de proyectos
 publicados, mensajes sin leer, clientes registrados, costo de infraestructura
 mensual y anual, margen estimado y renovaciones próximas.
 
+En la parte superior, una caja permite preguntar por los datos del negocio o
+buscar cualquier página del panel. Debajo, un aviso resume lo que hay por atender
+y lleva a **Vencimientos** (2.3.4).
+
 La barra lateral izquierda agrupa los apartados por bloque (Workspace, CRM,
-Finanzas y Perfil) y permanece visible en todas las páginas. En viewport móvil se
-colapsa en un cajón desplegable.
+Finanzas, Perfil, Lab, Documentación y Sistema) y permanece visible en todas las
+páginas. En viewport móvil se colapsa en un cajón desplegable.
+
+El botón **Ayuda** de la cabecera, o la tecla `?`, abre los recorridos paso a
+paso: el usuario elige una tarea y el sistema lo lleva a la pantalla
+correspondiente, ilumina lo que debe tocar y avanza cuando lo hace. La ayuda solo
+señala: nunca guarda, envía ni cobra por su cuenta.
 
 ![Dashboard del panel de administración](imagenes/figura-02-admin-dashboard.jpg)
 
@@ -260,7 +270,7 @@ aparece en la ficha pública del proyecto; al desactivarlo, vuelve a ser interna
 
 ### 2.3.1 Registrar ingresos
 
-El apartado **Finanzas** registra los movimientos de ingreso con descripción,
+El apartado **Ingresos** registra los movimientos de ingreso con descripción,
 monto, estado y fecha límite, y vínculos opcionales a proyecto y cliente. El
 estado admite tres valores, que reflejan el ciclo real del cobro:
 
@@ -299,12 +309,60 @@ debe conocer es el siguiente:
 - Si el sistema no tiene configurada la clave de cifrado, el guardado **falla con
   un error** en lugar de almacenar el secreto en texto plano.
 
-### 2.3.4 Vigilar vencimientos de dominios
+### 2.3.4 Vigilar todo lo que vence
 
-El apartado **Dominios** descubre automáticamente la fecha de expiración de cada
-dominio registrado y avisa por correo y notificación push antes del
-vencimiento. El administrador solo debe dar de alta el dominio; el descubrimiento
-de la fecha y la alerta son automáticos.
+El apartado **Vencimientos**, en el bloque Workspace de la barra lateral, reúne
+en una sola página lo que puede apagarse, atrasarse o quedarse sin pagar en todos
+los proyectos: dominios, certificados, sitios, servicios, llaves de servicios
+externos, cobros, entregas y seguimientos. Reemplaza al antiguo apartado Dominios;
+quien entre por la dirección anterior llega a la nueva.
+
+| Bloque | Qué responde |
+|---|---|
+| Por atender | Qué espera una acción y por cuál empezar, qué ocurre si no se hace nada y dónde se resuelve |
+| Horizonte | Cuándo vence cada cosa. Al adelantar el tiempo se ve qué se vencería y qué avisos llegarían al celular si no se hace nada |
+| Puntos ciegos | Qué podría fallar sin que llegue ningún aviso, y cómo empezar a vigilarlo |
+| Si un dominio se vence | Por qué etapas pasa un dominio vencido antes de quedar libre, con sus fechas |
+| Todo en una lista | Lo mismo en renglones, con filtros por tipo. Desde aquí se cambian las fechas |
+
+Al pasar el cursor sobre un elemento, o al llegar a él con el teclado, se abre una
+ficha que lo explica.
+
+![Vencimientos de todos los proyectos](imagenes/figura-05-admin-vencimientos.jpg)
+
+> **Figura 5 - Vencimientos.** Arriba, lo que hay por atender; abajo, el Horizonte
+> con el celular que anticipa los próximos avisos. En la demostración no aparecen
+> los botones Anotar y Probar aviso, porque no admite cambios.
+
+La mayor parte aparece sola: sale de Monitoreo, Costos, la facturación, los hitos
+y Seguimiento. Para anotar un dominio, una llave o un servicio que falte, el
+administrador debe:
+
+1. Pulsar **Anotar** y elegir qué es.
+2. Escribir el nombre y la fecha. La de un dominio puede dejarse vacía: el sistema
+   la consulta en el registro de dominios.
+3. Revisar en la vista previa qué días llegaría el aviso y pulsar **Guardar**.
+
+De una llave solo se guardan el nombre y la fecha. Su valor no se escribe en esta
+página.
+
+Cada madrugada el sistema consulta en el registro la fecha real de los dominios,
+la corrige si cambió y decide qué avisar. El aviso llega al celular a las 8 a. m.;
+si el correo está configurado, la misma lista llega también allí, sin esperar a
+esa hora. No se repite a diario: solo vuelve a sonar cuando la situación empeora.
+
+| Qué | Cuándo avisa |
+|---|---|
+| Dominios, llaves y servicios que no son mensuales | 30 días antes, 7 días antes y cuando ya venció |
+| Servicios mensuales | 7 días antes, 2 días antes y cuando ya venció. Los que se renuevan solos no avisan |
+| Certificados | Cuando faltan menos de 14 días, 7 días antes y cuando ya venció |
+| Cuentas de cobro | Al pasar la fecha límite. Sin fecha límite, pasados 30 días del envío |
+| Facturas del portal | Al pasar la fecha de vencimiento. El cliente también recibe el aviso |
+| Sitios | En el momento en que dejan de responder |
+| Ingresos pendientes, entregas y seguimientos | No avisan: solo se ven en la página |
+
+El botón **Probar aviso** envía uno en el momento, para comprobar que los canales
+están conectados.
 
 ### 2.3.5 Emitir un cobro de campo por WhatsApp
 
@@ -333,7 +391,7 @@ demostración, por ser una de las que mueven dinero.
 
 ### 2.4.1 Configurar un monitor
 
-El apartado **Monitores** da de alta los servicios cuya disponibilidad se desea
+El apartado **Monitoreo** da de alta los servicios cuya disponibilidad se desea
 vigilar. Cada monitor se configura con la URL a sondear, el umbral de latencia a
 partir del cual el servicio se considera degradado y, opcionalmente, un texto que
 debe aparecer en la respuesta para darla por buena.
@@ -349,9 +407,9 @@ Cuando un monitor falla, el sistema agrupa los fallos consecutivos en un
 posterior, registrando causa y duración. El histórico de incidentes es la
 evidencia de disponibilidad del servicio y alimenta la página pública `/status`.
 
-![Monitores e incidentes](imagenes/figura-05-admin-monitoreo.jpg)
+![Monitores e incidentes](imagenes/figura-06-admin-monitoreo.jpg)
 
-> **Figura 5 - Monitoreo de disponibilidad.** Los contadores superiores separan
+> **Figura 6 - Monitoreo de disponibilidad.** Los contadores superiores separan
 > los servicios caídos, degradados y operativos; cada fila muestra el uptime de
 > 30 días, la latencia del último sondeo y su traza.
 
@@ -365,7 +423,7 @@ incumplir el objetivo.
 
 ### 2.4.4 Recibir alertas
 
-Ante una caída de monitor, un vencimiento próximo de dominio o una anomalía de
+Ante una caída de monitor, algo que está por vencer (2.3.4) o una anomalía de
 seguridad, el sistema envía una notificación push al canal configurado. Las
 notificaciones son opcionales: si el canal no está configurado, el sistema no
 falla, simplemente no notifica.
@@ -392,9 +450,9 @@ Cuando el bloqueo lo aplica el sistema de forma automática, la duración escala
 con la reincidencia: una hora la primera vez, veinticuatro horas la segunda y
 siete días a partir de la tercera.
 
-![Panel de seguridad](imagenes/figura-06-admin-seguridad.jpg)
+![Panel de seguridad](imagenes/figura-07-admin-seguridad.jpg)
 
-> **Figura 6 - Panel de seguridad.** La captura corresponde a un entorno de
+> **Figura 7 - Panel de seguridad.** La captura corresponde a un entorno de
 > demostración sin actividad hostil registrada, por lo que los contadores están a
 > cero; la disposición de las tarjetas y de los controles de bloqueo es la
 > real.
@@ -421,7 +479,7 @@ ruta concreta para comprobar que el monitoreo los detecta. El procedimiento es:
 1. Seleccionar la ruta afectada y el tipo de fallo.
 2. Fijar el **tiempo de vida** del experimento, obligatorio y con un máximo de 15
    minutos.
-3. Activar el experimento y observar en **Monitores** cómo se abre el incidente.
+3. Activar el experimento y observar en **Monitoreo** cómo se abre el incidente.
 4. Desactivarlo manualmente, o esperar a que expire solo.
 
 Las rutas `/admin`, `/api/admin` y `/api/auth` están excluidas por código y no
@@ -429,9 +487,9 @@ pueden ser objeto de un experimento: la exclusión evita que el administrador se
 deje a sí mismo fuera del panel. La vista dispone además de un **interruptor de
 pánico** que desactiva de golpe todos los experimentos activos.
 
-![Consola de chaos engineering](imagenes/figura-07-admin-chaos.jpg)
+![Consola de chaos engineering](imagenes/figura-08-admin-chaos.jpg)
 
-> **Figura 7 - Consola de inyección de fallos.** El propio texto de la pantalla
+> **Figura 8 - Consola de inyección de fallos.** El propio texto de la pantalla
 > declara las rutas protegidas y el tiempo máximo del experimento; el botón rojo
 > superior es el interruptor de pánico.
 
@@ -454,9 +512,9 @@ estado `invitado` hasta que abre el enlace y elige su contraseña, momento en el
 que pasa a `activo`. Un usuario puede pasarse a `deshabilitado` para retirarle el
 acceso sin borrar su histórico.
 
-![Administración del portal de clientes](imagenes/figura-08-admin-portal.jpg)
+![Administración del portal de clientes](imagenes/figura-09-admin-portal.jpg)
 
-> **Figura 8 - Administración del portal de clientes.** Por cliente se ve si su
+> **Figura 9 - Administración del portal de clientes.** Por cliente se ve si su
 > portal está activo, cuántos usuarios tiene, su último acceso y lo que queda
 > pendiente de atender.
 
@@ -533,9 +591,9 @@ Si el cliente ha olvidado su contraseña, el enlace **¿Olvidó su contraseña?*
 envía un correo con un enlace de restablecimiento de un solo uso, con el mismo
 mecanismo que la invitación.
 
-![Acceso al portal de clientes](imagenes/figura-09-portal-login.jpg)
+![Acceso al portal de clientes](imagenes/figura-10-portal-login.jpg)
 
-> **Figura 9 - Acceso al portal de clientes.** El acceso es por invitación: no
+> **Figura 10 - Acceso al portal de clientes.** El acceso es por invitación: no
 > hay formulario de registro.
 
 ### 2.8.3 Consultar el avance del proyecto
@@ -547,9 +605,9 @@ La información se actualiza sola mientras la pestaña está visible, sin necesi
 de recargar. Al pasar a otra pestaña, la actualización se pausa y se reanuda al
 volver.
 
-![Pantalla inicial del portal de clientes](imagenes/figura-10-portal-inicio.jpg)
+![Pantalla inicial del portal de clientes](imagenes/figura-11-portal-inicio.jpg)
 
-> **Figura 10 - Pantalla inicial del portal.** Resume lo pendiente de pago, los
+> **Figura 11 - Pantalla inicial del portal.** Resume lo pendiente de pago, los
 > mensajes sin leer y el avance por hitos, con el estado de disponibilidad del
 > servicio a la derecha.
 
@@ -562,16 +620,18 @@ importe y fecha de vencimiento. Desde el detalle de cada una, el cliente puede
 Los clientes con rol `owner` o `billing` pueden además iniciar el pago desde la
 propia factura.
 
-![Facturas en el portal de clientes](imagenes/figura-11-portal-facturas.jpg)
+![Facturas en el portal de clientes](imagenes/figura-12-portal-facturas.jpg)
 
-> **Figura 11 - Facturas del cliente.** El estado de cada factura se muestra con
+> **Figura 12 - Facturas del cliente.** El estado de cada factura se muestra con
 > su etiqueta y la fecha de vencimiento se resalta cuando ya pasó.
 
 ### 2.8.5 Consultar documentos
 
 El apartado **Documentos** contiene los archivos que el administrador ha
-compartido con el cliente. Los documentos son de solo lectura: el cliente los
-consulta y descarga, pero no sube archivos desde el portal.
+compartido con el cliente, que los consulta y descarga.
+
+Los usuarios con rol `owner` o `member` pueden además compartir un archivo con el
+administrador desde el botón **Subir documento**.
 
 ### 2.8.6 Escribir y leer mensajes
 
@@ -592,6 +652,20 @@ ocurrido en los proyectos del cliente, con filtro por tipo de evento y carga
 progresiva de los eventos más antiguos.
 
 Desde **Cuenta**, el cliente ajusta qué notificaciones desea recibir por correo.
+
+### 2.8.8 Pedir ayuda dentro del portal
+
+El botón **Ayuda** de la cabecera, o la tecla `?`, ofrece dos cosas:
+
+1. **Recorridos paso a paso**: pagar o descargar una factura, escribir un mensaje,
+   compartir un documento, invitar al equipo, elegir los avisos y cambiar la
+   contraseña. Cada usuario ve solo los de su rol.
+2. **¿Qué es cada cosa?**: marca las partes de la pantalla y explica para qué sirve
+   cada una.
+
+Los términos subrayados con puntos se explican al pasar el cursor o al tocarlos. En
+la primera visita, la pantalla inicial pregunta si se desea un recorrido de
+presentación, que se puede ignorar.
 
 ---
 
@@ -632,7 +706,8 @@ interruptor de pánico que los desactiva todos.
 **¿Por qué no llegan las notificaciones push?**
 Las notificaciones son opcionales por diseño: si el canal no está configurado en
 el entorno, el sistema no falla, simplemente no envía. Conviene comprobar la
-configuración del canal antes de suponer que hay un fallo.
+configuración del canal antes de suponer que hay un fallo: el botón **Probar
+aviso** del apartado Vencimientos envía uno en el momento.
 
 **¿Puede un cliente ver los datos de otro cliente?**
 No. Ninguna consulta del portal acepta el identificador de cliente desde la
@@ -657,7 +732,7 @@ bóveda, respaldos, sesiones y cobros - están vetadas incluso en modo lectura.
 
 **¿Se puede recuperar un dato borrado por error?**
 El sistema realiza respaldos periódicos automáticos y permite generar uno manual
-desde el apartado **Respaldos**. La recuperación no es una operación de la
+desde el apartado **Backups**. La recuperación no es una operación de la
 interfaz: requiere el procedimiento descrito en el *Manual Técnico*.
 
 ---
@@ -670,6 +745,7 @@ interfaz: requiere el procedimiento descrito en el *Manual Técnico*.
 | Anomalía | Desviación estadística del comportamiento habitual del tráfico, detectada de forma automática contra una línea base de 30 días. |
 | Bóveda | Almacén cifrado de credenciales de servicios. Los valores se guardan cifrados y solo se revelan bajo petición autenticada. |
 | Briefing | Documento de alcance de un proyecto: objetivo, presupuesto, horas, requerimientos, entregables y exclusiones. |
+| Certificado TLS | Credencial que permite abrir un sitio por conexión segura (HTTPS). Si caduca, el navegador muestra una advertencia a quien entra. |
 | Chaos engineering | Práctica consistente en inyectar fallos controlados en un sistema en funcionamiento para comprobar que se detectan y se responden correctamente. |
 | Cobro de campo | Cobro generado desde el celular y enviado al cliente por WhatsApp mediante un enlace corto de pago. |
 | CRM | *Customer Relationship Management*. Conjunto de funciones de gestión de clientes, proyectos, seguimiento y comunicaciones. |
@@ -677,11 +753,13 @@ interfaz: requiere el procedimiento descrito en el *Manual Técnico*.
 | Idempotencia | Propiedad por la cual repetir una operación con los mismos parámetros produce el mismo resultado que ejecutarla una sola vez. Evita cobros duplicados. |
 | Incidente | Agrupación de fallos consecutivos de un mismo monitor, desde el primer fallo hasta el primer éxito posterior. |
 | Llave de acceso (passkey) | Credencial criptográfica ligada al dispositivo que permite iniciar sesión sin contraseña, conforme al estándar WebAuthn/FIDO2. |
+| Llave de servicio externo | Clave de API o token que caduca en una fecha. No debe confundirse con la llave de acceso (passkey). |
 | Lista de autorización | Relación explícita de cuentas de GitHub con permiso para acceder al panel. Autenticarse no implica estar en ella. |
 | Monitor | Definición de un servicio a vigilar: URL, umbral de latencia y contenido esperado. |
 | P&L | *Profit & Loss*. Rentabilidad de un proyecto, calculada contrastando los ingresos cobrados contra los costos de los servicios asociados. |
 | Pasarela de pagos | Servicio externo que procesa las transacciones y comunica su resultado al sistema mediante avisos automáticos. |
 | Portal de clientes | Área privada donde cada cliente consulta el avance, las facturas, los documentos y los mensajes de sus proyectos. |
+| Registro de dominios | Entidad que administra una terminación (.com, .net, .co) y conserva la fecha oficial de vencimiento de cada dominio. |
 | Rol del portal | Nivel de acceso de un usuario de cliente dentro del portal: `owner`, `member` o `billing`. |
 | SIEM | *Security Information and Event Management*. Sistema de recolección, correlación y respuesta ante eventos de seguridad. |
 | SLO | *Service Level Objective*. Objetivo de disponibilidad de un servicio en una ventana de tiempo, con un presupuesto de error asociado. |

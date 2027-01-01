@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaPublica from '../components/ayuda/AyudaPublica.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import { getDictionary, getLocaleFromUrl, interpolate, intlLocale, localizedHref } from '../i18n'
 import FiltroCapas from '../components/security/FiltroCapas.astro'
 import HallazgosCommits from '../components/security/HallazgosCommits.astro'
@@ -104,6 +107,7 @@ const slo = [
         <p data-hero-sigue class="text-[16px] text-ink-100 max-w-xl leading-relaxed">
           {s.intro}
         </p>
+        <div data-hero-sigue><AyudaPublica contexto={contextoPublico(locale)} mapa class="mt-7" /></div>
       </div>
       <FiltroCapas reparto={reparto} resumen={resumen} dias={SECOPS_WINDOW_DAYS} />
     </header>
@@ -131,13 +135,13 @@ const slo = [
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4" data-entrada>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4" data-entrada data-ayuda="cifras">
         <div class="so-kpi">
-          <div class="so-kpi-etq">{s.secops.detected}</div>
+          <div class="so-kpi-etq"><PistaPublica id="intento">{s.secops.detected}</PistaPublica></div>
           <div class="so-kpi-num text-ink-50" data-odometro>{fmt(totalDetected)}</div>
         </div>
         <div class="so-kpi">
-          <div class="so-kpi-etq">{s.secops.autoBlocks}</div>
+          <div class="so-kpi-etq"><PistaPublica id="bloqueo">{s.secops.autoBlocks}</PistaPublica></div>
           <div class="so-kpi-num text-lime" data-odometro>{fmt(autoBlocks30d)}</div>
         </div>
         <div class="so-kpi">
@@ -214,7 +218,7 @@ const slo = [
       <div class="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4">
         <div class="so-panel">
           <h3 class="so-panel-titulo">{s.secops.howItWorksHeading}</h3>
-          <ol class="so-ruta" data-ruta>
+          <ol class="so-ruta" data-ruta data-ayuda="capas">
             <span class="so-ruta-linea" aria-hidden="true"><span data-ruta-luz></span></span>
             {s.secops.layers.map((layer, i) => (
               <li class="so-ruta-paso">
@@ -226,7 +230,7 @@ const slo = [
           </ol>
         </div>
         <div class="so-panel">
-          <h3 class="so-panel-titulo">{s.secops.sloHeading}</h3>
+          <h3 class="so-panel-titulo">{s.secops.sloHeading}{' '}<PistaPublica id="promesa" punto /></h3>
           <ul class="space-y-2.5 text-[13px] text-ink-100" data-slo>
             {slo.map((r) => (
               <li class="so-slo">
@@ -242,11 +246,12 @@ const slo = [
     </section>
 
     <!-- ── /02 Hallazgos corregidos ── -->
-    <section class="mb-28" aria-labelledby="sec-hallazgos">
+    <section class="mb-28" aria-labelledby="sec-hallazgos" data-ayuda="hallazgos">
       <div data-etiqueta class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-6">
         <span class="text-cyan">/02</span>
         <span class="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent max-w-[80px]"></span>
         <span>{s.findingsHeading} · {findings.length}</span>
+        <PistaPublica id="hallazgo" punto />
       </div>
       <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 mb-12">
         <h2 id="sec-hallazgos" data-titular class="text-3xl md:text-5xl font-medium tracking-[-.025em] text-ink-50 leading-[1.05] max-w-2xl">
@@ -258,11 +263,12 @@ const slo = [
     </section>
 
     <!-- ── /03 Controles ya vigentes ── -->
-    <section class="mb-28" aria-labelledby="sec-controles">
+    <section class="mb-28" aria-labelledby="sec-controles" data-ayuda="controles">
       <div data-etiqueta class="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-6">
         <span class="text-cyan">/03</span>
         <span class="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent max-w-[80px]"></span>
         <span>{s.controlsHeading}</span>
+        <PistaPublica id="control" punto />
       </div>
       <h2 id="sec-controles" data-titular class="text-3xl md:text-5xl font-medium tracking-[-.025em] text-ink-50 leading-[1.05] max-w-2xl mb-10">
         {m.controlsTitle}

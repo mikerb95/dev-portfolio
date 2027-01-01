@@ -1,0 +1,24 @@
+---
+// Un término de una página pública que se explica solo, en su idioma. Las
+// mismas reglas de colocación que Pista.astro.
+import { pistasPublico } from '../../data/ayuda/publico'
+import { PUBLICO_EN } from '../../data/ayuda/publico-en'
+import { PUBLICO_ES, type ClavePistaPublica } from '../../data/ayuda/publico-es'
+import { getLocaleFromUrl } from '../../i18n'
+import type { DatosPista } from '../../lib/ayuda/marca'
+import { textosAyuda } from '../../lib/ayuda/textos'
+import PistaBase from './PistaBase.astro'
+
+interface Props {
+  id: ClavePistaPublica
+  datos?: DatosPista
+  punto?: boolean
+  class?: string
+}
+
+const { id, datos, punto, class: clase } = Astro.props
+const idioma = getLocaleFromUrl(Astro.url.pathname)
+const pista = pistasPublico(idioma === 'en' ? PUBLICO_EN : PUBLICO_ES)[id]
+---
+
+<PistaBase id={id} etiqueta={textosAyuda(idioma).queEs(pista.titulo)} datos={datos} punto={punto} class={clase}><slot /></PistaBase>

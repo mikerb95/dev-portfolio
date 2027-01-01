@@ -8,6 +8,9 @@
 // de módulos privados (finanzas, bóveda, clientes). Toma los tokens del sitio
 // desde global.css y nada más.
 import '../../styles/global.css'
+import AyudaBoton from '../../components/ayuda/AyudaBoton.astro'
+import AyudaRaiz from '../../components/ayuda/AyudaRaiz.astro'
+import { CONTEXTO_ADMIN } from '../../data/ayuda/admin/contexto'
 import { serverEnv } from '../../lib/env'
 import { and, gt, notInArray, sql } from 'drizzle-orm'
 import { db, realDbIsLocal } from '../../db'
@@ -90,7 +93,7 @@ const ETIQUETA_ORIGEN: Partial<Record<ResumenEjecucion['origen'], string>> = {
           <div>
             <p class="font-mono text-[12px] uppercase tracking-[.24em] text-ink-200">
               <!-- Sin menú a propósito (se proyecta en charlas), pero con salida. -->
-              <a href="/admin/security" class="volver" title="Volver al panel de seguridad">← Panel</a>
+              <a href="/admin/security" class="volver">← Panel</a>
               <span class="mx-2 text-ink-300">·</span>codebymike.net · micro-SIEM
             </p>
             <h1 class="mt-1 text-[34px] md:text-[42px] leading-none tracking-tight font-medium">
@@ -98,6 +101,7 @@ const ETIQUETA_ORIGEN: Partial<Record<ResumenEjecucion['origen'], string>> = {
             </h1>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[13px]">
+            <AyudaBoton />
             {/* Cada garantía del encabezado se abre y muestra cómo se cumple. */}
             <details class="chip-detalle">
               <summary class="chip chip-boton">
@@ -183,7 +187,7 @@ const ETIQUETA_ORIGEN: Partial<Record<ResumenEjecucion['origen'], string>> = {
         </header>
 
         <main class="min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5 px-6 md:px-10 py-6">
-          <section class="panel min-h-0 flex flex-col" aria-labelledby="t-bitacora">
+          <section data-ayuda="bitacora" class="panel min-h-0 flex flex-col" aria-labelledby="t-bitacora">
             <div class="flex items-center justify-between px-6 pt-5 pb-3">
               <h2 id="t-bitacora" class="etiqueta">Lo que está haciendo</h2>
               <span id="contador" class="font-mono text-[13px] text-ink-200"></span>
@@ -204,7 +208,7 @@ const ETIQUETA_ORIGEN: Partial<Record<ResumenEjecucion['origen'], string>> = {
             </ol>
           </section>
 
-          <section class="panel min-h-0 flex flex-col" aria-labelledby="t-respuesta">
+          <section data-ayuda="respuesta" class="panel min-h-0 flex flex-col" aria-labelledby="t-respuesta">
             <div class="flex items-center justify-between px-8 pt-5 pb-3">
               <h2 id="t-respuesta" class="etiqueta">Su análisis</h2>
               <span id="estadisticas" class="font-mono text-[13px] text-ink-200"></span>
@@ -1184,5 +1188,6 @@ const ETIQUETA_ORIGEN: Partial<Record<ResumenEjecucion['origen'], string>> = {
         }
       }
     </script>
+    <AyudaRaiz contexto={CONTEXTO_ADMIN} />
   </body>
 </html>

@@ -74,7 +74,7 @@ const iaTotal = filas.reduce((t, f) => t + (f.iaUsd ?? 0), 0)
         const e = ESTADO[f.estado] ?? ESTADO.borrador
         return (
           <li>
-            <a href={`/admin/plano/${f.id}`} class="group flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl px-4 py-3 bg-white/[.02] border border-white/[.06] hover:bg-cyan/[.04] hover:border-cyan/20 transition-colors">
+            <a data-ayuda="propuesta" href={`/admin/plano/${f.id}`} class="group flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl px-4 py-3 bg-white/[.02] border border-white/[.06] hover:bg-cyan/[.04] hover:border-cyan/20 transition-colors">
               <span class="flex items-center gap-2 min-w-0 flex-1">
                 <span class:list={['w-2 h-2 rounded-full shrink-0', e.dot]}></span>
                 <span class="truncate text-[14px] text-ink-50 group-hover:text-cyan-glow transition-colors">{f.titulo}</span>

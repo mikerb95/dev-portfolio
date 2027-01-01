@@ -36,7 +36,7 @@ const d = GEO.prof
       quiera marcar el sentido, y aquí se marca solo donde el sentido importa. */}
   {
     l.caminos.map((c) => (
-      <g>
+      <g data-n="camino">
         <line
           x1={c.a.x}
           y1={c.a.y}
@@ -60,7 +60,7 @@ const d = GEO.prof
 
   {
     l.nodos.map((n) => (
-      <g>
+      <g data-n="nodo">
         {/* Caja tridimensional: la cara frontal más las dos aristas de fondo.
             Es la figura que UML reserva para un nodo - un rectángulo plano sería
             una clase o un componente, no una máquina. */}
@@ -80,7 +80,7 @@ const d = GEO.prof
         />
         <rect x={n.x} y={n.y} width={n.w} height={n.h} fill="var(--uml-node-fill)" stroke="var(--uml-node-stroke)" stroke-width="1.3" />
 
-        <text class="uml-estereotipo" x={n.x + n.w / 2} y={n.y + 15} text-anchor="middle" dominant-baseline="central">
+        <text data-n="tipo-nodo" class="uml-estereotipo" x={n.x + n.w / 2} y={n.y + 15} text-anchor="middle" dominant-baseline="central">
           «{n.estereotipo}»
         </text>
         <text class="uml-label" x={n.x + n.w / 2} y={n.y + 29} text-anchor="middle" dominant-baseline="central">
@@ -88,7 +88,7 @@ const d = GEO.prof
         </text>
 
         {n.elementos.map((e) => (
-          <g>
+          <g data-n={e.tipo === 'nodo' ? 'nodo' : 'artefacto'}>
             {/* Nodo anidado: otra caja tridimensional, más pequeña. Artefacto:
                 rectángulo plano con la esquina doblada, el icono del estándar. */}
             {e.tipo === 'nodo' ? (

@@ -12,6 +12,9 @@
 // pudo leer. Una página de observabilidad que devuelve 500 cuando lo observado
 // falla no sirve para nada, que es justo cuando más se mira.
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaPublica from '../components/ayuda/AyudaPublica.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import { getDictionary, getLocaleFromUrl, interpolate, localizedHref, tx } from '../i18n'
 import { db } from '../db'
 import { cronRuns } from '../db/schema'
@@ -214,6 +217,7 @@ const ESTADO_FILA_CLS = { ok: 'text-lime', fallo: 'text-ember', silencio: 'text-
           <span data-hero-linea class="block text-ink-50">{a.h1Line1}</span>{' '}
           <span data-hero-linea class="block text-cyan">{a.h1Line2}</span>
         </h1>
+        <div data-hero-sigue><AyudaPublica contexto={contextoPublico(locale)} mapa class="mt-7" /></div>
       </div>
       <p class="text-[15.5px] text-ink-100 max-w-xl leading-relaxed" data-hero-sigue>
         {interpolate(a.intro, { workflows: totalWorkflows, crons: totalCrons })}{' '}
@@ -222,27 +226,27 @@ const ESTADO_FILA_CLS = { ok: 'text-lime', fallo: 'text-ember', silencio: 'text-
       </p>
     </header>
 
-    <div class="mb-28" data-hero-pieza>
+    <div class="mb-28" data-hero-pieza data-ayuda="partitura">
       <Partitura partitura={partitura} corridas={corridas} ok={bitacoraOk} />
     </div>
 
     <!-- ── Integración continua ── -->
     <section class="mb-28" aria-labelledby="au-ci-titulo">
       <div class="flex items-baseline justify-between gap-4 mb-4">
-        <p class="text-[11px] font-mono uppercase tracking-[.2em] text-ink-200">{a.ci.heading}</p>
+        <p class="text-[11px] font-mono uppercase tracking-[.2em] text-ink-200">{a.ci.heading}{' '}<PistaPublica id="ci" punto /></p>
         {!githubOk && <span class="text-[11px] font-mono text-ember">{a.ci.githubDown}</span>}
       </div>
       <h2 id="au-ci-titulo" data-titular class="text-3xl md:text-5xl font-medium tracking-[-.025em] text-ink-50 leading-[1.05] mb-5 max-w-3xl">
         {m.ci.titulo}
       </h2>
       <p class="text-[14px] text-ink-300 max-w-2xl leading-relaxed mb-10">{a.ci.intro}</p>
-      <DisparadoresCI ultimos={ultimosCI} />
+      <div data-ayuda="disparadores"><DisparadoresCI ultimos={ultimosCI} /></div>
     </section>
 
     <!-- ── Tareas programadas ── -->
     <section class="mb-28" aria-labelledby="au-crons-titulo">
       <div class="flex items-baseline justify-between gap-4 mb-4">
-        <p class="text-[11px] font-mono uppercase tracking-[.2em] text-ink-200">{a.crons.heading}</p>
+        <p class="text-[11px] font-mono uppercase tracking-[.2em] text-ink-200">{a.crons.heading}{' '}<PistaPublica id="cron" punto /></p>
         {!bitacoraOk && <span class="text-[11px] font-mono text-ink-400">{a.crons.logUnavailable}</span>}
       </div>
       <h2 id="au-crons-titulo" data-titular class="text-3xl md:text-5xl font-medium tracking-[-.025em] text-ink-50 leading-[1.05] mb-5 max-w-3xl">
@@ -250,15 +254,15 @@ const ESTADO_FILA_CLS = { ok: 'text-lime', fallo: 'text-ember', silencio: 'text-
       </h2>
       <p class="text-[14px] text-ink-300 max-w-2xl leading-relaxed mb-10">{a.crons.intro}</p>
 
-      <div class="au-tabla rounded-2xl glass" data-tabla-crons>
+      <div class="au-tabla rounded-2xl glass" data-tabla-crons data-ayuda="tareas">
         <table class="w-full text-left">
           <thead>
             <tr>
               <th class="au-th pl-5">{a.crons.colTask}</th>
               <th class="au-th">{a.crons.colWhen}</th>
-              <th class="au-th">{a.crons.colSource}</th>
+              <th class="au-th"><PistaPublica id="origen">{a.crons.colSource}</PistaPublica></th>
               <th class="au-th">{a.crons.colWhat}</th>
-              <th class="au-th">{m.crons.colMedidor}</th>
+              <th class="au-th"><PistaPublica id="silencio">{m.crons.colMedidor}</PistaPublica></th>
               <th class="au-th pr-5">{a.crons.colLast}</th>
             </tr>
           </thead>
@@ -294,7 +298,6 @@ const ESTADO_FILA_CLS = { ok: 'text-lime', fallo: 'text-ember', silencio: 'text-
                         data-medidor
                         data-estado={estado}
                         style={`--consumo:${Math.min(1, consumo).toFixed(3)};--cada:${Math.min(1, c.cadaMin / tol).toFixed(3)}`}
-                        title={interpolate(m.crons.medidor, { tol: durTol(tol) })}
                         role="img"
                         aria-label={interpolate(m.crons.medidor, { tol: durTol(tol) })}
                       >
@@ -302,7 +305,7 @@ const ESTADO_FILA_CLS = { ok: 'text-lime', fallo: 'text-ember', silencio: 'text-
                       </span>
                     </td>
                     <td class="au-td pr-5 font-mono text-[12px] whitespace-nowrap" data-rotulo={a.crons.colLast}>
-                      <span class={ESTADO_FILA_CLS[estado]} data-hace title={interpolate(a.crons.expected, { horario: T(c.horario) })}>
+                      <span class={ESTADO_FILA_CLS[estado]} data-hace>
                         {estado === 'silencio'
                           ? u
                             ? interpolate(a.crons.silent, { ago: haceCuanto(u.at) ?? '' })
@@ -329,7 +332,7 @@ const ESTADO_FILA_CLS = { ok: 'text-lime', fallo: 'text-ember', silencio: 'text-
       </h2>
       <p class="text-[14px] text-ink-300 max-w-2xl leading-relaxed mb-2">{a.product.intro}</p>
       <p class="text-[10.5px] font-mono uppercase tracking-[.14em] text-ink-400 mb-10">{m.producto.nota}</p>
-      <div class="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 lg:grid-cols-3 gap-3" data-entrada data-foco>
+      <div class="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 lg:grid-cols-3 gap-3" data-entrada data-foco data-ayuda="automatismos">
         {
           AUTOMATISMOS.map((auto) => (
             <article class="foco au-auto rounded-2xl glass overflow-hidden">

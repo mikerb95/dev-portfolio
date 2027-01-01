@@ -139,8 +139,8 @@ const bandas = ORDEN_NIVELES.map((id, i) => {
             </p>
             <div class="flex flex-wrap gap-1.5">
               {n.evidencia.map((e) => (
-                <span class="px-2 py-0.5 rounded-full text-[11px] text-ink-300 border border-white/10" title={e.que}>
-                  {e.donde}
+                <span class="px-2.5 py-1 rounded-lg text-[11px] leading-snug text-ink-200 border border-white/10">
+                  {e.que}{' '}<span class="text-ink-300">({e.donde})</span>
                 </span>
               ))}
             </div>

@@ -10,7 +10,7 @@ vi.mock('../src/db', async () => {
   const schema = await import('../src/db/schema')
   const file = join(tmpdir(), `asistente-herramientas-${process.pid}-${Date.now()}.db`)
   const client = createClient({ url: `file:${file}` })
-  return { db: drizzle(client, { schema }), __client: client }
+  return { db: drizzle(client, { schema }), inDemoContext: () => false, __client: client }
 })
 
 import { sql } from 'drizzle-orm'
@@ -344,6 +344,11 @@ describe('vencimientos, pagos y búsqueda', () => {
     expect(d.resultados.map((r: any) => r.href)).toContain('/admin/projects/' + (await db.select().from(projects)).find((p) => p.slug === 'barberia-reservas')!.id)
     const paginas = await datos('buscar_en_panel', { consulta: 'qué dominios vencen' })
     expect(paginas.resultados[0]).toMatchObject({ tipo: 'pagina', href: '/admin/vencimientos' })
+    // A «¿cómo…?» responde con el recorrido y sus pasos, para explicar sin inventarlos.
+    const como = await datos('buscar_en_panel', { consulta: 'cómo cobro por whatsapp' })
+    const guia = como.resultados.find((r: any) => r.tipo === 'guia')
+    expect(guia).toMatchObject({ href: '/cobrar?guia=admin-cobrar' })
+    expect(guia.pasos.length).toBeGreaterThan(2)
     const cuenta = await datos('buscar_en_panel', { consulta: 'CC-2026-003' })
     expect(cuenta.resultados[0]).toMatchObject({ tipo: 'cuenta', titulo: 'CC-2026-003' })
   })

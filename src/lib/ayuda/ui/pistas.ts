@@ -18,9 +18,11 @@ import { caja, esc, icono, reducido, traer } from './dom'
 /** Lo justo para no abrir fichas al cruzar la página con el cursor. */
 const ABRIR_MS = 130
 const CERRAR_MS = 200
+/** Holgado: en un aparato lento, dos avisos de desplazamiento llegan muy separados. */
+const LLEGAR_MS = 450
 
 export type Gesto = { el: HTMLElement; tipo: string; puntero: string }
-type Abierta = { el: HTMLElement; ficha: HTMLElement; fija: boolean; escena: EscenaMontada | null; resaltada: Element | null; top: number }
+type Abierta = { el: HTMLElement; ficha: HTMLElement; fija: boolean; escena: EscenaMontada | null; resaltada: Element | null; top: number; llegando: boolean }
 
 export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | null): Promise<void> {
   const ayuda = await cargarAyuda(c)
@@ -29,6 +31,7 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
   let abierta: Abierta | null = null
   let espera = 0
   let salida = 0
+  let llegada = 0
 
   const datosDe = (el: HTMLElement, p: Pista): Datos => {
     let d: Datos = {}
@@ -97,7 +100,9 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
     resaltada?.setAttribute('data-ay-resalte', '')
     el.setAttribute('aria-expanded', 'true')
     el.setAttribute('aria-controls', 'ay-ficha')
-    abierta = { el, ficha, fija, escena, resaltada, top: caja(el).top }
+    abierta = { el, ficha, fija, escena, resaltada, top: caja(el).top, llegando: el.matches(':focus-visible') }
+    window.clearTimeout(llegada)
+    if (abierta.llegando) llegada = window.setTimeout(() => abierta && (abierta.llegando = false), LLEGAR_MS)
     colocar()
     vigiaAlto.observe(ficha)
     // La hoja ocupa la parte de abajo: si el término quedó debajo, sube.
@@ -192,7 +197,15 @@ export async function montarPistas(c: ContextoAyuda, ultimoGesto: () => Gesto | 
   window.addEventListener('scroll', (e) => {
     if (!abierta || (e.target instanceof Node && abierta.ficha.contains(e.target))) return
     if (window.innerWidth < ANGOSTO) return
-    if (Math.abs(caja(abierta.el).top - abierta.top) > 90) cerrar()
+    const { top } = caja(abierta.el)
+    // Con el teclado es al revés: el navegador trae el término enfocado, a veces
+    // desde muy lejos, y la distancia solo cuenta desde que llega a la pantalla.
+    if (abierta.llegando) {
+      abierta.top = top
+      window.clearTimeout(llegada)
+      llegada = window.setTimeout(() => abierta && (abierta.llegando = false), LLEGAR_MS)
+    }
+    if (Math.abs(top - abierta.top) > 90) cerrar()
     else colocar()
   }, { capture: true, passive: true })
   window.addEventListener('resize', colocar)

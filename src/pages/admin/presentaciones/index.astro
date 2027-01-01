@@ -117,7 +117,7 @@ const fmtSize = (bytes: number) =>
 
   {/* Subir deck nuevo */}
   <section class="mb-8">
-    <details class="rounded-2xl glass p-5">
+    <details data-ayuda="subir-deck" class="rounded-2xl glass p-5">
       <summary class="text-[13px] text-ink-50 cursor-pointer select-none">Subir un deck nuevo</summary>
       <form id="upload-form" class="mt-4 grid gap-3 md:grid-cols-2">
         <label class="grid gap-1.5">
@@ -164,7 +164,7 @@ const fmtSize = (bytes: number) =>
   </section>
 
   {/* Biblioteca */}
-  <section>
+  <section data-ayuda="biblioteca">
     <div class="flex items-baseline justify-between gap-3 mb-3">
       <h2 class="text-[13px] font-medium text-ink-50">Biblioteca</h2>
       <span class="text-[11px] font-mono text-ink-300">{decksList.length} decks</span>
@@ -199,7 +199,7 @@ const fmtSize = (bytes: number) =>
                 Editar · {fmtDate(d.createdAt)}
               </a>
               <a
-                href={`/admin/presentaciones/${d.id}/lanzar`}
+                data-ayuda="presentar" href={`/admin/presentaciones/${d.id}/lanzar`}
                 class="inline-flex items-center gap-1.5 h-8 px-4 text-[12px] rounded-full bg-cyan/15 text-cyan border border-cyan/30 hover:bg-cyan/25 transition-colors"
               >
                 Presentar

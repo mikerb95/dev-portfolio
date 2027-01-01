@@ -4,6 +4,8 @@
 export const prerender = true
 
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaPublica from '../components/ayuda/AyudaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import RelojSesiones from '../components/log/RelojSesiones.astro'
 import BitacoraCommits from '../components/log/BitacoraCommits.astro'
 import { getDictionary, getLocaleFromUrl, localizedHref } from '../i18n'
@@ -41,6 +43,7 @@ const enMantenimiento = true
           <span data-hero-linea class="block text-ink-50 lg-balance">{l.h1}</span>{' '}
           <span data-hero-linea class="block text-cyan lg-balance">{enMantenimiento ? l.maintenance.title : l.h1Linea2}</span>
         </h1>
+        {!enMantenimiento && <div data-hero-sigue><AyudaPublica contexto={contextoPublico(locale)} mapa class="mt-7" /></div>}
       </div>
       <p class="text-[15.5px] text-ink-100 max-w-xl leading-relaxed" data-hero-sigue>
         {enMantenimiento ? l.maintenance.body : l.intro}

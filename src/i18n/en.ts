@@ -1423,6 +1423,11 @@ const en = {
       'The credentials vault, backups, and session management are out of scope.',
       "The panel itself is shown in Spanish: it's the real interface I use, untranslated.",
     ],
+    guiasHeading: 'Or go in with a two-minute guided tour (the panel is in Spanish):',
+    guias: {
+      'demo-negocio': { titulo: 'The business on one screen', resumen: 'What comes in, what each project costs and what was promised.' },
+      'demo-sistema': { titulo: 'The site looks after itself', resumen: 'How sites are watched and what happens when something fails.' },
+    },
     passDuration: 'The pass lasts 2 hours',
     passNote: 'No email, no account, no tracking cookies.',
     cta: 'Enter the demo',

@@ -66,7 +66,7 @@ const porDecidir = filas.reduce((t, f) => t + (f.estado === 'aceptado' && f.prop
     )}
 
     {!sinTablas && (
-      <section class="rounded-2xl glass p-5 md:p-6">
+      <section data-ayuda="encargos" class="rounded-2xl glass p-5 md:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="w-1.5 h-1.5 rounded-full bg-cyan"></span>
@@ -87,7 +87,7 @@ const porDecidir = filas.reduce((t, f) => t + (f.estado === 'aceptado' && f.prop
               const moneda = f.moneda as Moneda
               return (
                 <li>
-                  <a href={`/admin/cotiza/${f.id}`} class="group flex flex-wrap items-center gap-x-4 gap-y-1 py-3 -mx-2 px-2 rounded-lg hover:bg-white/[.03] transition-colors">
+                  <a data-ayuda={f.estado === 'aceptado' ? 'encargo-aceptado' : undefined} href={`/admin/cotiza/${f.id}`} class="group flex flex-wrap items-center gap-x-4 gap-y-1 py-3 -mx-2 px-2 rounded-lg hover:bg-white/[.03] transition-colors">
                     <div class="min-w-0 flex-1">
                       <div class="text-[13.5px] text-ink-50 truncate group-hover:text-cyan transition-colors">{f.titulo}</div>
                       <div class="text-[11.5px] text-ink-300 truncate">
@@ -120,7 +120,7 @@ const porDecidir = filas.reduce((t, f) => t + (f.estado === 'aceptado' && f.prop
     )}
 
     <div class="grid gap-6 md:grid-cols-2">
-      <section class="rounded-2xl glass p-5 md:p-6">
+      <section data-ayuda="tarifa" class="rounded-2xl glass p-5 md:p-6">
         <div class="flex items-center gap-2">
           <span class="w-1.5 h-1.5 rounded-full bg-lime"></span>
           <h2 class="text-base font-medium">Tarifa por hora</h2>
@@ -145,7 +145,7 @@ const porDecidir = filas.reduce((t, f) => t + (f.estado === 'aceptado' && f.prop
         </ul>
       </section>
 
-      <section class="rounded-2xl glass p-5 md:p-6">
+      <section data-ayuda="incluido" class="rounded-2xl glass p-5 md:p-6">
         <div class="flex items-center gap-2">
           <span class="w-1.5 h-1.5 rounded-full bg-violet"></span>
           <h2 class="text-base font-medium">Incluido en cada encargo</h2>

@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import AyudaPublica from '../../../components/ayuda/AyudaPublica.astro'
+import { contextoLab } from '../../../data/ayuda/lab'
 import PistaLab from '../../../components/ayuda/PistaLab.astro'
 import HuellaVisor from '../../../components/HuellaVisor.astro'
 import { getDictionary, getLocaleFromUrl, localizedHref } from '../../../i18n'
@@ -41,7 +42,7 @@ const FICHAS = ['senal-canvas', 'senal-audio', 'senal-fonts', 'contexto', 'gesto
         <p class="text-[16px] text-ink-100 max-w-xl leading-relaxed" data-hero-sigue>
           {fp.introPre} <strong class="text-ink-50">{fp.introStrong}</strong>{fp.introPost}
         </p>
-        <div class="mt-7" data-hero-sigue><AyudaPublica /></div>
+        <div class="mt-7" data-hero-sigue><AyudaPublica contexto={contextoLab(locale)} /></div>
       </div>
 
       <div data-hero-pieza>

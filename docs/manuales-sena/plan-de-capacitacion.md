@@ -2,8 +2,8 @@
 
 ## Plan de Capacitación
 
-**Versión:** 0100
-**Fecha:** 03/08/2026
+**Versión:** 0101
+**Fecha:** 31/12/2026
 
 ---
 
@@ -15,7 +15,7 @@
 | **Proyecto** | CodeByMike - Portafolio, Panel de Control y Portal de Clientes (codebymike.net) | | |
 | **Entregable** | Plan de Capacitación | | |
 | **Autor** | Michael David Rodríguez Beltran<br>Análisis y Desarrollo de Software - Ficha 3114731 - Trimestre 7 | | |
-| **Versión/Edición** | 0100 | **Fecha Versión** | 03/08/2026 |
+| **Versión/Edición** | 0101 | **Fecha Versión** | 31/12/2026 |
 | **Aprobado por** | (pendiente de asignación) | **Fecha Aprobación** | (pendiente) |
 | | | **Nº Total de Páginas** | `<al exportar>` |
 
@@ -24,7 +24,7 @@
 | Versión doc | Causa del Cambio | Responsable del Cambio | Fecha del Cambio |
 |---|---|---|---|
 | 0100 | Versión inicial | Michael David Rodríguez Beltran | 03/08/2026 |
-| | | | |
+| 0101 | Los módulos MC-2 a MC-4 nombran los recorridos guiados del portal, ya construidos | Michael David Rodríguez Beltran | 31/12/2026 |
 | | | | |
 
 ---
@@ -207,9 +207,15 @@ lo que un respaldo contiene ni lo que una restauración recupera.
 | Módulo | Título | Duración | Formato |
 |---|---|---|---|
 | MC-1 | Activación de la cuenta y primer acceso | 10 min | Guía breve enviada con la invitación |
-| MC-2 | Consulta del avance del proyecto | 10 min | Recorrido guiado dentro del portal |
-| MC-3 | Facturas y documentos | 10 min | Recorrido guiado dentro del portal |
-| MC-4 | Mensajería y notificaciones | 15 min | Recorrido guiado dentro del portal |
+| MC-2 | Consulta del avance del proyecto | 10 min | Recorrido guiado dentro del portal: «Conoce tu portal» |
+| MC-3 | Facturas y documentos | 10 min | Recorridos guiados dentro del portal: «Paga una factura», «Descarga una factura» y «Comparte un documento» |
+| MC-4 | Mensajería y notificaciones | 15 min | Recorridos guiados dentro del portal: «Escríbeme y sigue la conversación» y «Elige qué avisos te llegan» |
+
+Los recorridos se abren con el botón «Ayuda» del portal, sobre la cuenta del propio
+cliente, y se pueden repetir cuantas veces haga falta. Quien todavía no tiene cuenta
+puede hacerlos en la demostración del portal, donde nada se guarda. La línea de
+tiempo de actividad (MC-4) no tiene recorrido propio: la explica «¿Qué es cada
+cosa?», dentro del mismo botón.
 
 ---
 

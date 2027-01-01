@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import DocsNav from '../../components/DocsNav.astro'
+import NotacionViva from '../../components/docs/NotacionViva.astro'
 import CommunicationDiagram from '../../components/uml/CommunicationDiagram.astro'
 import { COMUNICACIONES } from '../../data/comunicacion'
 ---
@@ -45,33 +46,33 @@ import { COMUNICACIONES } from '../../data/comunicacion'
     <section class="mb-12">
       <h2 class="text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-200 mb-3">Notación</h2>
       <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 list-none p-0 m-0 text-[12.5px]">
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="objeto">
           <strong class="font-medium text-ink-50">nombre:Clase</strong>, subrayado
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Un objeto es una instancia, no una clase. El subrayado es lo único que los separa.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="estereotipo">
           <strong class="font-medium text-ink-50">«estereotipo»</strong>
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Papel del objeto en la interacción: actor, frontera, control, entidad o externo.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="enlace">
           <strong class="font-medium text-ink-50">Línea sin punta</strong> - enlace
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Dice que dos objetos <em>pueden</em> comunicarse. Se dibuja una sola vez por pareja,
             lleve un mensaje o siete.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="mensaje">
           <strong class="font-medium text-ink-50">Flecha con número</strong> - mensaje
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             Viaja sobre un enlace. La numeración decimal (1, 1.1, 1.2) es el único orden del
             diagrama.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="punta">
           <strong class="font-medium text-ink-50">Punta maciza</strong> frente a
           <strong class="font-medium text-ink-50">punta abierta</strong>
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
@@ -79,7 +80,7 @@ import { COMUNICACIONES } from '../../data/comunicacion'
             seguridad, que nadie espera.
           </span>
         </li>
-        <li class="text-ink-100">
+        <li class="text-ink-100" data-notacion="retorno">
           <strong class="font-medium text-ink-50">Línea discontinua</strong> - retorno
           <span class="block text-[11.5px] text-ink-300 mt-0.5">
             La respuesta a una llamada previa, no una llamada nueva.
@@ -118,4 +119,5 @@ import { COMUNICACIONES } from '../../data/comunicacion'
       ))}
     </div>
   </div>
+  <NotacionViva />
 </BaseLayout>

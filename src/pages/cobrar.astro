@@ -1,5 +1,8 @@
 ---
 import '../styles/global.css'
+import AyudaBoton from '../components/ayuda/AyudaBoton.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import { CONTEXTO_ADMIN } from '../data/ayuda/admin/contexto'
 import { listCobros } from '../lib/cobros-db'
 import { fmtCOP, timeLeft } from '../lib/cobros'
 import { formatPhone } from '../lib/phone'
@@ -39,7 +42,10 @@ const badge: Record<string, string> = {
             Cobrar por <span class="italic font-serif font-normal text-mask-cyan">WhatsApp</span>
           </h1>
         </div>
-        <a href="/admin" class="text-[12px] font-mono text-ink-300 hover:text-cyan transition-colors">Panel →</a>
+        <div class="flex items-center gap-1">
+          <AyudaBoton />
+          <a href="/admin" class="text-[12px] font-mono text-ink-300 hover:text-cyan transition-colors">Panel →</a>
+        </div>
       </header>
 
       {!configurado && (
@@ -108,7 +114,7 @@ const badge: Record<string, string> = {
             />
           </div>
 
-          <div>
+          <div data-ayuda="vence">
             <span class="text-[12px] font-mono uppercase tracking-[.2em] text-ink-300 block mb-3">Vence en</span>
             <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Vencimiento del link">
               <button type="button" data-expiry="24h" class="expiry h-11 rounded-xl border border-white/10 text-[13px] active:scale-95 transition-all">24 h</button>
@@ -128,7 +134,7 @@ const badge: Record<string, string> = {
         </form>
 
         {pendientes.length > 0 && (
-          <section class="mt-12">
+          <section data-ayuda="pendientes" class="mt-12">
             <h2 class="text-[12px] font-mono uppercase tracking-[.2em] text-ink-300 mb-4">
               Pendientes ({pendientes.length})
             </h2>
@@ -441,5 +447,6 @@ const badge: Record<string, string> = {
         })
       })
     </script>
+    <AyudaRaiz contexto={CONTEXTO_ADMIN} />
   </body>
 </html>

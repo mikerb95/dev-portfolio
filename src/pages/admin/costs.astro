@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../components/ayuda/PistaAdmin.astro'
 import CostTable from '../../components/admin/CostTable.astro'
 import type { CostRow } from '../../components/admin/CostTable.astro'
 import { db } from '../../db'
@@ -154,9 +155,9 @@ const missingRates = [...usedCurrenciesNoRate]
   )}
 
   <!-- KPIs -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+  <div data-ayuda="costos" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
     <div class="rounded-2xl glass p-5">
-      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200">Costo mensual</div>
+      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200"><PistaAdmin id="costo-mensual">Costo mensual</PistaAdmin></div>
       <div class="mt-2 text-2xl md:text-3xl font-medium text-cyan tracking-tight">{fmtUSD(totalMonthlyUSD)}</div>
       <div class="mt-1 text-[10px] font-mono text-ink-300">USD / mes</div>
     </div>
@@ -178,7 +179,7 @@ const missingRates = [...usedCurrenciesNoRate]
   </div>
 
   <!-- Desgloses -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  <div data-ayuda="desgloses" class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
     <div class="rounded-2xl glass p-5">
       <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200 mb-3">Por categoría</div>
       {categorySorted.length === 0 && <p class="text-[12px] font-mono text-ink-300">Sin datos.</p>}
@@ -192,7 +193,7 @@ const missingRates = [...usedCurrenciesNoRate]
       </div>
     </div>
     <div class="rounded-2xl glass p-5">
-      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200 mb-3">Por responsable de pago</div>
+      <div class="text-[10px] font-mono uppercase tracking-[.22em] text-ink-200 mb-3"><PistaAdmin id="pagador">Por responsable de pago</PistaAdmin></div>
       {payerSorted.length === 0 && <p class="text-[12px] font-mono text-ink-300">Sin datos.</p>}
       <div class="space-y-2">
         {payerSorted.map(([p, amt]) => (

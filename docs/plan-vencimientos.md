@@ -25,7 +25,7 @@ tablas nuevas, ni librerías nuevas, ni gasto de IA.
 |---|---|---|
 | Pieza central | Horizonte: una línea por proyecto y todo caminando hacia hoy, con el tiempo adelantable | Muestra qué viene y qué pasaría si nadie hace nada, no solo un número de días |
 | Alcance | Todo lo de proyectos: dominios, certificados, sitios caídos, servicios, llaves, cobros, entregas y seguimientos | Una lista de avisos que no lo tiene todo obliga a revisar las otras |
-| Avisos | Un solo mensaje al día, a las 8 a. m., y solo cuando algo empeora | Repetir lo mismo cada mañana enseña a ignorarlo |
+| Avisos | Un solo mensaje al día, al celular a las 8 a. m., y solo cuando algo empeora | Repetir lo mismo cada mañana enseña a ignorarlo |
 
 ## 3. Qué avisa y cuándo
 
@@ -65,6 +65,9 @@ cortar su bitácora ni la vigilancia de silencio). La lógica está en
    ntfy que lo entregue a las 8 a. m.
 4. Guarda lo avisado **después** de enviar. Si ningún canal lo entregó, no se
    guarda, y al día siguiente lo vuelve a intentar.
+
+Los certificados no pasan por aquí: los mira `uptime-check` en cada sondeo, con la
+misma tabla de umbrales y la misma espera hasta las 8 a. m. Una caída no espera.
 
 ## 5. Las piezas de la página
 

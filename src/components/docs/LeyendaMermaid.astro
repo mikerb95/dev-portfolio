@@ -1,0 +1,51 @@
+---
+// Qué significa cada trazo en los diagramas que dibuja Mermaid. Es fija y no viva:
+// el SVG lo arma la librería en el navegador, con marcas que cambian de una
+// versión a otra, así que no hay de dónde agarrarse sin que se rompa solo.
+interface Props {
+  tipo: 'secuencia' | 'clases' | 'objetos'
+}
+
+type Trazo = { dibujo: 'llena' | 'punteada' | 'corte' | 'marco' | 'vida' | 'caja' | 'uno-muchos' | 'depende' | 'instancia'; nombre: string; que: string }
+
+const LEYENDAS: Record<Props['tipo'], readonly Trazo[]> = {
+  secuencia: [
+    { dibujo: 'vida', nombre: 'Línea vertical', que: 'Un participante. El tiempo corre hacia abajo.' },
+    { dibujo: 'llena', nombre: 'Flecha continua', que: 'Alguien pide algo a otro.' },
+    { dibujo: 'punteada', nombre: 'Flecha discontinua', que: 'La respuesta a lo que se pidió.' },
+    { dibujo: 'marco', nombre: 'Recuadro «alt», «opt» o «loop»', que: 'Un camino u otro, algo que puede no pasar, o algo que se repite.' },
+  ],
+  clases: [
+    { dibujo: 'caja', nombre: 'Caja', que: 'Una clase: arriba su nombre, abajo los datos que guarda.' },
+    { dibujo: 'uno-muchos', nombre: 'Línea con «1» y «*»', que: 'Uno de este lado tiene muchos del otro.' },
+    { dibujo: 'depende', nombre: 'Línea discontinua', que: 'La usa, pero no la guarda.' },
+  ],
+  objetos: [
+    { dibujo: 'instancia', nombre: 'nombre : Clase', que: 'Un caso concreto, con sus valores de ese momento.' },
+    { dibujo: 'uno-muchos', nombre: 'Línea entre dos', que: 'Uno apunta al otro. El número dice cuántos.' },
+  ],
+}
+const items = LEYENDAS[Astro.props.tipo]
+---
+
+<section class="mb-10">
+  <h2 class="text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-200 mb-3">Notación</h2>
+  <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 list-none p-0 m-0">
+    {items.map((i) => (
+      <li class="flex items-center gap-3">
+        <svg class="shrink-0" width="64" height="30" viewBox="0 0 64 30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          {i.dibujo === 'vida' && <g><rect x="18" y="2" width="28" height="9" rx="2" /><path d="M32 11v17" stroke-dasharray="3 3" /></g>}
+          {i.dibujo === 'llena' && <g><path d="M4 15h52" /><path d="m50 10 7 5-7 5z" fill="currentColor" /></g>}
+          {(i.dibujo === 'punteada' || i.dibujo === 'depende') && <g><path d="M4 15h50" stroke-dasharray="4 4" /><path d="m50 10 7 5-7 5" /></g>}
+          {i.dibujo === 'marco' && <g><rect x="4" y="3" width="56" height="24" rx="2" /><path d="M4 11h14l4-4V3" /><path d="M4 18h56" stroke-dasharray="3 3" /></g>}
+          {(i.dibujo === 'caja' || i.dibujo === 'instancia') && <g><rect x="12" y="3" width="40" height="24" rx="2" /><path d="M12 12h40M18 18h16M18 22.5h10" /><path d="M20 8h24" /></g>}
+          {i.dibujo === 'uno-muchos' && <g><path d="M12 15h40" /><path d="M5 11v8" /><path d="m55 12 5 6m0-6-5 6" /></g>}
+        </svg>
+        <span class="min-w-0">
+          <span class="block text-[12.5px] text-ink-50 leading-tight">{i.nombre}</span>
+          <span class="block text-[11.5px] text-ink-300 leading-snug mt-0.5">{i.que}</span>
+        </span>
+      </li>
+    ))}
+  </ul>
+</section>

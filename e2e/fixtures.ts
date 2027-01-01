@@ -26,12 +26,16 @@ export { expect }
  * Descarta los que vienen de hosts externos: esos los cortamos nosotros en el
  * fixture, así que su fallo es esperado y no dice nada del sitio. Sin este
  * filtro, todo test que mire la consola fallaría por nuestro propio bloqueo.
+ *
+ * Tampoco cuenta lo que escribe la barra de desarrollo de Astro, que no existe
+ * en producción: su auditoría pide archivos por fetch y, si la página navega a
+ * mitad, deja un error que aparece a ratos y no es del sitio.
  */
 export function recogerErrores(page: Page): string[] {
   const errores: string[] = []
   page.on('pageerror', (e) => errores.push(String(e)))
   page.on('console', (m) => {
-    if (m.type() !== 'error') return
+    if (m.type() !== 'error' || m.text().startsWith('%cAstro')) return
     const url = m.location()?.url ?? ''
     if (url && !/^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) return
     errores.push(m.text())

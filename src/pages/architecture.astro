@@ -3,6 +3,9 @@
 export const prerender = true
 
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaPublica from '../components/ayuda/AyudaPublica.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico, CAPAS_ARQUITECTURA } from '../data/ayuda/publico'
 import TrazadorPeticiones from '../components/architecture/TrazadorPeticiones.astro'
 import { getDictionary, getLocaleFromUrl, localizedHref } from '../i18n'
 import { CASO_DE_DECISION, NODOS_POR_CAPA } from '../lib/motion/trazado'
@@ -46,22 +49,23 @@ type Nodo = { name: string; detail: string; href?: string; note?: string }
       <p data-hero-sigue class="text-[16px] text-ink-100 max-w-2xl leading-relaxed">
         {a.intro}
       </p>
+      <div data-hero-sigue><AyudaPublica contexto={contextoPublico(locale)} mapa class="mt-7" /></div>
     </header>
 
     <!-- El camino de una petición: el diagrama con recorridos reales. -->
-    <TrazadorPeticiones />
+    <div data-ayuda="trazador"><TrazadorPeticiones /></div>
 
     <!-- Pieza por pieza: el detalle de cada nodo del diagrama, con su versión
          viva y su nota. Cada pieza tiene ancla: los nodos del trazador
          enlazan aquí. -->
-    <section class="mb-16" aria-labelledby="arch-piezas">
+    <section class="mb-16" aria-labelledby="arch-piezas" data-ayuda="piezas">
       <h2 id="arch-piezas" class="text-[13px] font-mono uppercase tracking-[.2em] text-ink-200 mb-5" data-titular>{tz.anatomiaHeading}</h2>
       <div class="space-y-3" data-entrada>
         {layers.map((layer, i) => (
           <div class="arch-capa rounded-2xl glass p-5 md:p-6">
             <div class="flex flex-col md:flex-row md:items-start gap-4">
               <div class="md:w-40 shrink-0">
-                <div class="text-[10px] font-mono uppercase tracking-[.2em] text-cyan mb-1">{layer.tag}</div>
+                <div class="text-[10px] font-mono uppercase tracking-[.2em] text-cyan mb-1"><PistaPublica id={CAPAS_ARQUITECTURA[i]}>{layer.tag}</PistaPublica></div>
                 <div class="text-[14px] text-ink-50 font-medium leading-tight">{layer.title}</div>
               </div>
               <div class="flex-1 grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -99,7 +103,7 @@ type Nodo = { name: string; detail: string; href?: string; note?: string }
     </section>
 
     <!-- Decisiones de diseño -->
-    <section>
+    <section data-ayuda="decisiones">
       <h2 class="text-[13px] font-mono uppercase tracking-[.2em] text-ink-200 mb-5" data-titular>{a.decisionsHeading}</h2>
       <div class="space-y-3" data-entrada>
         {decisions.map((d, i) => {
@@ -131,7 +135,7 @@ type Nodo = { name: string; detail: string; href?: string; note?: string }
     </section>
 
     <!-- Límites conocidos: lo que este diseño todavía no resuelve -->
-    <section class="mt-16" aria-labelledby="arch-limites">
+    <section class="mt-16" aria-labelledby="arch-limites" data-ayuda="limites">
       <h2 id="arch-limites" class="text-[13px] font-mono uppercase tracking-[.2em] text-ink-200 mb-5" data-titular>{a.limitsHeading}</h2>
       <ul class="grid gap-2.5 max-w-3xl" data-entrada>
         {limits.map((l) => (

@@ -10,9 +10,12 @@
 
 import { desc, isNull, like, or, and, eq, type SQL } from 'drizzle-orm'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
-import { db } from '../../db'
+import { AYUDA_ADMIN } from '../../data/ayuda/admin'
+import { RECORRIDOS_DEMO } from '../../data/ayuda/admin/demo'
+import { db, inDemoContext } from '../../db'
 import { briefings, clients, invoices, projects, propuestas } from '../../db/schema'
 import { buscarEnMenu, mezclar, puntuar, terminos, type ResultadoBusqueda } from './buscar'
+import { buscarGuias } from './buscar-guias'
 
 const POR_TABLA = 25
 
@@ -119,9 +122,11 @@ export async function buscarFichas(consulta: string): Promise<ResultadoBusqueda[
   ].filter((r) => r.puntaje > 0)
 }
 
-/** Menú + fichas, sin repetir y mejor puntaje primero. */
+/** Menú, fichas y guías, sin repetir y mejor puntaje primero. */
 export async function buscarEnPanel(consulta: string, limite = 10): Promise<ResultadoBusqueda[]> {
   const menu = buscarEnMenu(consulta, limite)
   const fichas = await buscarFichas(consulta)
-  return mezclar([menu, fichas], limite)
+  // En la demo solo existen los dos recorridos de la demo: los demás guardan cosas.
+  const guias = buscarGuias(consulta, inDemoContext() ? RECORRIDOS_DEMO : AYUDA_ADMIN.recorridos)
+  return mezclar([menu, fichas, guias], limite)
 }

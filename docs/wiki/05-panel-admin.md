@@ -102,6 +102,26 @@ Clientes). Una página nueva del panel se da de alta ahí.
 (`presentations`, `presentation_slides`) siguen en la base sin código que las
 lea: borrarlas sería destructivo.
 
+## Ayuda guiada (RF-227)
+
+Botón «Ayuda» en la cabecera, o la tecla `?`: 31 recorridos repartidos por tema
+(clientes, dinero, Cotiza, operación), el mapa «¿Qué es cada cosa?» y fichas al
+pasar el cursor por un término subrayado.
+
+- Los recorridos salen de lo que se hace **una vez al mes y se olvida** (una cuenta
+  de cobro, un respaldo, un PIN), no de cubrir cada pantalla.
+- Se encuentran también en `Ctrl K` y preguntándole al asistente «¿cómo hago...?»:
+  los tres usan `src/lib/asistente/buscar-guias.ts`. Los enlaces llevan `?guia=<id>`.
+- Cada quien recibe lo suyo: con el PIN de Cotiza solo bajan los de Cotiza, y en la
+  demo, dos recorridos propios que no pasan por ninguna ruta vetada.
+- Textos en `src/data/ayuda/admin/` (un archivo por tema). Lo que se señala lleva
+  `data-ayuda="..."` o un id, y **`tests/ayuda-admin.test.ts` falla si una pantalla
+  cambia** y un recorrido queda señalando la nada.
+- Una ventana hecha con `<div>` se declara en `CAPAS_PANEL`, con su botón de cerrar:
+  si no, la guía no se entera de que está encima.
+- La ayuda solo señala. Avisa antes de una confirmación del navegador, y lo que
+  cobra, envía o borra lo toca siempre la persona.
+
 ## Patrones del panel
 
 - Toda acción relevante se registra con `recordAdminEvent` (con `await`) en

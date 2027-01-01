@@ -137,8 +137,15 @@ export type Recorrido = {
   resumen: string
   roles: readonly RolAyuda[]
   pasos: readonly Paso[]
+  /** Con más de treinta recorridos, el panel los reparte por tema en vez de una sola lista. */
+  tema?: string
   /** Dónde felicitar cuando el último paso sale de la página (p. ej. al volver de pagar). */
   cierreEn?: string
+  /**
+   * Solo se ofrece si algo de esto se ve. Hay páginas que cambian con su estado
+   * (una propuesta ya aceptada no se puede aceptar) y no con la ruta.
+   */
+  si?: string
   /** Siempre desde el primer paso, aunque se abra parado en una página del medio. */
   entero?: boolean
   /** Dónde tiene sentido hacerlo: no se sugiere el del celular en un computador. */

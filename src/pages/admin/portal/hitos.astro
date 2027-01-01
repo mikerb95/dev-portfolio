@@ -58,7 +58,7 @@ const rows = milestones.map((m) => ({
     </div>
   ) : (
     <>
-      <div class="flex items-center gap-1.5 mb-5 overflow-x-auto no-scrollbar">
+      <div data-ayuda="proyectos" class="flex items-center gap-1.5 mb-5 overflow-x-auto no-scrollbar">
         {projectRows.map((p) => (
           <a
             href={`/admin/portal/hitos?p=${p.id}`}

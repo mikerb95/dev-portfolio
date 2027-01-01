@@ -1,5 +1,8 @@
 ---
 import '../styles/global.css'
+import AyudaBoton from '../components/ayuda/AyudaBoton.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import { CONTEXTO_PIN } from '../data/ayuda/admin/contexto'
 
 // Vista de Cotiza para quien entró con el PIN (RF-220). Sin sidebar, sin la
 // paleta de búsqueda y sin la caja del asistente: esas piezas recorren todo el
@@ -30,18 +33,22 @@ const { title } = Astro.props
           </a>
           <h1 class="mt-0.5 text-lg md:text-2xl font-medium tracking-tight truncate">{title}</h1>
         </div>
-        <form method="post" action="/api/cotiza/salir">
-          <button
-            type="submit"
-            class="h-8 px-3 text-[12px] font-medium rounded-full bg-white/[.03] text-ink-50 border border-white/10 hover:bg-white/[.06] transition-all"
-          >
-            Salir
-          </button>
-        </form>
+        <div class="flex shrink-0 items-center gap-2">
+          <AyudaBoton />
+          <form method="post" action="/api/cotiza/salir">
+            <button
+              type="submit"
+              class="h-8 px-3 text-[12px] font-medium rounded-full bg-white/[.03] text-ink-50 border border-white/10 hover:bg-white/[.06] transition-all"
+            >
+              Salir
+            </button>
+          </form>
+        </div>
       </div>
     </header>
     <main class="mx-auto max-w-5xl px-4 md:px-8 pt-6 pb-12">
       <slot />
     </main>
+    <AyudaRaiz contexto={CONTEXTO_PIN} />
   </body>
 </html>

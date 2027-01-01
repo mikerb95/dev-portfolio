@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 import {
   cuentaCobro,
   loadEmisorYConfig,
@@ -74,7 +75,7 @@ const STATUS_STYLE: Record<string, string> = {
     <a href="/admin/cuentas-cobro" class="text-[12px] text-ink-300 hover:text-cyan transition-colors">← Cuentas de cobro</a>
     <div class="flex items-center gap-2">
       <a
-        href={`/api/admin/cuentas-cobro/${cuenta.id}/pdf`}
+        data-ayuda="pdf" href={`/api/admin/cuentas-cobro/${cuenta.id}/pdf`}
         target="_blank"
         rel="noopener"
         class="h-9 px-4 inline-flex items-center rounded-full bg-white/[.03] border border-white/10 text-[13px] text-ink-100 hover:bg-white/[.06] transition-colors"
@@ -236,7 +237,7 @@ const STATUS_STYLE: Record<string, string> = {
           </div>
           {aplicadas.length > 0 && (
             <div class="flex justify-between">
-              <span class="text-ink-300 text-[12px]">Neto estimado</span>
+              <span class="text-ink-300 text-[12px]"><PistaAdmin id="neto">Neto estimado</PistaAdmin></span>
               <span class="font-mono text-[12px] text-ink-200">{formatMoney(cuenta.netCents)}</span>
             </div>
           )}

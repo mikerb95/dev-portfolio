@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../components/ayuda/PistaAdmin.astro'
 import { count } from 'drizzle-orm'
 import { db } from '../../db'
 import { appSettings, clients, projects } from '../../db/schema'
@@ -111,10 +112,10 @@ const CAMPOS = [
     )}
 
     <!-- Cuota compartida -->
-    <section class="mt-6 rounded-2xl glass p-5">
+    <section data-ayuda="cuota" class="mt-6 rounded-2xl glass p-5">
       <div class="flex items-center gap-2">
         <span class="w-1.5 h-1.5 rounded-full bg-cyan shrink-0"></span>
-        <h2 class="text-[15px] font-medium text-ink-50">Cuota gratis de la cuenta, {cuota.periodo}</h2>
+        <h2 class="text-[15px] font-medium text-ink-50">Cuota gratis de la cuenta, {cuota.periodo}<PistaAdmin id="cuota-computo" punto class="ml-2" /></h2>
       </div>
       <p class="mt-1 text-[11px] font-mono text-ink-300">
         suma de los proyectos medidos · barra sólida = consumido, tenue = proyección al cierre
@@ -137,8 +138,8 @@ const CAMPOS = [
                 <td class="py-2.5 text-ink-50">
                   {d.etiqueta}
                   {d.cotaInferior && (
-                    <span class="block text-[10px] font-mono text-ink-300" title="El medidor no ve lo que el CDN sirve sin despertar la función: el consumo real es mayor.">
-                      sin estáticos: el real es mayor
+                    <span class="block text-[10px] font-mono text-ink-300">
+                      sin contar imágenes y archivos: el real es mayor
                     </span>
                   )}
                 </td>
@@ -175,7 +176,7 @@ const CAMPOS = [
     </section>
 
     <!-- Proyectos medidos -->
-    <section class="mt-6 rounded-2xl glass p-5">
+    <section data-ayuda="medidos" class="mt-6 rounded-2xl glass p-5">
       <div class="flex items-center gap-2">
         <span class="w-1.5 h-1.5 rounded-full bg-cyan shrink-0"></span>
         <h2 class="text-[15px] font-medium text-ink-50">Proyectos medidos</h2>

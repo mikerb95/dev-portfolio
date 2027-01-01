@@ -186,6 +186,8 @@ describe('dónde va cada cosa', () => {
   it('en celular es una hoja en el borde contrario', () => {
     expect(ubicarGlobo({ left: 10, top: 80, width: 200, height: 40 }, 340, 390, 844)).toMatchObject({ modo: 'hoja', lado: 'abajo' })
     expect(ubicarGlobo({ left: 10, top: 700, width: 200, height: 40 }, 340, 390, 844)).toMatchObject({ modo: 'hoja', lado: 'arriba', top: 10 })
+    // Más alta que la pantalla: se ve su comienzo, no su mitad.
+    expect(ubicarGlobo({ left: 10, top: 17, width: 368, height: 821 }, 340, 390, 844)).toMatchObject({ lado: 'abajo' })
   })
 
   it('la ficha queda dentro de la pantalla aunque el término esté en una esquina', () => {

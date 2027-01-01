@@ -14,7 +14,7 @@ import { describirSilencio } from '../../../lib/cron-silencio'
 import { siteUrl } from '../../../lib/site'
 import { avisarRachaSiToca } from '../../../lib/racha-aviso'
 import { diasHasta } from '../../../lib/fecha-co'
-import { claveMarca, empeora } from '../../../lib/vencimientos/avisos'
+import { claveMarca, empeora, horaDeEntrega } from '../../../lib/vencimientos/avisos'
 import { estadoDeFecha } from '../../../lib/vencimientos/reglas'
 import type { Estado } from '../../../lib/vencimientos/tipos'
 
@@ -161,11 +161,11 @@ async function runCheck() {
   // de la franja; nunca lanza).
   await avisarRachaSiToca()
   if (events.length === 0) return resumen
-  await notify(events)
+  await notify(events, now)
   return resumen
 }
 
-async function notify(events: Event[]) {
+async function notify(events: Event[], now: Date) {
   const downs = events.filter((e): e is Extract<Event, { kind: 'down' }> => e.kind === 'down')
   const recoveries = events.filter((e): e is Extract<Event, { kind: 'recovery' }> => e.kind === 'recovery')
   const ssls = events.filter((e): e is Extract<Event, { kind: 'ssl' }> => e.kind === 'ssl')
@@ -190,6 +190,9 @@ async function notify(events: Event[]) {
   // en Vencimientos, que dice qué hacer. El resto, en el panel de monitores.
   const soloCrons = crons.length === events.length
   const soloCertificados = ssls.length === events.length
+  // Un certificado cambia de estado a medianoche y no hay nada que hacer a esa
+  // hora: espera a las 8, como los demás vencimientos. Una caída sale ya.
+  const entrega = soloCertificados ? horaDeEntrega(now.getTime()) : undefined
   const panel = `${SITE_URL}${soloCrons ? '/automatizaciones' : soloCertificados ? '/admin/vencimientos' : '/admin/monitors'}`
 
   const text = `${subject}\n\n${lines.join('\n')}\n\nPanel: ${panel}`
@@ -209,6 +212,7 @@ async function notify(events: Event[]) {
             ? 'stopwatch'
             : 'warning',
       click: panel,
+      delay: entrega ? String(entrega) : undefined,
     }),
   ])
 }

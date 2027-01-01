@@ -11,7 +11,7 @@ import { etiquetasMapa, type Caja } from '../geometria'
 import { zonasDe } from '../logica'
 import { textosAyuda } from '../textos'
 import { cargarAyuda } from './cargar'
-import { cabecera, caja, enCabecera, esc, icono, reducido, rutaAqui, traer, visible } from './dom'
+import { cabecera, caja, devolverFoco, enCabecera, esc, icono, reducido, rutaAqui, traer, visible } from './dom'
 
 type Puesta = Zona & { el: HTMLElement; c: Caja }
 
@@ -126,7 +126,7 @@ export async function abrirMapa(c: ContextoAyuda, origen: HTMLElement | null): P
   d.addEventListener('close', () => {
     ctl.abort()
     d.remove()
-    origen?.focus({ preventScroll: true })
+    devolverFoco(origen)
   })
 
   d.showModal()

@@ -1,8 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import AyudaRaiz from '../components/ayuda/AyudaRaiz.astro'
+import PistaPublica from '../components/ayuda/PistaPublica.astro'
+import { contextoPublico } from '../data/ayuda/publico'
 import { createDemoToken, DEMO_COOKIE, DEMO_TTL_SEC } from '../lib/demo'
 import { demoAvailable } from '../db'
 import { getDictionary, getLocaleFromUrl, localizedHref } from '../i18n'
+import { RECORRIDOS_DEMO } from '../data/ayuda/admin/demo'
 
 // Entrada a la demo del panel. Si la demo no está configurada (sin base de
 // datos ficticia), la ruta no existe: mejor un 404 honesto que una demo rota.
@@ -18,7 +22,11 @@ if (Astro.request.method === 'POST' && secret) {
     secure: import.meta.env.PROD,
     maxAge: DEMO_TTL_SEC,
   })
-  return Astro.redirect('/admin')
+  // Los botones de recorrido son el mismo formulario con un nombre: entrar a la
+  // demo y empezar la guía es un solo toque. Solo vale un id de la lista.
+  const pedido = await Astro.request.formData().then((f) => f.get('guia')).catch(() => null)
+  const guia = RECORRIDOS_DEMO.find((r) => r.id === pedido)
+  return Astro.redirect(guia ? `${guia.pasos[0].pagina}?guia=${guia.id}` : '/admin')
 }
 
 const locale = getLocaleFromUrl(Astro.url.pathname)
@@ -61,7 +69,7 @@ const L = (path: string) => localizedHref(path, locale)
         </ul>
       </div>
       <div class="rounded-2xl glass p-6">
-        <div class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-4">{d.rulesHeading}</div>
+        <div class="text-[11px] font-mono uppercase tracking-[.18em] text-ink-200 mb-4">{d.rulesHeading}{' '}<PistaPublica id="demo" punto /></div>
         <ul class="space-y-2.5">
           {d.rules.map((i) => (
             <li class="flex gap-2.5 text-[13px] text-ink-100 leading-relaxed">
@@ -72,9 +80,11 @@ const L = (path: string) => localizedHref(path, locale)
       </div>
     </div>
 
-    <form method="POST" class="rounded-2xl glass p-6 flex flex-wrap items-center gap-4">
+    {/* Siempre a `/demo`: bajo /en esta página es un componente de su cascarón, y un
+        componente no puede responder con una redirección. */}
+    <form method="POST" action="/demo" class="rounded-2xl glass p-6 flex flex-wrap items-center gap-4">
       <div class="min-w-0">
-        <div class="text-[13px] text-ink-50">{d.passDuration}</div>
+        <div class="text-[13px] text-ink-50">{d.passDuration}{' '}<PistaPublica id="pase" punto /></div>
         <div class="text-[12px] text-ink-300 mt-0.5">{d.passNote}</div>
       </div>
       <button
@@ -84,6 +94,21 @@ const L = (path: string) => localizedHref(path, locale)
         {d.cta}
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </button>
+      <fieldset class="basis-full mt-1 pt-5 border-t border-white/[.08]">
+        <legend class="float-left w-full mb-3 text-[13px] text-ink-100">{d.guiasHeading}</legend>
+        <div class="clear-both grid gap-3 sm:grid-cols-2">
+          {RECORRIDOS_DEMO.map((r) => (
+            <button type="submit" name="guia" value={r.id} class="guia group rounded-xl p-4 text-left border border-white/10 bg-white/[.02] hover:border-cyan/40 hover:bg-cyan/[.05] transition-colors">
+              <span class="flex items-center justify-between gap-3 text-[14px] text-ink-50 font-medium">
+                {d.guias[r.id as keyof typeof d.guias].titulo}
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-ink-300 group-hover:text-cyan group-hover:translate-x-0.5 transition-all" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </span>
+              <span class="mt-1 block text-[12.5px] leading-relaxed text-ink-200">{d.guias[r.id as keyof typeof d.guias].resumen}</span>
+              <span class="mt-3 flex gap-1" aria-hidden="true">{r.pasos.map(() => <i class="h-[3px] flex-1 rounded-full bg-white/10 group-hover:bg-cyan/60 transition-colors" />)}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
     </form>
 
     <p class="text-[12px] text-ink-300 leading-relaxed mt-6">
@@ -91,4 +116,15 @@ const L = (path: string) => localizedHref(path, locale)
     </p>
 
   </div>
+  <AyudaRaiz contexto={contextoPublico(locale, true)} />
 </BaseLayout>
+
+<style>
+  /* Los tramos se encienden uno tras otro: es lo que hace el recorrido al avanzar. */
+  .guia i:nth-child(2) { transition-delay: 60ms; }
+  .guia i:nth-child(3) { transition-delay: 120ms; }
+  .guia i:nth-child(4) { transition-delay: 180ms; }
+  .guia i:nth-child(5) { transition-delay: 240ms; }
+  .guia i:nth-child(6) { transition-delay: 300ms; }
+  .guia:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 3px; }
+</style>

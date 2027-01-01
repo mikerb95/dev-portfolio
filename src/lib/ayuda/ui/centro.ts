@@ -8,7 +8,7 @@ import { coincide, recorridosDeAqui, recorridosPara, sugerido, zonasDe } from '.
 import { textosAyuda } from '../textos'
 import { almacen } from './almacen'
 import { cargarAyuda } from './cargar'
-import { destino, esc, icono, pantalla, rutaAqui, visible } from './dom'
+import { destino, devolverFoco, esc, icono, ofrecible, pantalla, rutaAqui, visible } from './dom'
 import { abrirMapa } from './mapa'
 import { motorRecorridos } from './recorrido'
 
@@ -21,7 +21,7 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
   // explicando cosas distintas no ayudan a nadie. Va antes de leer el avance,
   // para que aparezca aquí mismo como «Seguir donde ibas».
   if (alm.leer().activa) (await motorRecorridos(c)).pausarActivo()
-  const rs = recorridosPara(ayuda.recorridos, c)
+  const rs = recorridosPara(ayuda.recorridos, c).filter(ofrecible)
   const ruta = rutaAqui()
   const aqui = recorridosDeAqui(rs, { pagina: ruta, panel: null })
   const resto = rs.filter((r) => !aqui.includes(r))
@@ -41,6 +41,14 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
     </button></li>`
   const grupo = (titulo: string, lista: readonly Recorrido[]) =>
     lista.length ? `<section><h3>${titulo}</h3><ul>${lista.map(fila).join('')}</ul></section>` : ''
+  const porTema = (lista: readonly Recorrido[]): [string, Recorrido[]][] => {
+    const temas = new Map<string, Recorrido[]>()
+    for (const r of lista) {
+      const tema = r.tema ?? (aqui.length ? ayuda.resto : T.recorridos)
+      temas.set(tema, [...(temas.get(tema) ?? []), r])
+    }
+    return [...temas]
+  }
   const palabra = (p: Pista) => `<li class="ay-palabra"><b>${esc(p.titulo)}</b><p>${esc(p.que)}</p></li>`
 
   const d = document.createElement('dialog')
@@ -53,18 +61,18 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
     <header class="ay-centro-cab">
       <div><h2 id="ay-centro-t">${T.ayuda}</h2><p>${hechos === 0 ? T.teLoMuestro : hechos === rs.length ? T.todosRecorridos : T.llevas(hechos, rs.length)}</p></div>
       <button type="button" class="ay-x" data-cerrar aria-label="${T.cerrarAyuda}">${icono.cerrar}</button>
-      <span class="ay-avance" aria-hidden="true" style="--hasta:${hechos / rs.length}"></span>
+      <span class="ay-avance" aria-hidden="true" style="--hasta:${rs.length ? hechos / rs.length : 0}"></span>
     </header>
     <label class="ay-buscar">${icono.buscar}<span class="ay-solo-voz">${T.buscar}</span><input type="search" placeholder="${T.queNecesitas}" autocomplete="off" spellcheck="false"/></label>
     <div class="ay-centro-lista">
       <div data-vista="inicio">
         ${seguir ? `<button type="button" class="ay-seguir" data-recorrido="${esc(seguir.id)}"><span><small>${T.seguirDonde}</small><b>${esc(seguir.titulo)}</b></span><span class="ay-seguir-tramos" aria-hidden="true">${seguir.pasos.map((_, i) => `<i${i <= pausada!.paso ? ' class="hecho"' : ''}></i>`).join('')}</span>${icono.ir}</button>` : ''}
         ${hayMapa ? `<button type="button" class="ay-abrir-mapa" data-mapa>${icono.mapa}<span><b>${T.mapa}</b><span>${T.mapaSub}</span></span></button>` : ''}
-        ${grupo(T.aqui, aqui)}${grupo(aqui.length ? ayuda.resto : T.recorridos, resto)}
+        ${grupo(T.aqui, aqui)}${porTema(resto).map(([tema, lista]) => grupo(esc(tema), lista)).join('')}
       </div>
       <div data-vista="busqueda" hidden></div>
     </div>
-    <footer class="ay-centro-pie"><span>${T.noEstaLoQueBuscas}</span><a href="${esc(destino(contacto.href, c.idioma))}">${esc(contacto.texto)}${icono.ir}</a></footer>
+    <footer class="ay-centro-pie"><span>${T.noEstaLoQueBuscas}</span><a href="${esc(destino(contacto.href, c.idioma))}"${/^https?:/.test(contacto.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(contacto.texto)}${icono.ir}</a></footer>
     <div class="ay-solo-voz" role="status" aria-live="polite"></div>`
   document.body.append(d)
   if (sig) d.querySelector(`[data-recorrido="${CSS.escape(sig.id)}"].ay-fila`)?.setAttribute('data-sugerido', '')
@@ -104,7 +112,7 @@ export async function abrirCentro(c: ContextoAyuda, origen: HTMLElement | null):
   })
   d.addEventListener('close', () => {
     d.remove()
-    if (cierre === 'nada') origen?.focus({ preventScroll: true })
+    if (cierre === 'nada') devolverFoco(origen)
   })
 
   d.showModal()

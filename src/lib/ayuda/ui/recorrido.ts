@@ -25,7 +25,7 @@ import {
 import { textosAyuda } from '../textos'
 import { almacen, type Almacen } from './almacen'
 import { cargarAyuda } from './cargar'
-import { alCambiarDialogo, caja, dialogoAbierto, encima, esc, icono, ocultar, pantalla, reducido, rutaAqui, traer, visible } from './dom'
+import { alCambiarDialogo, caja, dialogoAbierto, encima, esc, icono, ocultar, ofrecible, pantalla, reducido, rutaAqui, traer, visible } from './dom'
 
 /** Cada cuánto se mira si pasó algo que no avisa con un evento. */
 const MIRAR_MS = 350
@@ -409,7 +409,8 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[], capas: R
   function mover(dir: 1 | -1) {
     const act = activo()
     if (!act || !m) return
-    if (m.fin) return salir()
+    // Si solo faltaba el último paso y hoy no aplica, lo demás ya se hizo: terminó.
+    if (m.fin) return m.falta === 'no-esta' && m.i > 0 && btnSig.dataset.fin ? acabar() : salir()
     if (dir === 1 && btnSig.dataset.fin) return acabar()
     const i = vecino(act.r, m.i, dir)
     if (i < 0) return dir === 1 ? acabar() : undefined
@@ -512,16 +513,19 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[], capas: R
   function felicitar(r: Recorrido) {
     document.querySelector('.ay-cierre')?.remove()
     const hechas = alm.leer().hechas
-    const n = recorridos.filter((x) => hechas.includes(x.id)).length
-    const sig = sugerido(recorridos, hechas, pantalla())
+    const suyos = recorridos.filter((x) => x === r || ofrecible(x))
+    const n = suyos.filter((x) => hechas.includes(x.id)).length
+    // Donde hay temas se ofrece el que sigue y no el primero de la lista: quien
+    // acaba de emitir una factura no viene a que le enseñen a crear un cliente.
+    const sig = sugerido(r.tema ? [...suyos.slice(suyos.indexOf(r) + 1), ...suyos] : suyos, hechas, pantalla())
     const el = document.createElement('section')
     el.className = 'ay-cierre'
     el.setAttribute('popover', 'manual')
     el.setAttribute('role', 'status')
     el.innerHTML = `
-      <span class="ay-cierre-anillo" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="base" cx="24" cy="24" r="20"/><circle class="arco" cx="24" cy="24" r="20" pathLength="1" style="--hasta:${n / recorridos.length}"/><path pathLength="1" d="M15.5 24.8l6 6L33 18.5"/></svg></span>
+      <span class="ay-cierre-anillo" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="base" cx="24" cy="24" r="20"/><circle class="arco" cx="24" cy="24" r="20" pathLength="1" style="--hasta:${n / suyos.length}"/><path pathLength="1" d="M15.5 24.8l6 6L33 18.5"/></svg></span>
       <div class="ay-cierre-texto"><b>${esc(T.terminaste(r.titulo))}</b>
-        <span>${esc(sig ? T.sigue(sig.titulo) : n < recorridos.length ? T.quedanOtros : T.todosHechos)}</span></div>
+        <span>${esc(sig ? T.sigue(sig.titulo) : n < suyos.length ? T.quedanOtros : T.todosHechos)}</span></div>
       <button type="button" class="ay-x" data-cerrar aria-label="${T.cerrar}">${icono.cerrar}</button>
       ${sig ? `<button type="button" class="ay-btn ay-btn-fuerte" data-seguir="${esc(sig.id)}">${T.seguir}</button>` : ''}`
     el.addEventListener('click', (e) => {

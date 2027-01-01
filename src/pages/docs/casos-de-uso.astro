@@ -4,6 +4,7 @@ export const prerender = true
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import DocsNav from '../../components/DocsNav.astro'
+import NotacionViva from '../../components/docs/NotacionViva.astro'
 import { ACTORES, CASOS_DE_USO, REQUISITOS_FUNCIONALES } from '../../data/documentacion'
 
 // Diagrama de casos de uso dibujado a mano como SVG (no con Mermaid): la
@@ -135,13 +136,14 @@ const SVG_W = svgMaxX + 20
 const SVG_H = top - BLOCK_GAP + 10
 
 function actorFigure(cx: number, cy: number) {
-  return `
+  return `<g data-n="actor">
     <circle cx="${cx}" cy="${cy - 26}" r="11" fill="none" stroke="var(--color-ink-50)" stroke-width="2" />
     <line x1="${cx}" y1="${cy - 15}" x2="${cx}" y2="${cy + 15}" stroke="var(--color-ink-50)" stroke-width="2" />
     <line x1="${cx - 16}" y1="${cy - 5}" x2="${cx + 16}" y2="${cy - 5}" stroke="var(--color-ink-50)" stroke-width="2" />
     <line x1="${cx}" y1="${cy + 15}" x2="${cx - 14}" y2="${cy + 34}" stroke="var(--color-ink-50)" stroke-width="2" />
     <line x1="${cx}" y1="${cy + 15}" x2="${cx + 14}" y2="${cy + 34}" stroke="var(--color-ink-50)" stroke-width="2" />
-  `
+    <rect x="${cx - 18}" y="${cy - 38}" width="36" height="74" fill="transparent" />
+  </g>`
 }
 
 // La caja de texto de un óvalo no puede ser tan ancha como el óvalo: a la
@@ -175,13 +177,13 @@ for (const { actorCy, actorLineasY } of bloques) {
 
 for (const { modulo, top: blockTop, height, width } of bloques) {
   diagramSvg += `<rect x="${BOUNDARY_X}" y="${blockTop}" width="${width}" height="${height}" fill="none" stroke="var(--color-ink-200)" stroke-width="1.5" />`
-  diagramSvg += `<rect x="${BOUNDARY_X}" y="${blockTop}" width="${width}" height="${TITLE_H}" fill="var(--color-ink-600)" stroke="var(--color-ink-200)" stroke-width="1.5" />`
-  diagramSvg += `<text x="${BOUNDARY_X + width / 2}" y="${blockTop + TITLE_H / 2 + 4}" fill="var(--color-ink-50)" font-size="12.5" font-weight="600" font-family="sans-serif" text-anchor="middle">${modulo}</text>`
+  diagramSvg += `<rect x="${BOUNDARY_X}" y="${blockTop}" width="${width}" height="${TITLE_H}" fill="var(--color-ink-600)" stroke="var(--color-ink-200)" stroke-width="1.5" data-n="modulo" />`
+  diagramSvg += `<text x="${BOUNDARY_X + width / 2}" y="${blockTop + TITLE_H / 2 + 4}" fill="var(--color-ink-50)" font-size="12.5" font-weight="600" font-family="sans-serif" text-anchor="middle" data-n="modulo">${modulo}</text>`
 }
 
 for (const nodo of nodos) {
   const isPrincipal = nodo.variante === 'principal'
-  diagramSvg += `<ellipse cx="${nodo.cx}" cy="${nodo.cy}" rx="${ELLIPSE_RX}" ry="${ELLIPSE_RY}" fill="${isPrincipal ? 'var(--color-ink-700)' : 'var(--color-ink-600)'}" stroke="${isPrincipal ? 'var(--color-ink-100)' : 'var(--color-ink-200)'}" stroke-width="1.5" />`
+  diagramSvg += `<g data-n="caso"><ellipse cx="${nodo.cx}" cy="${nodo.cy}" rx="${ELLIPSE_RX}" ry="${ELLIPSE_RY}" fill="${isPrincipal ? 'var(--color-ink-700)' : 'var(--color-ink-600)'}" stroke="${isPrincipal ? 'var(--color-ink-100)' : 'var(--color-ink-200)'}" stroke-width="1.5" />`
   diagramSvg += wrappedLabel(
     nodo.cx,
     nodo.cy,
@@ -190,12 +192,15 @@ for (const nodo of nodos) {
     nodo.label,
     cuerpoEtiqueta(nodo.label),
   )
+  diagramSvg += '</g>'
 }
 
 for (const arco of arcos) {
   const stroke = arco.tipo === 'include' ? 'var(--color-cyan)' : 'var(--color-violet)'
   const marker = arco.tipo === 'include' ? 'url(#arrow-include)' : 'url(#arrow-extends)'
-  diagramSvg += `<line x1="${arco.x1}" y1="${arco.y1}" x2="${arco.x2}" y2="${arco.y2}" stroke="${stroke}" stroke-width="1.3" stroke-dasharray="5,4" marker-end="${marker}" />`
+  // La segunda línea no se ve: agranda el sitio donde el cursor le acierta.
+  const tramo = `x1="${arco.x1}" y1="${arco.y1}" x2="${arco.x2}" y2="${arco.y2}"`
+  diagramSvg += `<g data-n="${arco.tipo}"><line ${tramo} stroke="${stroke}" stroke-width="1.3" stroke-dasharray="5,4" marker-end="${marker}" /><line ${tramo} stroke="transparent" stroke-width="14" /></g>`
 }
 
 // Las etiquetas de los arcos van al final, por encima de óvalos y líneas,
@@ -209,8 +214,8 @@ for (const arco of arcos) {
   const labelY = vertical ? my : my - 10
   const labelW = arco.etiqueta.length * 6.5 + 10
   const etiquetaEscapada = arco.etiqueta.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  diagramSvg += `<rect x="${labelX - labelW / 2}" y="${labelY - 11}" width="${labelW}" height="15" fill="var(--color-ink-800)" />`
-  diagramSvg += `<text x="${labelX}" y="${labelY}" fill="${labelColor}" font-size="10.5" font-style="italic" font-family="sans-serif" text-anchor="middle">${etiquetaEscapada}</text>`
+  diagramSvg += `<g data-n="${arco.tipo}"><rect x="${labelX - labelW / 2}" y="${labelY - 11}" width="${labelW}" height="15" fill="var(--color-ink-800)" />`
+  diagramSvg += `<text x="${labelX}" y="${labelY}" fill="${labelColor}" font-size="10.5" font-style="italic" font-family="sans-serif" text-anchor="middle">${etiquetaEscapada}</text></g>`
 }
 
 for (const { actor, actorCy } of bloques) {
@@ -219,6 +224,14 @@ for (const { actor, actorCy } of bloques) {
 }
 
 diagramSvg += `</svg>`
+
+const NOTACION = [
+  { clave: 'actor', nombre: 'Figura de persona', que: 'Un actor: quién usa el sistema. También puede ser otro sistema.' },
+  { clave: 'caso', nombre: 'Óvalo', que: 'Un caso de uso: algo que esa persona viene a lograr.' },
+  { clave: 'modulo', nombre: 'Recuadro con título', que: 'El límite del sistema: lo de adentro lo hace el sitio.' },
+  { clave: 'include', nombre: '«include»', que: 'El primero siempre ejecuta también el segundo.' },
+  { clave: 'extends', nombre: '«extends»', que: 'El segundo agrega algo, y solo en ciertos casos.' },
+]
 ---
 
 <BaseLayout temaClaro title="Casos de uso">
@@ -247,6 +260,14 @@ diagramSvg += `</svg>`
   <section class="mb-10">
     <h2 class="text-[14.5px] font-semibold uppercase tracking-wide text-cyan mb-4 pb-2 border-b border-cyan/15">Diagrama de casos de uso</h2>
     <div class="rounded-xl border border-white/15 bg-ink-800 p-4 overflow-auto flex justify-center" set:html={diagramSvg} />
+    <ul class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 list-none p-0">
+      {NOTACION.map((n) => (
+        <li data-notacion={n.clave}>
+          <strong class="block text-[12.5px] font-medium text-ink-50">{n.nombre}</strong>
+          <span class="block text-[12px] text-ink-300 leading-snug mt-0.5">{n.que}</span>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <section>
@@ -275,4 +296,5 @@ diagramSvg += `</svg>`
     </div>
   </section>
   </div>
+  <NotacionViva />
 </BaseLayout>

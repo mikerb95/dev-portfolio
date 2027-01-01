@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { avanzar, decidir, nuevaEjecucion, type Dependencias, type EventoBucle } from '../src/lib/analista/bucle'
 import { buscarEnMenu, mezclar, normalizar, puntuar, terminos } from '../src/lib/asistente/buscar'
+import { CLAVES, buscarGuias, enlaceGuia } from '../src/lib/asistente/buscar-guias'
+import { AYUDA_ADMIN } from '../src/data/ayuda/admin'
+import { RECORRIDOS_DEMO } from '../src/data/ayuda/admin/demo'
 import { PREFIJO_CAMBIOS, contarTurnos, turnosDe } from '../src/lib/asistente/turnos'
 
 // textoRechazo vive en motor-api.ts, que importa la base y el SDK: aquí se
@@ -143,5 +146,39 @@ describe('búsqueda del panel', () => {
   it('mezclar no repite un mismo enlace con el mismo título', () => {
     const r = { tipo: 'pagina' as const, titulo: 'Vencimientos', detalle: null, href: '/admin/vencimientos', puntaje: 3 }
     expect(mezclar([[r], [{ ...r, puntaje: 5 }]])).toHaveLength(1)
+  })
+})
+
+describe('guías en el buscador', () => {
+  const primera = (q: string) => buscarGuias(q, AYUDA_ADMIN.recorridos)[0]?.href.split('guia=')[1]
+
+  it('una pregunta en lenguaje normal encuentra su recorrido', () => {
+    expect(primera('cómo cobro por whatsapp')).toBe('admin-cobrar')
+    expect(primera('¿cómo hago una cuenta de cobro?')).toBe('admin-cuenta-cobro')
+    expect(primera('cómo bloqueo una IP')).toBe('admin-bloquear')
+    expect(primera('cómo creo un cliente')).toBe('admin-cliente')
+    expect(primera('enséñame a registrar un costo')).toBe('admin-costo')
+    expect(primera('se cayó un sitio')).toBe('admin-caida')
+    expect(primera('cómo cotizo un proyecto')).toBe('admin-plano')
+    expect(primera('dónde pongo el dólar, ayuda')).toBe('admin-tasas')
+    expect(primera('zapatos rojos')).toBeUndefined()
+    const ids = AYUDA_ADMIN.recorridos.map((r) => r.id)
+    for (const id of Object.keys(CLAVES)) expect(ids).toContain(id)
+  })
+
+  it('«ayuda» a secas ofrece las primeras, y una pregunta sin tema no ofrece nada', () => {
+    expect(buscarGuias('ayuda', AYUDA_ADMIN.recorridos)).toHaveLength(3)
+    expect(buscarGuias('cómo', AYUDA_ADMIN.recorridos)).toEqual([])
+  })
+
+  it('quien escribe el nombre de una página la ve antes que su guía', () => {
+    for (const q of ['facturas', 'clientes', 'costos', 'monitoreo']) {
+      const [primero] = mezclar([buscarEnMenu(q), buscarGuias(q, AYUDA_ADMIN.recorridos)])
+      expect(primero!.tipo, q).toBe('pagina')
+    }
+  })
+
+  it('ningún enlace lleva a una página con el id sin resolver', () => {
+    for (const r of [...AYUDA_ADMIN.recorridos, ...RECORRIDOS_DEMO]) expect(enlaceGuia(r), r.id).toMatch(/^\/[a-z/-]+\?guia=[a-z-]+$/)
   })
 })

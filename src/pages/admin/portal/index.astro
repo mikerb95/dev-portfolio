@@ -46,11 +46,11 @@ const tableRows = rows.map((r) => ({
     </div>
   )}
 
-  <div class="flex justify-between items-center mb-6 gap-3">
+  <div class="flex flex-wrap justify-between items-center mb-6 gap-3">
     <p class="text-ink-200 text-sm">
       {enabled} de {rows.length} cliente{rows.length !== 1 ? 's' : ''} con portal activo
     </p>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <a
         href="/admin/portal/facturas"
         class="inline-flex items-center h-9 px-4 text-[13px] font-medium rounded-full bg-white/[.03] border border-white/10 text-ink-50 hover:bg-white/[.06] transition-colors"
@@ -86,7 +86,7 @@ const tableRows = rows.map((r) => ({
       </p>
     </div>
   ) : (
-    <div class="glass rounded-2xl overflow-hidden">
+    <div data-ayuda="clientes" class="glass rounded-2xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
@@ -108,7 +108,7 @@ const tableRows = rows.map((r) => ({
                 </td>
                 <td class="px-4 py-3">
                   <button
-                    class="toggle inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono transition-colors"
+                    data-ayuda="activar" class="toggle inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono transition-colors"
                     class:list={[
                       c.portalEnabled
                         ? 'bg-lime/10 border-lime/25 text-lime hover:bg-lime/20'
@@ -151,7 +151,7 @@ const tableRows = rows.map((r) => ({
                 </td>
                 <td class="px-4 py-3 text-right">
                   <button
-                    class="invite h-7 px-3 rounded-full bg-cyan text-ink-950 text-[12px] font-semibold hover:bg-cyan-glow transition-colors"
+                    data-ayuda="invitar" class="invite h-7 px-3 rounded-full bg-cyan text-ink-950 text-[12px] font-semibold hover:bg-cyan-glow transition-colors"
                     data-id={c.id}
                     data-name={c.company ?? c.name}
                     data-email={c.email ?? ''}

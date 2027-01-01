@@ -1,11 +1,12 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 ---
 
 <AdminLayout title="SLO / Error Budget">
   <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <p class="text-zinc-400 text-sm max-w-2xl">
-      Objetivo de nivel de servicio (SLO) y <strong class="text-zinc-300">presupuesto de error</strong> por monitor,
+      Objetivo de nivel de servicio (SLO) y <strong class="text-zinc-300"><PistaAdmin id="presupuesto-error">presupuesto de error</PistaAdmin></strong> por monitor,
       calculado sobre los chequeos reales de uptime - como hacen Google/Netflix. El budget es cuánta
       caída te "permite" el objetivo antes de incumplirlo.
     </p>

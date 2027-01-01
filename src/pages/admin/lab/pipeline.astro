@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
+import PistaAdmin from '../../../components/ayuda/PistaAdmin.astro'
 
 const REPO = 'mikerb95/dev-portfolio'
 const WORKFLOW_URL = `https://github.com/${REPO}/actions/workflows/ci.yml`
@@ -10,7 +11,7 @@ const WORKFLOW_URL = `https://github.com/${REPO}/actions/workflows/ci.yml`
     <p class="text-zinc-400 text-sm max-w-2xl">
       Cada push a <span class="font-mono text-zinc-300">main</span> dispara test → build → deploy.
       Tras el deploy, el pipeline verifica <span class="font-mono text-zinc-300">/api/health</span> en
-      producción y hace <strong class="text-zinc-200">rollback automático</strong> si la versión nueva no está sana.
+      producción y hace <strong class="text-zinc-200"><PistaAdmin id="vuelta-atras">rollback automático</PistaAdmin></strong> si la versión nueva no está sana.
     </p>
     <a href={WORKFLOW_URL} target="_blank" rel="noopener" class="shrink-0">
       <img src={`${WORKFLOW_URL}/badge.svg`} alt="Estado del pipeline" height="20" />
@@ -19,7 +20,7 @@ const WORKFLOW_URL = `https://github.com/${REPO}/actions/workflows/ci.yml`
 
   <div id="mutation-tile" class="mb-6"></div>
 
-  <div id="runs" class="space-y-2">
+  <div id="runs" class="space-y-2 overflow-x-auto">
     <p class="text-zinc-600 text-sm">Cargando runs…</p>
   </div>
 </AdminLayout>

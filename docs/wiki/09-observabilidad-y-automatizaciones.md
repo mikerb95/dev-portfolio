@@ -53,8 +53,10 @@ el inicio del panel, el asistente y el simulador de la página.
 
 - El aviso sale una vez por cada cambio a peor; la memoria son las claves
   `*_alert:<id>` de `app_settings`, y se guarda **después** de enviar.
-- Se entrega a las 8 a. m. de Colombia, aunque el chequeo corra a las 3.
-- Los certificados los revisa `uptime-check` y avisan con menos de 14 días.
+- Al celular llega a las 8 a. m. de Colombia, aunque el chequeo corra a las 3. La
+  copia por correo sale apenas termina.
+- Los certificados los revisa `uptime-check` y avisan con menos de 14 días, también
+  a las 8 a. m. Una caída, en cambio, avisa en el momento.
 - Si una lectura falla, el chequeo se detiene: seguir con datos a medias
   borraría esa memoria y al otro día repetiría todos los avisos.
 
@@ -71,7 +73,7 @@ Dos orígenes: **Vercel Cron** (`vercel.json`, plan Hobby = como mucho diario) y
 | Cron | Origen | Cuándo | Qué hace | Si deja de correr |
 |---|---|---|---|---|
 | `backup` | Vercel | 03:00 | Copia de las tablas de negocio a JSON en Blob | La copia restaurable envejece |
-| `portal-demo-reseed` | Vercel | 04:00 | Repuebla la base demo | La demo acumula basura de visitantes |
+| `portal-demo-reseed` | Vercel | 04:00 | Repuebla la base demo y adelanta sus fechas | La demo acumula basura de visitantes y sus gráficas envejecen |
 | `monitor-rollup` | Vercel | 05:00 | Una fila diaria por monitor | El historial se vuelve caro de leer |
 | `computo-rollup` | Vercel | 06:00 | Consolida cómputo de clientes y avisa de la cuota | Avisos de cuota tardíos |
 | `uptime-check` | Vercel | 07:00 | Sondeo + SSL + incidentes + purga | Una caída no abre incidente |
