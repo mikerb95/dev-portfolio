@@ -69,6 +69,18 @@ export const PALETA_FAMILIA: Record<Familia, Paleta> = {
   arquitectura: { linea: VIOLETA, halo: CIAN },
 }
 
+/**
+ * El color de la familia cuando es texto. La paleta es para dibujar sobre el mapa,
+ * que es oscuro en los dos temas; en claro, lima sobre papel no se lee. Estas
+ * variables valen lo mismo en oscuro y bajan de luminosidad en claro.
+ */
+export const TINTA_FAMILIA: Record<Familia, string> = {
+  seguridad: 'var(--color-ember)',
+  operacion: 'var(--color-cyan)',
+  calidad: 'var(--color-lime)',
+  arquitectura: 'var(--color-violet)',
+}
+
 export const hex = (c: RGB) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')
 
 // ── Identidad del mapa ──────────────────────────────────────────────────────

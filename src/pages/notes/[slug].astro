@@ -10,7 +10,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 import { render } from 'astro:content'
 import { getDictionary, getLocaleFromUrl, interpolate, localizedHref } from '../../i18n'
 import { getNote, getNotes, noteSlug, getTranslationSlug, notaVista } from '../../lib/notes'
-import { hex, PALETA_FAMILIA, relacionadas } from '../../lib/notes-meta'
+import { hex, PALETA_FAMILIA, relacionadas, TINTA_FAMILIA } from '../../lib/notes-meta'
 import { semillaDe } from '../../lib/motion/portadas'
 import DecisionCorta from '../../components/notes/DecisionCorta.astro'
 import { jsonEnScript } from '../../lib/json-script'
@@ -137,7 +137,7 @@ const jsonLd = jsonEnScript({
           <p class="text-[16px] text-ink-200 leading-relaxed">{note.data.description}</p>
         </header>
 
-        {vista.decision && <DecisionCorta decision={vista.decision} color={color} />}
+        {vista.decision && <DecisionCorta decision={vista.decision} color={color} tinta={TINTA_FAMILIA[familia]} />}
 
         <article class="note-prose">
           <Content />

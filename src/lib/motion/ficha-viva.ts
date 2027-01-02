@@ -60,6 +60,7 @@ export function montarFicha(raiz: HTMLElement) {
 
   const pintarTextos = (d: FichaDato) => {
     raiz.style.setProperty('--fd-color', d.color)
+    raiz.style.setProperty('--fd-tinta', d.tinta)
     num.textContent = String(actual + 1).padStart(2, '0')
     temaTxt.textContent = d.tema
     problema.textContent = d.problem

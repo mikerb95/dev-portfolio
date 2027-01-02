@@ -8,14 +8,16 @@ import { getDictionary, getLocaleFromUrl } from '../../i18n'
 interface Props {
   decision: { problem: string; rejected: string; chosen: string }
   color: string
+  /** El mismo color, legible como texto en los dos temas. */
+  tinta: string
 }
 
-const { decision, color } = Astro.props
+const { decision, color, tinta } = Astro.props
 const locale = getLocaleFromUrl(Astro.url.pathname)
 const t = getDictionary(locale).notes.motion
 ---
 
-<aside class="dc" aria-label={t.lectura.decision} style={`--dc:${color}`}>
+<aside class="dc" aria-label={t.lectura.decision} style={`--dc:${color};--dc-tinta:${tinta}`}>
   <p class="dc-cab">{t.lectura.decision}</p>
   <dl class="dc-filas">
     <div class="dc-fila">
@@ -79,7 +81,7 @@ const t = getDictionary(locale).notes.motion
   }
   .dc-fila dd { margin: 0; font-size: 15px; line-height: 1.5; }
   .dc-problema { color: var(--color-ink-50); }
-  .dc-rot-dec { color: var(--dc) !important; }
+  .dc-rot-dec { color: var(--dc-tinta) !important; }
   .dc-descartado {
     text-decoration: none;
     color: var(--color-ink-200);

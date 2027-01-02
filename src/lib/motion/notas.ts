@@ -62,6 +62,8 @@ export type FichaDato = {
   chosen: string
   tema: string
   color: string
+  /** El color cuando es texto: en claro baja de luminosidad. */
+  tinta: string
   semilla: Semilla
   paleta: Paleta
 }

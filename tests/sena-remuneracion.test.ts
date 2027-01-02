@@ -8,7 +8,7 @@ import {
 
 // Caso de referencia: la ficha de /ep. Arranca el 9 de septiembre de 2026 con
 // días lectivos remunerados en el mismo mes y termina el 8 de marzo de 2027,
-// así que cruza el cambio de año hacia un año todavía sin decreto.
+// así que cruza el cambio de año y cada tramo usa los valores del suyo.
 const base: EntradaRemuneracion = {
   inicioIso: '2026-09-09',
   formacion: 'tradicional',
@@ -17,13 +17,14 @@ const base: EntradaRemuneracion = {
 }
 
 describe('valoresDelAnio', () => {
-  it('usa los decretos cargados para 2025 y 2026', () => {
+  it('usa los decretos cargados de 2025 a 2027', () => {
+    expect(valoresDelAnio(2027)).toMatchObject({ smmlv: 1_927_746, auxilio: 294_254, provisional: false })
     expect(valoresDelAnio(2026)).toMatchObject({ smmlv: 1_750_905, auxilio: 249_095, provisional: false })
     expect(valoresDelAnio(2025)).toMatchObject({ smmlv: 1_423_500, auxilio: 200_000, provisional: false })
   })
 
   it('un año sin decreto reutiliza el último conocido y queda marcado como provisional', () => {
-    expect(valoresDelAnio(2027)).toMatchObject({ smmlv: 1_750_905, anioFuente: 2026, provisional: true })
+    expect(valoresDelAnio(2028)).toMatchObject({ smmlv: 1_927_746, anioFuente: 2027, provisional: true })
   })
 })
 
@@ -74,12 +75,19 @@ describe('calcularRemuneracion - etapa completa', () => {
     expect(r.mesTipico!.neto).toBe(2_000_000 - 140_072)
   })
 
-  it('los tramos de 2027 salen con valores provisionales y los de 2026 no', () => {
-    expect(r.tramos.filter((t) => t.anio === 2026).every((t) => !t.valores.provisional)).toBe(true)
-    expect(r.tramos.filter((t) => t.anio === 2027).every((t) => t.valores.provisional)).toBe(true)
-    expect(r.anios.map((a) => [a.anio, a.provisional])).toEqual([
-      [2026, false],
-      [2027, true],
+  it('cada tramo usa los valores de su año', () => {
+    expect(r.tramos.filter((t) => t.anio === 2026).every((t) => t.valores.smmlv === 1_750_905)).toBe(true)
+    expect(r.tramos.filter((t) => t.anio === 2027).every((t) => t.valores.smmlv === 1_927_746)).toBe(true)
+    expect(r.anios.every((a) => !a.provisional)).toBe(true)
+  })
+
+  it('si la etapa cruza a un año sin decreto, solo esos tramos salen provisionales', () => {
+    const cruza = calcularRemuneracion({ ...base, inicioIso: '2027-09-09' })
+    expect(cruza.tramos.filter((t) => t.anio === 2027).every((t) => !t.valores.provisional)).toBe(true)
+    expect(cruza.tramos.filter((t) => t.anio === 2028).every((t) => t.valores.provisional)).toBe(true)
+    expect(cruza.anios.map((a) => [a.anio, a.provisional])).toEqual([
+      [2027, false],
+      [2028, true],
     ])
   })
 
@@ -87,19 +95,19 @@ describe('calcularRemuneracion - etapa completa', () => {
     // Sep (1.283.997 + 182.670) + oct-dic (3 × 2.000.000) = 7.466.667 → /12
     expect(r.prima).toEqual([
       { concepto: 'Prima de servicios', periodo: 'Segundo semestre 2026', monto: 622_222, fechaIso: '2026-12-20' },
-      // Ene-feb (2 × 2.000.000) + 8 días de marzo (466.908 + 66.425) → /12
-      { concepto: 'Prima de servicios', periodo: 'Primer semestre 2027', monto: 377_778, fechaIso: null },
+      // Ene-feb (2 × 2.222.000) + 8 días de marzo (514.066 + 78.468) → /12
+      { concepto: 'Prima de servicios', periodo: 'Primer semestre 2027', monto: 419_711, fechaIso: null },
     ])
   })
 
   it('consigna las cesantías del año cerrado y paga las del último año en la liquidación', () => {
     expect(r.cesantias.map((c) => [c.periodo, c.monto, c.fechaIso])).toEqual([
       ['2026', 622_222, '2027-02-14'],
-      ['2027', 377_778, null],
+      ['2027', 419_711, null],
     ])
     // Intereses proporcionales a los días trabajados en cada año (112 en 2026).
     expect(r.intereses[0]).toMatchObject({ monto: Math.round((622_222 * 0.12 * 112) / 360), fechaIso: '2027-01-31' })
-    expect(r.intereses[1]).toMatchObject({ monto: Math.round((377_778 * 0.12 * 68) / 360), fechaIso: null })
+    expect(r.intereses[1]).toMatchObject({ monto: Math.round((419_711 * 0.12 * 68) / 360), fechaIso: null })
   })
 
   it('las vacaciones van sobre el apoyo, sin auxilio', () => {

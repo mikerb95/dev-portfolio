@@ -5,7 +5,7 @@
 //
 // Sin JS: la lista completa, con los meses fijos a la izquierda (sticky es
 // CSS) y sin filtros (se muestran solo si el script puede aplicarlos).
-import { agruparPorMes, conteoFamilias, FAMILIAS, hex, PALETA_FAMILIA } from '../../lib/notes-meta'
+import { agruparPorMes, conteoFamilias, FAMILIAS, hex, PALETA_FAMILIA, TINTA_FAMILIA } from '../../lib/notes-meta'
 import { semillaDe } from '../../lib/motion/portadas'
 import { getDictionary, getLocaleFromUrl, interpolate, localizedHref } from '../../i18n'
 import type { NotaVista } from '../../lib/notes'
@@ -73,7 +73,7 @@ let indice = 0
             {g.notas.map((n) => {
               const i = indice++
               return (
-                <li class="bit-entrada" data-familias={n.familias.join(' ')} style={`--c:${hex(PALETA_FAMILIA[n.familias[0]].linea)}`}>
+                <li class="bit-entrada" data-familias={n.familias.join(' ')} style={`--c:${hex(PALETA_FAMILIA[n.familias[0]].linea)};--tinta:${TINTA_FAMILIA[n.familias[0]]}`}>
                   <a class="bit-enlace" href={L(`/notes/${n.slug}`)}>
                     <time class="bit-dia" datetime={n.date.toISOString().slice(0, 10)} title={fmtFecha.format(n.date)}>{fmtDia.format(n.date)}</time>
                     <span class="bit-nodo" aria-hidden="true"></span>
@@ -314,7 +314,7 @@ let indice = 0
     color: var(--color-ink-300);
     transition: color 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .bit-enlace:hover .bit-flecha { color: var(--c); transform: translateX(4px); }
+  .bit-enlace:hover .bit-flecha { color: var(--tinta); transform: translateX(4px); }
 
   @media (max-width: 1023px) {
     .bit { --mes: 112px; }

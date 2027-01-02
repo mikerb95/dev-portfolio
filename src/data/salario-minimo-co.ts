@@ -6,8 +6,8 @@
 // que el de transporte y tiene sus mismos efectos salariales, por eso no lleva
 // columna propia: cambia el nombre, no el monto.
 //
-// TODO(2027): agregar SMMLV y auxilio de 2027 cuando salgan los decretos de
-// diciembre de 2026. Mientras falten, `valoresDelAnio` reutiliza 2026 y marca
+// TODO(2028): agregar SMMLV y auxilio de 2028 cuando salgan los decretos de
+// diciembre de 2027. Mientras falten, `valoresDelAnio` reutiliza 2027 y marca
 // el tramo como provisional, que es lo que ve el aprendiz en el desglose.
 
 export interface ValoresAnio {
@@ -32,6 +32,12 @@ export const VALORES_POR_ANIO: Record<number, ValoresAnio> = {
     auxilio: 249_095,
     fuenteSmmlv: 'Decreto 1469 de 2025',
     fuenteAuxilio: 'Decreto 1470 de 2025',
+  },
+  2027: {
+    smmlv: 1_927_746,
+    auxilio: 294_254,
+    fuenteSmmlv: 'Decreto 1985 de 2026',
+    fuenteAuxilio: 'Decreto 1986 de 2026',
   },
 }
 
