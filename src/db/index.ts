@@ -1,8 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { serverEnv } from '../lib/env'
 import { isLocalDbUrl } from '../lib/db-target'
+import { abrir } from './abrir'
 import * as schema from './schema'
 
 /**
@@ -36,13 +36,7 @@ type Db = ReturnType<typeof drizzle<typeof schema>>
  */
 let realDbInstance: Db | null = null
 const realDbClient = (): Db => {
-  realDbInstance ??= drizzle(
-    createClient({
-      url: realUrl,
-      authToken: dbEnv('TURSO_AUTH_TOKEN'),
-    }),
-    { schema }
-  )
+  realDbInstance ??= drizzle(abrir(realUrl, dbEnv('TURSO_AUTH_TOKEN')), { schema })
   return realDbInstance
 }
 
@@ -63,10 +57,7 @@ export const demoAvailable = demoUrl !== undefined && demoUrl !== ''
 let demoDbInstance: Db | null = null
 const demoDbClient = (): Db | null => {
   if (!demoAvailable) return null
-  demoDbInstance ??= drizzle(
-    createClient({ url: demoUrl as string, authToken: dbEnv('TURSO_DEMO_AUTH_TOKEN') }),
-    { schema }
-  )
+  demoDbInstance ??= drizzle(abrir(demoUrl as string, dbEnv('TURSO_DEMO_AUTH_TOKEN')), { schema })
   return demoDbInstance
 }
 

@@ -142,6 +142,31 @@ test('dentro de una ventana modal: se ve, se toca, y Escape cierra solo la guía
   await expect(page.locator('.ay-seguir')).toContainText('Escríbeme y sigue la conversación')
 })
 
+test('si se cierra la guía apenas «Llévame» abre la ventana, la ventana no reaparece', async ({ page, context }) => {
+  await entrar(context, 'owner')
+  await page.goto('/portal/mensajes')
+  await empezar(page, 'Escríbeme y sigue la conversación')
+  await page.locator('#btn-new').click()
+  await expect(globo(page)).toContainText('Di de qué se trata')
+  await page.locator('#cancel').click()
+  await expect(globo(page).locator('[data-llevar]')).toBeVisible()
+
+  // Todo en el mismo instante, antes de que «Llévame» compruebe si la ventana
+  // abrió: con clics sueltos dependería de qué tan rápida sea la máquina.
+  const abrio = await page.evaluate(() => {
+    const dlg = document.querySelector<HTMLDialogElement>('#dlg')!
+    document.querySelector<HTMLElement>('.ay-globo [data-llevar]')!.click()
+    const abrio = dlg.open
+    document.querySelector<HTMLElement>('.ay-globo [data-salir]')!.click()
+    dlg.close()
+    return abrio
+  })
+  expect(abrio).toBe(true)
+  // Más que todos los reintentos juntos: lo que se espera es que no pase nada.
+  await page.waitForTimeout(600)
+  await expect(page.locator('#dlg')).not.toHaveAttribute('open', '')
+})
+
 test('cada rol ve solo sus recorridos', async ({ page, context }) => {
   await entrar(context, 'billing')
   await page.goto('/portal')

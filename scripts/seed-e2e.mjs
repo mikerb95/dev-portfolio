@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createClient } from '@libsql/client'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const mainUrl = process.env.TURSO_DATABASE_URL
@@ -79,4 +80,15 @@ const seed = (url, prefix) =>
 
 seed(mainUrl, sentinel)
 seed(demoUrl, '')
+
+// De fábrica, SQLite cierra el archivo entero mientras alguien escribe: con el
+// servidor y dos workers sobre la misma base, hasta una lectura podía recibir
+// "database is locked". En WAL leer nunca espera. Queda guardado en el archivo.
+// La otra mitad, que las escrituras hagan fila, está en src/db/abrir.ts.
+for (const url of [mainUrl, demoUrl]) {
+  if (!url.startsWith('file:')) continue
+  const db = createClient({ url })
+  await db.execute('PRAGMA journal_mode = WAL')
+  db.close()
+}
 console.log('✓ Bases e2e listas')

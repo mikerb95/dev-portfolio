@@ -7,6 +7,10 @@
   (`TURSO_DEMO_URL`). Las migraciones se aplican a **ambas**.
 - **Local**: `compose.yaml` levanta dos `sqld` (puertos 8080 y 8081); e2e usa
   archivos libSQL desechables en `.e2e/`, y el dev puede usar `.dev-db/`.
+- **En archivo no hay fila**: SQLite responde "database is locked" si otro proceso
+  está escribiendo, cosa que Turso y `sqld` no hacen. Por eso `src/db/abrir.ts`
+  espera su turno y `scripts/seed-e2e.mjs` deja las bases en modo WAL. Hacen falta
+  las dos: con una sola, las pruebas vuelven a fallar a ratos.
 
 ## Tablas por dominio (92)
 

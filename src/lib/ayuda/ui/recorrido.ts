@@ -395,7 +395,9 @@ function crear(c: ContextoAyuda, alm: Almacen, recorridos: Recorrido[], capas: R
       if (falta.que === 'entrar') marcarLlegada()
       b.click()
     }
-    window.setTimeout(() => llevar(paso, intentos - 1), 90)
+    // Solo si la guía sigue en ese paso: si la persona la cerró entretanto, o
+    // avanzó, insistir volvería a abrir la ventana que acaba de cerrar.
+    window.setTimeout(() => m?.paso === paso && llevar(paso, intentos - 1), 90)
   }
 
   const marcarLlegada = () => {

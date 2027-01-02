@@ -15,6 +15,8 @@ let token = ''
 test.beforeAll(async () => {
   token = randomBytes(24).toString('base64url')
   const db = createClient({ url: E2E.mainDbUrl })
+  // Solo en archivo: sqld (E2E_DB_MODE=server) no acepta este PRAGMA ni lo necesita.
+  if (E2E.mainDbUrl.startsWith('file:')) await db.execute('PRAGMA busy_timeout = 5000')
   await db.execute('DELETE FROM hackaton_tableros')
   await db.execute('DELETE FROM hackaton_tokens')
   await db.execute({

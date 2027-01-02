@@ -25,6 +25,11 @@ async function duracionDias(cabecera: Record<string, string>): Promise<number | 
 
 test.describe.configure({ mode: 'serial' })
 
+test.beforeAll(async () => {
+  // Solo en archivo: sqld (E2E_DB_MODE=server) no acepta este PRAGMA ni lo necesita.
+  if (E2E.mainDbUrl.startsWith('file:')) await db.execute('PRAGMA busy_timeout = 5000')
+})
+
 test.describe('bloqueo inmediato por ataque', () => {
   test('una IP desde la que usé el panel nunca se bloquea', async ({ request }) => {
     const mia = ip(10)

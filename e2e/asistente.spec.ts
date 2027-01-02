@@ -89,9 +89,13 @@ test('con conversación abierta la caja baja al final del hilo y vuelve al cerra
   await expect(page.locator('.turno-respuesta').first()).toContainText('dominios por vencer', { timeout: 60_000 })
   expect(await debajoDelHilo()).toBe(true)
   await expect(page.locator('.asis-chips')).toBeHidden()
-  const turno = await page.locator('.turno').last().boundingBox()
-  const caja = await page.locator('#asis-form').boundingBox()
-  expect(caja!.y).toBeGreaterThan(turno!.y + turno!.height)
+  // Las dos medidas en el mismo instante: la página se desplaza sola hasta el
+  // turno, y medir una después de la otra comparaba dos momentos distintos.
+  const separacion = await page.evaluate(() => {
+    const turno = [...document.querySelectorAll('.turno')].at(-1)!.getBoundingClientRect()
+    return document.getElementById('asis-form')!.getBoundingClientRect().top - turno.bottom
+  })
+  expect(separacion).toBeGreaterThan(0)
 
   // Al reabrirla desde Recientes, la caja ya está abajo.
   await page.reload()
